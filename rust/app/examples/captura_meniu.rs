@@ -97,17 +97,35 @@ fn main() {
     c.set_insigna(gmotion_fereastra::texte::insigna_categorie(false, limba).into());
 
     let mut buf = vec![PremultipliedRgbaColor::background(); (w * h) as usize];
-    for (nume, ecran) in [
-        ("meniu.png", FereastraMeniu::ECRAN),
-        ("curand.png", FereastraCurand::ECRAN),
+    for (nume, ecran, intrare) in [
+        ("intrare.png", FereastraMeniu::ECRAN, true),
+        ("meniu.png", FereastraMeniu::ECRAN, false),
+        ("curand.png", FereastraCurand::ECRAN, false),
     ] {
+        m.set_intrare(intrare);
+        if intrare {
+            // al treilea pas din cinci, ca bara sa aiba ce arata
+            m.set_progres(0.6);
+            m.set_pas(
+                format!(
+                    "{}  \u{00b7}  4 ms",
+                    gmotion_fereastra::texte::pas_pornire("sesiuni", limba)
+                )
+                .into(),
+            );
+        }
         m.aplicatie().set_ecran(ecran);
-        // doua cadre: primul aseaza fonturile si masurile
-        for _ in 0..2 {
+        // animatiile merg pe ceasul adevarat: fara pauze intre cadre,
+        // captura ar prinde marca inca in drum spre locul ei (620 ms)
+        for _ in 0..16 {
+            // fara asta, animatiile nu avanseaza: bucla de evenimente a
+            // Slint nu ruleaza, deci ceasul lor trebuie batut de mana
+            slint::platform::update_timers_and_animations();
             fereastra.request_redraw();
             fereastra.draw_if_needed(|r| {
                 r.render(&mut buf, w as usize);
             });
+            std::thread::sleep(std::time::Duration::from_millis(60));
         }
         let pixeli: Vec<u8> = buf
             .iter()

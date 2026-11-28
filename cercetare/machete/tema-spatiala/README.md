@@ -10,7 +10,8 @@ limitele ei sunt in `JURNAL.md`, 2026-11-28. Etapa care o duce in aplicatie:
 | `cosmic-fata-de-sculptat.html` | aceleasi doua ecrane in ambele materiale, plus taietura propusa |
 | `schite-sfera.html` | cele opt idei in jurul sferei, cu tabelul de corespondenta ochi -> date |
 | `meniu-1440x900.png` | captura meniului din prototipul HTML |
-| `aplicatie-meniu-1440x900.png` | **aplicatia adevarata**, acelasi ecran (etapa 34) |
+| `aplicatie-intrare-1440x900.png` | **aplicatia adevarata**: intrarea, cu un pas de pornire pe bara |
+| `aplicatie-meniu-1440x900.png` | **aplicatia adevarata**, meniul (etapa 34) |
 | `aplicatie-meniu-tema-luminoasa-1440x900.png` | aceeasi, cu comutatorul pe luminos: meniul nu se schimba |
 | `aplicatie-curand-1440x900.png` | ecranul „in curand" din aplicatie |
 

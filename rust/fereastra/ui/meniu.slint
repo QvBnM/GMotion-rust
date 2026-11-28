@@ -193,11 +193,22 @@ export component FereastraMeniu inherits Rectangle {
     in property <image> sfera;
     in property <[CategorieMeniuUi]> categorii;
     in-out property <int> ales;
+    // intrarea: marca in mijloc, pasii de pornire dedesubt. Cand se termina
+    // (sau se sare), aceeasi marca pleaca spre locul ei din meniu — de-aia
+    // intrarea e o stare a ecranului asta, nu un ecran separat: doua ecrane
+    // s-ar putea doar stinge unul in altul, nu si muta marca.
+    in property <bool> intrare;
+    // 0..1, cat din pasii de pornire s-au aratat
+    in property <float> progres;
+    // ce pas s-a facut ultima data, cu durata lui adevarata
+    in property <string> pas;
     // deschide categoria cu indicele dat
     callback deschide(int);
     // alegerea s-a mutat (taste sau mouse), fara sa se deschida nimic
     callback mutat(int);
     callback inchide();
+    // orice tasta sau clic in timpul intrarii
+    callback sari();
     public function intra() { taste.focus(); }
 
     Image {
@@ -208,39 +219,73 @@ export component FereastraMeniu inherits Rectangle {
         image-fit: fill;
     }
 
-    HorizontalLayout {
-        padding: 56px;
-        spacing: 48px;
+    // stanga: directiile. In intrare sunt stinse si putin mai jos.
+    stanga := VerticalLayout {
+        x: 56px;
+        width: min(540px, root.width * 0.42);
+        y: (root.height - self.preferred-height) / 2;
+        height: self.preferred-height;
+        spacing: 10px;
+        opacity: root.intrare ? 0 : 1;
+        animate opacity { duration: 420ms; easing: ease-out; }
+        Text {
+            text: Texte.meniu-ce-facem;
+            font-family: Tema.font-mono;
+            font-size: 10.5px;
+            font-weight: 600;
+            letter-spacing: 2.4px;
+            color: Spatiu.text-tert;
+        }
+        for c[i] in root.categorii: Rand {
+            cat: c;
+            ales: root.ales == i;
+            apasat => { root.deschide(i); }
+            intrat => { root.mutat(i); }
+        }
+    }
 
-        // stanga: directiile
-        VerticalLayout {
-            alignment: center;
-            horizontal-stretch: 1;
-            spacing: 10px;
-            Text {
-                text: Texte.meniu-ce-facem;
-                font-family: Tema.font-mono;
-                font-size: 10.5px;
-                font-weight: 600;
-                letter-spacing: 2.4px;
-                color: Spatiu.text-tert;
-            }
-            for c[i] in root.categorii: Rand {
-                cat: c;
-                ales: root.ales == i;
-                apasat => { root.deschide(i); }
-                intrat => { root.mutat(i); }
+    // marca: in mijloc cat tine intrarea, apoi in dreapta meniului
+    marca := Marca {
+        sfera: root.sfera;
+        marime: root.intrare ? 92px : 64px;
+        width: self.preferred-width;
+        height: self.preferred-height;
+        x: root.intrare
+            ? (root.width - self.width) / 2
+            : min(540px, root.width * 0.42) + 56px + (root.width - min(540px, root.width * 0.42) - 56px - self.width) / 2;
+        y: root.intrare
+            ? root.height / 2 - self.height / 2 - 34px
+            : (root.height - self.height) / 2;
+        animate x, y, marime { duration: 620ms; easing: ease-in-out; }
+    }
+
+    // pasii de pornire, sub marca, numai cat tine intrarea
+    VerticalLayout {
+        x: (root.width - self.width) / 2;
+        y: marca.y + marca.height + 34px;
+        width: min(360px, root.width * 0.5);
+        height: self.preferred-height;
+        spacing: 9px;
+        opacity: root.intrare ? 1 : 0;
+        animate opacity { duration: 260ms; }
+        Rectangle {
+            height: 2px;
+            background: Spatiu.linie;
+            Rectangle {
+                x: 0;
+                width: parent.width * root.progres;
+                height: parent.height;
+                background: Spatiu.accent;
+                animate width { duration: 220ms; easing: ease-out; }
             }
         }
-
-        // dreapta: marca
-        VerticalLayout {
-            alignment: center;
-            horizontal-stretch: 1;
-            Marca {
-                sfera: root.sfera;
-                marime: 64px;
-            }
+        Text {
+            text: root.pas;
+            font-family: Tema.font-mono;
+            font-size: 10.5px;
+            letter-spacing: 1.8px;
+            color: Spatiu.text-tert;
+            horizontal-alignment: center;
         }
     }
 
@@ -249,15 +294,22 @@ export component FereastraMeniu inherits Rectangle {
         y: root.height - self.preferred-height - 22px;
         width: root.width;
         horizontal-alignment: center;
-        text: Texte.meniu-taste;
+        text: root.intrare ? Texte.meniu-sari : Texte.meniu-taste;
         font-family: Tema.font-mono;
         font-size: 10.5px;
         letter-spacing: 1.6px;
         color: Spatiu.text-tert;
     }
 
+    // in intrare, un clic oriunde sare peste
+    if root.intrare: TouchArea {
+        x: 0; y: 0; width: root.width; height: root.height;
+        clicked => { root.sari(); }
+    }
+
     taste := FocusScope {
         key-pressed(e) => {
+            if (root.intrare) { root.sari(); return accept; }
             if (e.text == "1" || e.text == "2" || e.text == "3" || e.text == "4") {
                 root.mutat(e.text.to-float() - 1);
                 return accept;

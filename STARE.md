@@ -6,7 +6,7 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-11-28 · etapa 34 ACTIVA, meniul merge · branch `claude/admiring-mccarthy-o6s86e`
+**Actualizat:** 2026-11-28 · etapa 34 ACTIVA, intrarea si meniul merg · branch `claude/admiring-mccarthy-o6s86e`
 (acelasi commit cu `claude/clever-cerf-hjk2qh`: branch-urile nu diverg)
 **Poarta:** verde aici (peste 825 de teste; `core` pe wasm32, tot codul si pe windows-msvc; paritate Python/Rust)
 
@@ -67,7 +67,7 @@ unelte\porneste.bat --previzualizare # instantaneul sintetic, fara server
 
 ## Urmatorul pas concret
 
-**2026-11-28, etapa 34 — tema spatiala. Meniul merge; urmeaza pornirea.**
+**2026-11-28, etapa 34 — tema spatiala. Codul e gata; ramane „da"-ul tau.**
 Etapa 33 s-a inchis (cele doua probe de Windows raman mai jos, nebifate), si
 34 e acum ACTIVA. Mihai a
 aprobat: pornirea si meniul pe tema spatiala (cer cu praf stelar, sfera
@@ -85,8 +85,10 @@ rasterizare in Rust intr-un `SharedPixelBuffer` (cu mouse, dependinta noua).
 **Ce exista acum in aplicatie** (`cargo run -p gmotion-app`, sau
 `unelte/porneste.sh`):
 
-- aplicatia porneste in **meniu**: patru directii stanga, marca pe cer
-  dreapta. `1`-`4` si sagetile aleg, Enter deschide, Esc inchide.
+- aplicatia porneste cu **intrarea**: marca mare in mijloc, bara cu pasii
+  adevarati de pornire si durata fiecaruia (masurati, nu inventati). Orice
+  tasta sau clic sare peste. La final, aceeasi marca se muta spre dreapta si
+  apare **meniul**: patru directii stanga, marca pe cer dreapta. `1`-`4` si sagetile aleg, Enter deschide, Esc inchide.
 - „Comparare obiecte" duce in conectare, ca pana acum. Celelalte trei isi
   deschid **ecranul lor** „in curand", cu explicatia a ce vor face; Esc sau
   butonul „Meniu" intorc.
@@ -101,10 +103,15 @@ rasterizare in Rust intr-un `SharedPixelBuffer` (cu mouse, dependinta noua).
 imagine costa +2,7 ms pe cadru fata de un fond plin, si doar cand se schimba
 ceva pe ecran. Cifrele intregi sunt in `JURNAL.md`.
 
-**Urmatorul pas concret: ecranul de pornire** (criteriul nebifat din etapa
-34) — marca intra, bara de incarcare pe pasii adevarati, apoi trecerea in
-meniu. Dupa el, capturile puse langa macheta si „da"-ul lui Mihai, care e
-ultima bifa a etapei.
+**Urmatorul pas concret: „da"-ul lui Mihai pe capturi.** E singurul criteriu
+nebifat al etapei 34. Capturile aplicatiei sunt in
+`cercetare/machete/tema-spatiala/aplicatie-*.png` (intrare, meniu, „in
+curand", si meniul cu tema pe luminos), la 1440x900, langa machetele HTML la
+aceeasi rezolutie. Daca ceva nu seamana cu macheta, se spune inainte, nu se
+explica dupa.
+
+Dupa bifa, ce urmeaza din foaia de idei (`schite-sfera.html`): sfera din
+antetul ecranelor de lucru, cu fisura legata de cate obiecte difera.
 
 **2026-11-27, aspectul, in continuare valabil pe ecranele de lucru.** Fara
 fundal decorativ acolo. Stilul e „sculptat": tot ecranul e un singur

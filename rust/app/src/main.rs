@@ -307,6 +307,7 @@ fn arata(a: &Aplicatie, ecran: i32) {
 }
 
 fn ruleaza() -> Result<(), String> {
+    let pornit_la = std::time::Instant::now();
     // jurnalul de sesiune, si in fisier: fiecare actiune, cu durata ei, ca o
     // proba de mana sa se poata trimite si citi dupa
     let cale_jurnal = gmotion_platforma::cai::director_jurnale()
@@ -325,8 +326,18 @@ fn ruleaza() -> Result<(), String> {
         tracing::error!(target: "gmotion::app", cadere = %info, "aplicatia a cazut");
         vechi(info);
     }));
+    // Pasii de pornire, cu duratele lor adevarate: intrarea ii arata pe
+    // rand. Nu sunt inventati si nu se umfla — daca pornirea tine 12 ms,
+    // atat scrie.
+    let mut pasi_pornire: Vec<(&'static str, u128)> = Vec::new();
+    let mut masoara = |nume: &'static str, t: std::time::Instant| {
+        pasi_pornire.push((nume, t.elapsed().as_millis()));
+    };
+    masoara("jurnal", pornit_la);
+    let t = std::time::Instant::now();
     let sesiuni =
         gmotion_platforma::Sesiuni::pentru_modul(modul::NUME).map_err(|e| e.to_string())?;
+    masoara("sesiuni", t);
 
     let previzualizare = std::env::args().any(|a| a == "--previzualizare");
     // „--fara-meniu": direct in comparare, pentru cine lucreaza zilnic pe ea
@@ -352,10 +363,29 @@ fn ruleaza() -> Result<(), String> {
         }
     }
 
+    let t = std::time::Instant::now();
+    let registru = {
+        let mut r = gmotion_platforma::Registru::nou();
+        r.inregistreaza(Box::new(modul::ModulDiffObiecte))
+            .map_err(|e| e.to_string())?;
+        r
+    };
+    let module: Vec<String> = registru
+        .nume_module()
+        .iter()
+        .map(|m| m.to_string())
+        .collect();
+    masoara("module", t);
+
     let stare = Rc::new(RefCell::new(Stare::noua(conectare, sesiuni)));
-    if fara_meniu {
+    {
+        let nume: Vec<&str> = module.iter().map(String::as_str).collect();
         let m = &mut stare.borrow_mut().meniu;
-        *m = gmotion_app::meniu::Meniu::direct_in_conectare(&[modul::NUME]);
+        *m = if fara_meniu || previzualizare {
+            gmotion_app::meniu::Meniu::direct_in_conectare(&nume)
+        } else {
+            gmotion_app::meniu::Meniu::nou(&nume)
+        };
     }
 
     // o singura fereastra; ecranele sunt in ea (vezi `arata`)
@@ -380,7 +410,9 @@ fn ruleaza() -> Result<(), String> {
             }
         }
     }
+    let t = std::time::Instant::now();
     let aplicatie = Aplicatie::new().map_err(|e| e.to_string())?;
+    masoara("interfata", t);
     let conectare_ui = FereastraConectare::din(&aplicatie);
     gmotion_fereastra::leaga_scara(&conectare_ui);
     let lista_ui = FereastraLista::din(&aplicatie);
@@ -391,8 +423,10 @@ fn ruleaza() -> Result<(), String> {
     // monitorul de cadre: ascuns implicit, `--fps` sau GMOTION_FPS=1
     let _ceas_cadre = porneste_monitorul_cadre(&aplicatie, &stare);
     // configurarea: un fisier stricat nu opreste fereastra, dar se spune
+    let t = std::time::Instant::now();
     let cale_cfg = gmotion_platforma::cai::cale_configurare().ok();
     let cfg = stare::citeste_configurarea(cale_cfg.as_deref());
+    masoara("configurare", t);
     // setarile din configurare care schimba comportamentul (F-B5)
     stare.borrow_mut().conectare.timeout_conectare_s = Some(cfg.timeout_conectare_s);
     stare.borrow_mut().uneste_implicit = cfg.uneste_cursor;
@@ -535,6 +569,7 @@ fn ruleaza() -> Result<(), String> {
         );
         // cerul se face o data per marime de fereastra, nu pe cadru
         let cer_facut = std::cell::Cell::new((0u32, 0u32));
+        let pasi_pornire = pasi_pornire.clone();
         move || {
             // o redesenare cheama uneori alta din interiorul ei: un `changed`
             // din `.slint` (latimea de wrap) se declanseaza cand Rust citeste
@@ -599,8 +634,24 @@ fn ruleaza() -> Result<(), String> {
                         arata(cu_ui.aplicatie(), FereastraCurand::ECRAN);
                     }
                     _ => {
+                        let in_intrare = s.meniu.unde == gmotion_app::meniu::Pornire::Intrare;
                         m_ui.set_categorii(categorii_ui(&s.meniu, limba));
                         m_ui.set_ales(s.meniu.ales as i32);
+                        m_ui.set_intrare(in_intrare);
+                        if in_intrare {
+                            let n = pasi_pornire.len().max(1);
+                            let facuti = s.meniu.pas().min(pasi_pornire.len());
+                            m_ui.set_progres(facuti as f32 / n as f32);
+                            let text = match facuti.checked_sub(1).and_then(|i| pasi_pornire.get(i))
+                            {
+                                Some((id, ms)) => format!(
+                                    "{}  \u{00b7}  {ms} ms",
+                                    gmotion_fereastra::texte::pas_pornire(id, limba)
+                                ),
+                                None => String::new(),
+                            };
+                            m_ui.set_pas(text.into());
+                        }
                         arata(m_ui.aplicatie(), FereastraMeniu::ECRAN);
                     }
                 }
@@ -1614,6 +1665,39 @@ fn ruleaza() -> Result<(), String> {
                 }
             });
         }};
+    }
+    // intrarea: un pas la fiecare bataie, apoi meniul. Ceasul se opreste
+    // singur; `sari` il scurtcircuiteaza.
+    let ceas_intrare = Rc::new(slint::Timer::default());
+    {
+        let s = stare.clone();
+        let d = deseneaza.clone();
+        let n = pasi_pornire.len();
+        let ceas = ceas_intrare.clone();
+        let c = ceas_intrare.clone();
+        c.start(
+            slint::TimerMode::Repeated,
+            std::time::Duration::from_millis(190),
+            move || {
+                let mai_sunt = s.borrow_mut().meniu.bate(n);
+                if !mai_sunt {
+                    ceas.stop();
+                }
+                d();
+            },
+        );
+    }
+    {
+        let s = stare.clone();
+        let d = deseneaza.clone();
+        let ceas = ceas_intrare.clone();
+        meniu_ui.on_sari(move || {
+            if s.borrow_mut().meniu.sari_intrarea() {
+                actiune("meniu", "sari_intrarea", "", false);
+                ceas.stop();
+                d();
+            }
+        });
     }
     {
         pe_stare!(meniu_ui.on_deschide(|st, i| {

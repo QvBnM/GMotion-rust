@@ -2796,3 +2796,30 @@ deschisa la nesfarsit pentru o proba care depinde de alta masina.
 am se scrie din start in doua: un prag masurat in container, care se poate
 bifa aici, si o confirmare pe Windows, care traieste in `STARE.md` si nu
 tine etapa deschisa.
+
+---
+
+## 2026-11-28 — Intrarea e o stare a meniului, nu un ecran
+
+**Context.** Criteriul etapei 34 cerea un ecran nou, `pornire`. Macheta arata
+insa marca plecand din mijlocul ecranului spre locul ei din meniu, nu doua
+imagini care se sting una in alta.
+
+**Decizia.** Intrarea e o stare a ecranului de meniu (`intrare`, `progres`,
+`pas`, `sari`), nu un ecran separat. Doua ecrane din shell nu pot decat sa
+treaca unul in altul prin opacitate: marca ar fi disparut din mijloc si ar fi
+aparut, alta, in dreapta. Ca stare, e acelasi obiect si se muta
+(`animate x, y, marime`, 620 ms). Costul: ecranul de meniu are acum doua
+asezari in loc de una. Castigul: continuitatea pe care o cere macheta.
+
+**Pasii de pornire sunt masurati, nu inventati.** `main.rs` cronometreaza
+jurnalul, sesiunile, inregistrarea modulelor, configurarea si pornirea
+interfetei, iar intrarea ii arata pe rand, cu durata fiecaruia. Daca pornirea
+tine 12 ms, atat scrie. O bara care se umple singur, cat sa para ca se
+intampla ceva, ar fi fost prima minciuna din interfata.
+
+**Capcana gasita.** Intr-un harness fara bucla de evenimente (capturile,
+masuratorile), ceasul animatiilor Slint nu bate singur: trebuie chemat
+`slint::platform::update_timers_and_animations()` intre cadre. Pana sa aflu,
+`captura_meniu` fotografia meniul cu marca inca in mijloc, adica primul cadru
+al animatiei, si parea ca mutarea nu merge.

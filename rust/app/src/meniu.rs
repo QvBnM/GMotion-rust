@@ -37,6 +37,9 @@ impl Categorie {
 /// Unde suntem inainte de prima comparare.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pornire {
+    /// Intrarea: marca si pasii de pornire, o data pe sesiune. Se sare cu
+    /// orice tasta sau clic.
+    Intrare,
     Meniu,
     /// Ecranul unei directii care nu exista inca (indicele in `categorii`).
     Curand(usize),
@@ -48,6 +51,8 @@ pub enum Pornire {
 pub struct Meniu {
     pub unde: Pornire,
     pub ales: usize,
+    /// Cati pasi de pornire s-au aratat pana acum, in intrare.
+    pas: usize,
     categorii: Vec<Categorie>,
 }
 
@@ -72,10 +77,41 @@ impl Meniu {
             });
         }
         Meniu {
-            unde: Pornire::Meniu,
+            unde: Pornire::Intrare,
             ales: 0,
+            pas: 0,
             categorii,
         }
+    }
+
+    /// Cati pasi de pornire s-au aratat. Cat tine intrarea, creste cu unul
+    /// la fiecare bataie de ceas.
+    pub fn pas(&self) -> usize {
+        self.pas
+    }
+
+    /// Urmatorul pas al intrarii. Intoarce `true` cat mai e de aratat;
+    /// `false` cand intrarea s-a terminat si se trece in meniu.
+    pub fn bate(&mut self, pasi: usize) -> bool {
+        if self.unde != Pornire::Intrare {
+            return false;
+        }
+        if self.pas < pasi {
+            self.pas += 1;
+            return true;
+        }
+        self.unde = Pornire::Meniu;
+        false
+    }
+
+    /// Orice tasta sau clic in timpul intrarii: se trece in meniu pe loc.
+    /// Intoarce `true` daca intrarea chiar rula (deci nu s-a sarit altceva).
+    pub fn sari_intrarea(&mut self) -> bool {
+        if self.unde != Pornire::Intrare {
+            return false;
+        }
+        self.unde = Pornire::Meniu;
+        true
     }
 
     /// Meniul pornit direct in conectare (`--fara-meniu`).
@@ -173,6 +209,37 @@ mod teste {
     }
 
     #[test]
+    fn intrarea_ruleaza_o_data_si_apoi_se_intra_in_meniu() {
+        let mut m = meniu();
+        assert_eq!(m.unde, Pornire::Intrare, "intrarea e prima");
+        for i in 1..=3 {
+            assert!(m.bate(3), "mai sunt pasi");
+            assert_eq!(m.pas(), i);
+        }
+        assert!(!m.bate(3), "dupa ultimul pas, intrarea se termina");
+        assert_eq!(m.unde, Pornire::Meniu);
+        // o bataie in plus nu scoate din meniu
+        assert!(!m.bate(3));
+        assert_eq!(m.unde, Pornire::Meniu);
+    }
+
+    #[test]
+    fn orice_tasta_sare_intrarea_o_singura_data() {
+        let mut m = meniu();
+        assert!(m.sari_intrarea(), "intrarea rula");
+        assert_eq!(m.unde, Pornire::Meniu);
+        assert!(!m.sari_intrarea(), "a doua oara nu mai are ce sari");
+    }
+
+    #[test]
+    fn fara_pasi_intrarea_nu_blocheaza() {
+        // daca pornirea n-a avut nimic de raportat, intrarea se incheie
+        let mut m = meniu();
+        assert!(!m.bate(0));
+        assert_eq!(m.unde, Pornire::Meniu);
+    }
+
+    #[test]
     fn alegerea_nu_iese_din_lista() {
         let mut m = meniu();
         m.alege(-3);
@@ -184,6 +251,7 @@ mod teste {
     #[test]
     fn disponibila_duce_in_conectare_iar_restul_in_curand() {
         let mut m = meniu();
+        m.sari_intrarea();
         assert!(m.deschide(0));
         assert_eq!(m.unde, Pornire::Conectare);
         m.inapoi();
@@ -196,6 +264,7 @@ mod teste {
     #[test]
     fn un_indice_in_afara_listei_nu_schimba_ecranul() {
         let mut m = meniu();
+        m.sari_intrarea();
         assert!(!m.deschide(99));
         assert_eq!(m.unde, Pornire::Meniu);
     }

@@ -2947,6 +2947,18 @@ mod teste {
             ui.on_inchide(move || c.set(c.get() + 1));
         }
 
+        // cat tine intrarea, orice tasta o sare si nu alege nimic
+        let sarituri = Rc::new(std::cell::Cell::new(0));
+        {
+            let s = sarituri.clone();
+            ui.on_sari(move || s.set(s.get() + 1));
+        }
+        ui.set_intrare(true);
+        apasa(&ui, "3");
+        assert_eq!(sarituri.get(), 1, "tasta sare intrarea");
+        assert!(mutari.borrow().is_empty(), "si nu alege nimic");
+        ui.set_intrare(false);
+
         for (tasta, asteptat) in [("3", 2), ("1", 0)] {
             apasa(&ui, tasta);
             assert_eq!(

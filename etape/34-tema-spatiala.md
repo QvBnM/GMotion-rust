@@ -24,8 +24,9 @@ Decizia si limitele: `JURNAL.md`, 2026-11-28. Machetele:
       motivul si cifra in `JURNAL.md`. O dependinta noua are intrare proprie.
 - [x] Ecran nou `meniu` in `ECRANE` din `rust/fereastra/build_shell.rs`, cu
       `.slint`-ul lui si reexport in `fereastra.slint`.
-- [ ] Ecran nou `pornire`, care ruleaza o data pe sesiune si se sare cu orice
-      tasta sau clic.
+- [x] Intrarea ruleaza o data pe sesiune si se sare cu orice tasta sau clic.
+      **Schimbata fata de plan:** nu e un ecran nou, ci o stare a meniului
+      (`intrare`) — motivul e in jurnalul de lucru de mai jos.
 - [x] Cele patru categorii vin din `Registru` (`rust/platforma/src/modul.rs`),
       nu dintr-o lista scrisa de mana in interfata. `diff-obiecte` e singurul
       inregistrat; celelalte trei sunt declarate ca „in curand", intr-un loc
@@ -45,9 +46,11 @@ Decizia si limitele: `JURNAL.md`, 2026-11-28. Machetele:
 - [ ] **Captura langa macheta**, la aceeasi rezolutie, pereche cu pereche
       (pornire, meniu, un ecran „in curand"), si „da"-ul lui Mihai pe fiecare
       pereche. Fara asta etapa nu se bifeaza, oricat de complet ar fi codul.
-- [ ] poarta verde: `unelte/verifica.sh`
-- [ ] `STARE.md` actualizat
-- [ ] `JURNAL.md` completat, daca s-a luat vreo decizie
+      *Capturile sunt facute (`cercetare/machete/tema-spatiala/aplicatie-*.png`,
+      1440x900, langa machetele HTML la aceeasi rezolutie); ramane „da"-ul.*
+- [x] poarta verde: `unelte/verifica.sh` (inclusiv wasm32 si windows-msvc)
+- [x] `STARE.md` actualizat
+- [x] `JURNAL.md` completat
 
 ## Pasi
 
@@ -65,6 +68,28 @@ Decizia si limitele: `JURNAL.md`, 2026-11-28. Machetele:
 8. Capturile, langa machete, pentru „da"-ul lui Mihai.
 
 ## Jurnal de lucru
+
+- **2026-11-28, seara — intrarea.** „Du-o pana la capat". Intrarea e gata:
+  marca mare in mijloc, bara cu pasii adevarati de pornire si durata
+  fiecaruia, apoi aceeasi marca pleaca spre locul ei din meniu si randurile
+  se aprind. Orice tasta sau clic sare peste.
+
+  **Abatere de la plan, cu motiv.** Criteriul cerea un ecran nou, `pornire`.
+  L-am facut stare a ecranului de meniu (`intrare`), fiindca doua ecrane din
+  shell nu pot decat sa se stinga unul in altul: marca ar fi disparut din
+  mijloc si ar fi aparut, alta, in dreapta. Asa e acelasi obiect, si se muta
+  (`animate x, y, marime`, 620 ms) — exact ce arata macheta.
+
+  **Pasii sunt adevarati.** Se masoara la pornire (jurnal, sesiuni, module,
+  configurare, interfata) si se arata cu durata lor, cate unul la 190 ms.
+  Daca pornirea tine 12 ms, atat scrie: nu exista bara umflata ca sa para
+  ca se intampla ceva.
+
+  **Ce a iesit altfel:** capturile prindeau animatia la inceput. Intr-un
+  harness fara bucla de evenimente, ceasul animatiilor nu bate singur —
+  `slint::platform::update_timers_and_animations()` trebuie chemat de mana
+  intre cadre. Pana atunci, `captura_meniu` arata marca inca in mijloc pe
+  ecranul de meniu.
 
 - **2026-11-28, mai tarziu — meniul merge.** Mihai: „termina ce e de
   terminat si fa-mi main-ul". Etapa 33 s-a inchis (vezi acolo de ce), etapa

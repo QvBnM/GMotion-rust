@@ -28,6 +28,7 @@ pub struct Texte {
     pub cod_limba: &'static str,
     pub meniu_ce_facem: &'static str,
     pub meniu_taste: &'static str,
+    pub meniu_sari: &'static str,
     pub meniu_inapoi: &'static str,
     pub obiecte_per_fisier: &'static str,
     pub in_ordinea_din_script: &'static str,
@@ -293,6 +294,7 @@ pub static RO: Texte = Texte {
     cod_limba: "ro",
     meniu_ce_facem: "Ce facem",
     meniu_taste: "1-4 alege  \u{00b7}  Enter deschide  \u{00b7}  Esc inchide",
+    meniu_sari: "ORICE TASTA SARE PESTE",
     meniu_inapoi: "Meniu",
     obiecte_per_fisier: " obiecte per fisier",
     in_ordinea_din_script: ", in ordinea din script.",
@@ -560,6 +562,7 @@ pub static EN: Texte = Texte {
     cod_limba: "en",
     meniu_ce_facem: "What we do",
     meniu_taste: "1-4 select  \u{00b7}  Enter opens  \u{00b7}  Esc quits",
+    meniu_sari: "ANY KEY SKIPS",
     meniu_inapoi: "Menu",
     obiecte_per_fisier: " objects per file",
     in_ordinea_din_script: ", in script order.",
@@ -832,6 +835,7 @@ macro_rules! cu_textele {
         cod_limba set_cod_limba,
         meniu_ce_facem set_meniu_ce_facem,
         meniu_taste set_meniu_taste,
+        meniu_sari set_meniu_sari,
         meniu_inapoi set_meniu_inapoi,
         obiecte_per_fisier set_obiecte_per_fisier,
         in_ordinea_din_script set_in_ordinea_din_script,
@@ -1166,6 +1170,26 @@ connecting, where the log is written and how long it is kept.",
     })
 }
 
+/// Numele unui pas de pornire, pentru intrarea aplicatiei. Pasii sunt cei
+/// adevarati, cu duratele lor masurate; aici sta doar cum se cheama.
+pub fn pas_pornire(id: &str, l: Limba) -> &'static str {
+    let ro = matches!(l, Limba::Romana);
+    match (id, ro) {
+        ("jurnal", true) => "pornesc jurnalul",
+        ("jurnal", false) => "starting the log",
+        ("sesiuni", true) => "deschid sesiunile salvate",
+        ("sesiuni", false) => "opening saved sessions",
+        ("configurare", true) => "citesc configurarea",
+        ("configurare", false) => "reading settings",
+        ("module", true) => "inregistrez modulele",
+        ("module", false) => "registering modules",
+        ("interfata", true) => "pornesc interfata",
+        ("interfata", false) => "starting the interface",
+        (_, true) => "gata",
+        (_, false) => "ready",
+    }
+}
+
 /// Insigna randului din meniu: ce merge acum, si ce nu inca.
 pub fn insigna_categorie(acum: bool, l: Limba) -> &'static str {
     match (acum, l) {
@@ -1207,6 +1231,19 @@ mod teste_categorii {
     #[test]
     fn un_id_necunoscut_nu_inventeaza_texte() {
         assert_eq!(categorie("modul-viitor", Limba::Romana), None);
+    }
+
+    #[test]
+    fn pasii_de_pornire_au_nume_in_ambele_limbi() {
+        for id in ["jurnal", "sesiuni", "configurare", "module", "interfata"] {
+            let ro = pas_pornire(id, Limba::Romana);
+            let en = pas_pornire(id, Limba::Engleza);
+            assert_ne!(ro, "gata", "{id} nu are nume in romana");
+            assert_ne!(en, "ready", "{id} nu are nume in engleza");
+            assert_ne!(ro, en, "{id}: acelasi text in ambele limbi");
+        }
+        // un pas necunoscut nu inventeaza nimic
+        assert_eq!(pas_pornire("necunoscut", Limba::Romana), "gata");
     }
 
     #[test]
