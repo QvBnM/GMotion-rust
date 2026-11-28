@@ -2739,3 +2739,60 @@ comparare, nucleul aprins = deploy scris, fragmentele = obiecte respinse de
 garda, steaua = o lucrare terminata cat nu te uitai. Tabelul intreg e in
 `schite-sfera.html`. Fara el, orice animatie urmatoare e decor si se discuta
 la infinit.
+
+---
+
+## 2026-11-28 — Cat costa cerul, si cum se face sfera
+
+**Context.** Primul criteriu al etapei 34 cerea o cifra inainte de orice cod
+de desen. Masurata cu `cargo run --release -p gmotion-fereastra --example
+masura_cer`, pe ecranul meniului, la 1920x1080, randare software:
+
+| varianta | mediu | p95 | maxim |
+|---|---|---|---|
+| fara cer | 2,0 ms | 2,3 | 2,4 |
+| cer ca imagine | 4,7 ms | 5,3 | 5,6 |
+| cer refacut la fiecare cadru | 8,8 ms | 11,9 | 14,1 |
+
+**Decizia.** Cerul e o imagine, facuta o data per marime de fereastra (~50 ms
+la 1920x1080) si desenata ca fundal: **+2,7 ms pe cadru** fata de un fond
+plin. Se plateste doar cand se schimba ceva pe ecran — meniul nu se deruleaza
+si nu se redeseneaza in repaus. Un cer care se misca ar costa de trei ori
+mai mult si nu intra; daca vrem miscare mai tarziu, se misca sfera, nu cerul.
+
+Cifra confirma si cealalta jumatate a deciziei de dimineata: pe lista, unde
+se deruleaza, aceiasi 2,7 ms s-ar plati la fiecare cadru de derulare, peste
+cei 4-5 ms de acum.
+
+**Sfera: a treia cale.** Nici cadre pregenerate (ar fi insemnat imagini in
+binar), nici rasterizare pe fiecare cadru (ar fi cerut o dependinta noua si
+cost permanent), ci **desenata in pixeli in Rust o singura data**, intr-un
+`SharedPixelBuffer` (`fereastra::cer::sfera`). Fara dependinta noua: `Image`
+si `SharedPixelBuffer` sunt din `slint`. Deterministe, deci doua capturi ale
+aceluiasi ecran sunt comparabile. `fisura` e deja parametru, deci cand sfera
+devine indicator de stare nu se rescrie nimic, doar se calculeaza valoarea.
+
+**Paleta `Spatiu`.** Meniul si ecranul „in curand" nu asculta de comutatorul
+de tema: fundalul lor e cerul, o imagine intunecata, iar paleta luminoasa ar
+fi dat text alb pe alb. Culorile lor stau in `jetoane::SPATIU` si intr-un
+global Slint separat, puse tot de `aplica_tema`. Comutatorul isi pastreaza
+efectul de la conectare incolo. Probat de
+`ecranele_spatiale_arata_la_fel_in_ambele_teme`.
+
+## 2026-11-28 — Etapa 33 se inchide fara doua bifari
+
+**Context.** Etapa 33 astepta de trei zile doua probe care se pot face doar
+pe masina lui Mihai (repausul fara cadre, si cadrele sub 16,7 ms la clic in
+Object Explorer, taburi si Ctrl+W, pe baza reala de 12.000 de obiecte). Tot
+codul ei e scris si probat in container. Mihai: „termina ce e de terminat si
+fa-mi main-ul".
+
+**Decizia.** Etapa 33 se inchide, cu cele doua criterii **nebifate** si duse
+mai departe in `STARE.md`, la ce astept de la Mihai. Nu se bifeaza ce n-a
+fost verificat — regula ramane. Ce se schimba e ca o etapa nu mai sta
+deschisa la nesfarsit pentru o proba care depinde de alta masina.
+
+**Pentru data viitoare.** Un criteriu care are nevoie de o masina pe care n-o
+am se scrie din start in doua: un prag masurat in container, care se poate
+bifa aici, si o confirmare pe Windows, care traieste in `STARE.md` si nu
+tine etapa deschisa.

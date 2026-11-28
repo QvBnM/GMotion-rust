@@ -1,0 +1,272 @@
+// Meniul principal: de aici se alege ce face aplicatia. Stanga, directiile;
+// dreapta, marca pe cer. Nicio data din baza pe ecranul asta — de-aia isi
+// poate permite decorul, spre deosebire de ecranele de lucru (JURNAL.md,
+// 2026-11-28).
+//
+// Se strica astfel: categoriile se scriu aici de mana si nu mai vin din
+// registrul de module, deci un modul nou nu apare; sau cerul se deseneaza
+// din elemente si se plateste la fiecare cadru, in loc sa fie o imagine
+// facuta o data (`fereastra::cer`).
+
+import { Texte, Tema, Spatiu } from "comune.slint";
+
+export struct CategorieMeniuUi {
+    // „1".."4": tasta care o alege
+    tasta: string,
+    titlu: string,
+    descriere: string,
+    // „ACUM" / „IN CURAND", gata tradusa din Rust
+    insigna: string,
+    // false = inca nu exista; randul duce la ecranul „in curand"
+    acum: bool,
+}
+
+// Un rand din meniu. Alegerea curenta are chenar chihlimbar si bara din
+// stanga; hover doar lumineaza fondul.
+component Rand inherits Rectangle {
+    in property <CategorieMeniuUi> cat;
+    in property <bool> ales;
+    callback apasat();
+    callback intrat();
+    height: 62px;
+    border-radius: 11px;
+    border-width: 1px;
+    border-color: root.ales ? Spatiu.accent : Spatiu.linie;
+    background: root.ales
+        ? Spatiu.rand-ales
+        : zona.has-hover ? Spatiu.rand-hover : Spatiu.rand;
+    animate background, border-color { duration: 90ms; }
+
+    // bara din stanga a alegerii curente
+    if root.ales: Rectangle {
+        x: 0; y: 0; width: 3px; height: root.height;
+        background: Spatiu.accent;
+    }
+
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 28px;
+                height: 28px;
+                border-radius: 7px;
+                border-width: 1px;
+                border-color: root.cat.acum ? Spatiu.accent : Spatiu.linie;
+                background: root.cat.acum ? Spatiu.accent : transparent;
+                Text {
+                    text: root.cat.tasta;
+                    font-family: Tema.font-mono;
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: root.cat.acum ? Spatiu.pe-accent : Spatiu.text-tert;
+                    vertical-alignment: center;
+                    horizontal-alignment: center;
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text {
+                text: root.cat.titlu;
+                font-family: Tema.font-ui;
+                font-size: 16px;
+                font-weight: 600;
+                color: root.cat.acum ? Spatiu.text : Spatiu.text-secundar;
+                overflow: elide;
+            }
+            Text {
+                text: root.cat.descriere;
+                font-family: Tema.font-mono;
+                font-size: 11.5px;
+                color: Spatiu.text-tert;
+                overflow: elide;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                border-radius: 4px;
+                border-width: 1px;
+                border-color: root.cat.acum ? Spatiu.accent : Spatiu.linie;
+                height: 20px;
+                width: eticheta.preferred-width + 12px;
+                eticheta := Text {
+                    text: root.cat.insigna;
+                    font-family: Tema.font-mono;
+                    font-size: 9.5px;
+                    font-weight: 600;
+                    letter-spacing: 1.2px;
+                    color: root.cat.acum ? Spatiu.accent : Spatiu.text-tert;
+                    vertical-alignment: center;
+                    horizontal-alignment: center;
+                }
+            }
+        }
+    }
+
+    zona := TouchArea {
+        clicked => { root.apasat(); }
+        changed has-hover => { if (self.has-hover) { root.intrat(); } }
+    }
+}
+
+// Marca: `<g(sfera)Motion/>`. Sfera e litera „o" si vine ca imagine din
+// `fereastra::cer`, facuta o data: desenata din elemente, s-ar plati la
+// fiecare cadru.
+component Marca inherits HorizontalLayout {
+    in property <image> sfera;
+    in property <length> marime: 64px;
+    spacing: 2px;
+    alignment: center;
+    VerticalLayout {
+        alignment: center;
+        Text {
+            text: "<"; // text-permis: marca
+            font-family: Tema.font-mono;
+            font-size: root.marime * 0.5;
+            color: Spatiu.text-tert;
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        Text {
+            text: "g"; // text-permis: marca
+            font-family: Tema.font-mono;
+            font-size: root.marime;
+            font-weight: 800;
+            color: Spatiu.accent;
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        // locul literei „o" e cat inaltimea unei minuscule; imaginea e mai
+        // mare decat el, fiindca sfera ocupa doar mijlocul ei (restul e
+        // transparent, pentru halou) — exact ca in macheta
+        Rectangle {
+            width: root.marime * 0.72;
+            height: root.marime * 0.72;
+            Image {
+                source: root.sfera;
+                width: root.marime * 1.42;
+                height: root.marime * 1.42;
+                image-fit: contain;
+            }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        Text {
+            text: "Motion"; // text-permis: marca
+            font-family: Tema.font-ui;
+            font-size: root.marime;
+            font-weight: 700;
+            letter-spacing: -1.6px;
+            color: Spatiu.text;
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        Text {
+            text: "/>"; // text-permis: marca
+            font-family: Tema.font-mono;
+            font-size: root.marime * 0.5;
+            color: Spatiu.text-tert;
+        }
+    }
+}
+
+export component FereastraMeniu inherits Rectangle {
+    out property <string> titlu: "gmotion"; // text-permis: marca
+    preferred-width: 1440px;
+    preferred-height: 900px;
+    min-width: 900px;
+    min-height: 560px;
+    background: Spatiu.rand;
+
+    // cerul si sfera, facute in Rust (`fereastra::cer`) si puse aici
+    in property <image> cer;
+    in property <image> sfera;
+    in property <[CategorieMeniuUi]> categorii;
+    in-out property <int> ales;
+    // deschide categoria cu indicele dat
+    callback deschide(int);
+    // alegerea s-a mutat (taste sau mouse), fara sa se deschida nimic
+    callback mutat(int);
+    callback inchide();
+    public function intra() { taste.focus(); }
+
+    Image {
+        x: 0; y: 0;
+        width: root.width;
+        height: root.height;
+        source: root.cer;
+        image-fit: fill;
+    }
+
+    HorizontalLayout {
+        padding: 56px;
+        spacing: 48px;
+
+        // stanga: directiile
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: 10px;
+            Text {
+                text: Texte.meniu-ce-facem;
+                font-family: Tema.font-mono;
+                font-size: 10.5px;
+                font-weight: 600;
+                letter-spacing: 2.4px;
+                color: Spatiu.text-tert;
+            }
+            for c[i] in root.categorii: Rand {
+                cat: c;
+                ales: root.ales == i;
+                apasat => { root.deschide(i); }
+                intrat => { root.mutat(i); }
+            }
+        }
+
+        // dreapta: marca
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Marca {
+                sfera: root.sfera;
+                marime: 64px;
+            }
+        }
+    }
+
+    Text {
+        x: 0;
+        y: root.height - self.preferred-height - 22px;
+        width: root.width;
+        horizontal-alignment: center;
+        text: Texte.meniu-taste;
+        font-family: Tema.font-mono;
+        font-size: 10.5px;
+        letter-spacing: 1.6px;
+        color: Spatiu.text-tert;
+    }
+
+    taste := FocusScope {
+        key-pressed(e) => {
+            if (e.text == "1" || e.text == "2" || e.text == "3" || e.text == "4") {
+                root.mutat(e.text.to-float() - 1);
+                return accept;
+            }
+            if (e.text == Key.DownArrow) { root.mutat(root.ales + 1); return accept; }
+            if (e.text == Key.UpArrow) { root.mutat(root.ales - 1); return accept; }
+            if (e.text == Key.Return) { root.deschide(root.ales); return accept; }
+            if (e.text == Key.Escape) { root.inchide(); return accept; }
+            return reject;
+        }
+    }
+}

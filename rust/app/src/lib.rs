@@ -8,6 +8,7 @@
 pub mod cadre;
 pub mod deploy;
 pub mod fir;
+pub mod meniu;
 pub mod monitor;
 pub mod pornire;
 pub mod rutare;

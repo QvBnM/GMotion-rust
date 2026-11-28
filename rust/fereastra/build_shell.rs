@@ -19,7 +19,7 @@ pub struct EcranShell {
     pub cu_taste: bool,
 }
 
-pub const ECRANE: [EcranShell; 4] = [
+pub const ECRANE: [EcranShell; 6] = [
     EcranShell {
         componenta: "FereastraConectare",
         prefix: "conectare",
@@ -47,6 +47,20 @@ pub const ECRANE: [EcranShell; 4] = [
         fisier: "deploy.slint",
         numar: 3,
         cu_taste: false,
+    },
+    EcranShell {
+        componenta: "FereastraMeniu",
+        prefix: "meniu",
+        fisier: "meniu.slint",
+        numar: 4,
+        cu_taste: true,
+    },
+    EcranShell {
+        componenta: "FereastraCurand",
+        prefix: "curand",
+        fisier: "curand.slint",
+        numar: 5,
+        cu_taste: true,
     },
 ];
 

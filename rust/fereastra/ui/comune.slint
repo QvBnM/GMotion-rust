@@ -23,6 +23,9 @@ import "../fonturi/GeistMono-500.ttf";
 export global Texte {
     // `ro` / `en`, nu se afiseaza: din el afla Rust limba curenta
     in-out property <string> cod-limba;
+    in-out property <string> meniu-ce-facem;
+    in-out property <string> meniu-taste;
+    in-out property <string> meniu-inapoi;
     in-out property <string> obiecte-per-fisier;
     in-out property <string> in-ordinea-din-script;
     in-out property <string> revenirea-explicata;
@@ -282,6 +285,20 @@ export global Texte {
     in-out property <string> sfat-revizuit;
     in-out property <string> sfat-nerevizuit;
     in-out property <string> adu-din-instantaneu;
+}
+
+// Culorile ecranelor spatiale (meniu, „in curand"). Aceleasi in ambele
+// teme: fundalul lor e cerul, o imagine intunecata.
+export global Spatiu {
+    in-out property <color> text;
+    in-out property <color> text-secundar;
+    in-out property <color> text-tert;
+    in-out property <color> rand;
+    in-out property <color> rand-hover;
+    in-out property <color> rand-ales;
+    in-out property <color> linie;
+    in-out property <color> accent;
+    in-out property <color> pe-accent;
 }
 
 export global Tema {

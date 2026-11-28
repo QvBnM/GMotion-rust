@@ -1,0 +1,128 @@
+//! Randeaza meniul si un ecran „in curand" in PNG, fara ecran fizic, ca sa
+//! se poata pune langa macheta din `cercetare/machete/tema-spatiala/`.
+//!
+//!   cargo run --release -p gmotion-app --example captura_meniu -- \
+//!       /tmp [--latime 1440] [--inaltime 900] [--limba ro|en] [--tema intunecat|luminos]
+//!
+//! Categoriile vin pe acelasi drum ca in aplicatie (`meniu::Meniu` pornit de
+//! la numele modulelor inregistrate): o captura care si-ar construi singura
+//! randurile ar putea arata altceva decat aplicatia.
+use std::rc::Rc;
+
+use gmotion_app::meniu::Meniu;
+use gmotion_fereastra::{
+    aplica_tema, AreAplicatie, CategorieMeniuUi, FereastraCurand, FereastraMeniu,
+};
+use gmotion_modul_diff_obiecte as modul;
+use slint::platform::software_renderer::{
+    MinimalSoftwareWindow, PremultipliedRgbaColor, RepaintBufferType, TargetPixel,
+};
+
+struct Platforma(Rc<MinimalSoftwareWindow>);
+impl slint::platform::Platform for Platforma {
+    fn create_window_adapter(
+        &self,
+    ) -> Result<Rc<dyn slint::platform::WindowAdapter>, slint::PlatformError> {
+        Ok(self.0.clone())
+    }
+}
+
+fn argument(nume: &str) -> Option<String> {
+    let a: Vec<String> = std::env::args().collect();
+    a.iter()
+        .position(|x| x == nume)
+        .and_then(|i| a.get(i + 1))
+        .cloned()
+}
+
+fn main() {
+    let a: Vec<String> = std::env::args().collect();
+    let dir = a
+        .get(1)
+        .filter(|s| !s.starts_with("--"))
+        .cloned()
+        .unwrap_or_else(|| std::env::temp_dir().display().to_string());
+    let w: u32 = argument("--latime")
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(1440);
+    let h: u32 = argument("--inaltime")
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(900);
+    let limba = match argument("--limba").as_deref() {
+        Some("en") => gmotion_core::Limba::Engleza,
+        _ => gmotion_core::Limba::Romana,
+    };
+    let tema = match argument("--tema").as_deref() {
+        Some("luminos") => gmotion_fereastra::Mod::Luminos,
+        _ => gmotion_fereastra::Mod::Intunecat,
+    };
+
+    let fereastra = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    slint::platform::set_platform(Box::new(Platforma(fereastra.clone()))).expect("platforma");
+    let m = FereastraMeniu::new().expect("meniul nu se creeaza");
+    let c = FereastraCurand::din(m.aplicatie());
+    aplica_tema(&m, tema);
+    gmotion_fereastra::aplica_limba(&m, limba);
+    m.show().expect("meniul nu se arata");
+    fereastra.set_size(slint::PhysicalSize::new(w, h));
+
+    let cer = gmotion_fereastra::cer::cer(w, h);
+    m.set_cer(cer.clone());
+    c.set_cer(cer);
+    m.set_sfera(gmotion_fereastra::cer::sfera(160, 0.09));
+
+    let meniu = Meniu::nou(&[modul::NUME]);
+    let randuri: Vec<CategorieMeniuUi> = meniu
+        .categorii()
+        .iter()
+        .enumerate()
+        .map(|(i, cat)| {
+            let t = cat.texte(limba);
+            CategorieMeniuUi {
+                tasta: (i + 1).to_string().into(),
+                titlu: t.titlu.into(),
+                descriere: t.descriere.into(),
+                insigna: gmotion_fereastra::texte::insigna_categorie(cat.disponibila, limba).into(),
+                acum: cat.disponibila,
+            }
+        })
+        .collect();
+    m.set_categorii(slint::ModelRc::new(slint::VecModel::from(randuri)));
+
+    // ecranul „in curand" al celei de-a doua categorii
+    let viitoare = &meniu.categorii()[1];
+    let t = viitoare.texte(limba);
+    c.set_nume(t.titlu.into());
+    c.set_explicatie(t.explicatie.into());
+    c.set_insigna(gmotion_fereastra::texte::insigna_categorie(false, limba).into());
+
+    let mut buf = vec![PremultipliedRgbaColor::background(); (w * h) as usize];
+    for (nume, ecran) in [
+        ("meniu.png", FereastraMeniu::ECRAN),
+        ("curand.png", FereastraCurand::ECRAN),
+    ] {
+        m.aplicatie().set_ecran(ecran);
+        // doua cadre: primul aseaza fonturile si masurile
+        for _ in 0..2 {
+            fereastra.request_redraw();
+            fereastra.draw_if_needed(|r| {
+                r.render(&mut buf, w as usize);
+            });
+        }
+        let pixeli: Vec<u8> = buf
+            .iter()
+            .flat_map(|p| {
+                let a = p.alpha.max(1) as u32;
+                [
+                    (p.red as u32 * 255 / a).min(255) as u8,
+                    (p.green as u32 * 255 / a).min(255) as u8,
+                    (p.blue as u32 * 255 / a).min(255) as u8,
+                    p.alpha,
+                ]
+            })
+            .collect();
+        let cale = std::path::Path::new(&dir).join(nume);
+        image::save_buffer(&cale, &pixeli, w, h, image::ColorType::Rgba8).expect("PNG-ul se scrie");
+        println!("{} {w}x{h}", cale.display());
+    }
+}

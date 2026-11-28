@@ -9,6 +9,7 @@
 //! Culorile si fonturile vin din `jetoane` (designul aprobat) si se pun in
 //! globalul `Tema` cu [`aplica_tema`] — in `.slint` nu se scrie nicio culoare.
 
+pub mod cer;
 pub mod dublu_clic;
 pub mod harta;
 pub mod jetoane;
@@ -280,6 +281,28 @@ pub fn aplica_tema(ui: &impl AreAplicatie, m: Mod) {
         };
     }
     cu_jetoanele!(pune);
+    // ecranele spatiale nu asculta de comutatorul de tema
+    let sp = slint::ComponentHandle::global::<Spatiu>(ui.aplicatie());
+    let jetoane::Spatiu {
+        text,
+        text_secundar,
+        text_tert,
+        rand,
+        rand_hover,
+        rand_ales,
+        linie,
+        accent,
+        pe_accent,
+    } = jetoane::SPATIU;
+    sp.set_text(culoare(text));
+    sp.set_text_secundar(culoare(text_secundar));
+    sp.set_text_tert(culoare(text_tert));
+    sp.set_rand(culoare(rand));
+    sp.set_rand_hover(culoare(rand_hover));
+    sp.set_rand_ales(culoare(rand_ales));
+    sp.set_linie(culoare(linie));
+    sp.set_accent(culoare(accent));
+    sp.set_pe_accent(culoare(pe_accent));
 }
 
 /// Pune randurile unei liste Slint **pe loc**, cand numarul lor nu s-a
@@ -2884,6 +2907,118 @@ mod teste {
         ui.set_lista_dreapta(false);
         clic(x_pin + 52.0, 80.0);
         assert!(ui.get_lista_banda(), "« o strange ca banda");
+        let _ = ui.hide();
+    }
+
+    /// Tastele meniului. Sub Xvfb, tastele trimise cu XTest nu ajung in
+    /// aplicatie (capcana din `STARE.md`), deci singurul loc in care se pot
+    /// proba e aici.
+    #[test]
+    fn tastele_meniului_aleg_si_deschid() {
+        use std::cell::RefCell;
+        let w = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        let _ = slint::platform::set_platform(Box::new(Platforma(w)));
+        let ui = FereastraMeniu::new().expect("meniul de test");
+        aplica_tema(&ui, Mod::Intunecat);
+        aplica_limba(&ui, texte::Limba::default());
+        ui.set_categorii(slint::ModelRc::new(slint::VecModel::from(
+            (0..4)
+                .map(|i| CategorieMeniuUi {
+                    tasta: (i + 1).to_string().into(),
+                    titlu: "x".into(),
+                    descriere: "y".into(),
+                    insigna: "z".into(),
+                    acum: i == 0,
+                })
+                .collect::<Vec<_>>(),
+        )));
+        ui.show().expect("meniul se arata");
+        ui.invoke_intra();
+
+        let mutari = Rc::new(RefCell::new(Vec::<i32>::new()));
+        let deschise = Rc::new(RefCell::new(Vec::<i32>::new()));
+        let inchideri = Rc::new(std::cell::Cell::new(0));
+        {
+            let m = mutari.clone();
+            ui.on_mutat(move |i| m.borrow_mut().push(i));
+            let d = deschise.clone();
+            ui.on_deschide(move |i| d.borrow_mut().push(i));
+            let c = inchideri.clone();
+            ui.on_inchide(move || c.set(c.get() + 1));
+        }
+
+        for (tasta, asteptat) in [("3", 2), ("1", 0)] {
+            apasa(&ui, tasta);
+            assert_eq!(
+                mutari.borrow().last().copied(),
+                Some(asteptat),
+                "tasta {tasta} muta alegerea"
+            );
+        }
+        // sagetile merg relativ la alegerea de acum; marginile le taie in Rust
+        ui.set_ales(1);
+        apasa(&ui, &SharedString::from(slint::platform::Key::DownArrow));
+        assert_eq!(mutari.borrow().last().copied(), Some(2), "sageata jos");
+        apasa(&ui, &SharedString::from(slint::platform::Key::UpArrow));
+        assert_eq!(mutari.borrow().last().copied(), Some(0), "sageata sus");
+
+        ui.set_ales(2);
+        apasa(&ui, &SharedString::from(slint::platform::Key::Return));
+        assert_eq!(
+            deschise.borrow().as_slice(),
+            &[2],
+            "Enter deschide alegerea"
+        );
+
+        apasa(&ui, &SharedString::from(slint::platform::Key::Escape));
+        assert_eq!(inchideri.get(), 1, "Esc inchide");
+        let _ = ui.hide();
+    }
+
+    /// Esc pe ecranul „in curand" se intoarce in meniu: altfel ramai blocat
+    /// pe un ecran care nu face nimic.
+    #[test]
+    fn esc_din_curand_se_intoarce() {
+        use std::cell::Cell;
+        let w = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        let _ = slint::platform::set_platform(Box::new(Platforma(w)));
+        let ui = FereastraCurand::new().expect("ecranul de test");
+        aplica_tema(&ui, Mod::Intunecat);
+        aplica_limba(&ui, texte::Limba::default());
+        ui.show().expect("ecranul se arata");
+        ui.invoke_intra();
+        let inapoi = Rc::new(Cell::new(0));
+        {
+            let i = inapoi.clone();
+            ui.on_inapoi(move || i.set(i.get() + 1));
+        }
+        apasa(&ui, &SharedString::from(slint::platform::Key::Escape));
+        assert_eq!(inapoi.get(), 1);
+        let _ = ui.hide();
+    }
+
+    /// Meniul nu asculta de comutatorul de tema: pe cer, paleta luminoasa ar
+    /// fi text alb pe alb (JURNAL.md, 2026-11-28).
+    #[test]
+    fn ecranele_spatiale_arata_la_fel_in_ambele_teme() {
+        let w = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        let _ = slint::platform::set_platform(Box::new(Platforma(w)));
+        let ui = FereastraMeniu::new().expect("meniul de test");
+        let sp = || {
+            let g = slint::ComponentHandle::global::<Spatiu>(ui.aplicatie());
+            (g.get_text(), g.get_rand(), g.get_accent(), g.get_linie())
+        };
+        aplica_tema(&ui, Mod::Intunecat);
+        let intunecat = sp();
+        aplica_tema(&ui, Mod::Luminos);
+        assert_eq!(intunecat, sp(), "paleta spatiala s-a schimbat cu tema");
+        // si chiar e cea intunecata, nu una oarecare
+        let t = slint::ComponentHandle::global::<Tema>(ui.aplicatie());
+        assert_ne!(
+            t.get_fundal(),
+            sp().1,
+            "in modul luminos, fundalul temei si cel al meniului nu pot fi acelasi"
+        );
         let _ = ui.hide();
     }
 
@@ -5970,7 +6105,11 @@ export component Ecran inherits Rectangle {
             )
             .expect("ecranul se citeste");
             let d = build_shell::declaratii(&sursa, e.componenta);
-            assert!(d.len() > 10, "{}: {}", e.componenta, d.len());
+            // pragul e mic intentionat: masoara ca antetul mai e recunoscut,
+            // nu cat de mare e ecranul. Meniul are 9 declaratii, „in curand"
+            // 7; pana la 2026-11-28 pragul era 10 si ar fi taiat ecranele
+            // mici fara niciun motiv.
+            assert!(d.len() >= 5, "{}: {}", e.componenta, d.len());
         }
     }
 

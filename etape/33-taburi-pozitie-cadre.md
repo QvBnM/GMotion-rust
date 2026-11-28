@@ -1,8 +1,8 @@
 # Etapa 33 — taburi, pozitia in side-by-side, cadre
 
-**Stare:** ACTIVA
+**Stare:** INCHEIATA
 **Branch:** claude/clever-cerf-hjk2qh
-**Deschisa:** 2026-11-25 · **Incheiata:** —
+**Deschisa:** 2026-11-25 · **Incheiata:** 2026-11-28
 
 ## Scop
 

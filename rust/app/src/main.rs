@@ -26,8 +26,8 @@ use gmotion_fereastra::model_lista::{FiltruRevizuire, Stare as StareObiect};
 use gmotion_fereastra::{
     aplica_tema, goleste_previzualizarea, incarca_conectare, incarca_deploy, incarca_editarea,
     incarca_editor, incarca_jurnal, incarca_lista, incarca_previzualizare, AntetEditor, AntetLista,
-    Aplicatie, AreAplicatie, EditorDiferente, FereastraConectare, FereastraDeploy, FereastraLista,
-    Mod, StareEditare,
+    Aplicatie, AreAplicatie, CategorieMeniuUi, EditorDiferente, FereastraConectare,
+    FereastraCurand, FereastraDeploy, FereastraLista, FereastraMeniu, Mod, StareEditare,
 };
 use gmotion_modul_diff_obiecte as modul;
 use slint::ComponentHandle;
@@ -329,6 +329,8 @@ fn ruleaza() -> Result<(), String> {
         gmotion_platforma::Sesiuni::pentru_modul(modul::NUME).map_err(|e| e.to_string())?;
 
     let previzualizare = std::env::args().any(|a| a == "--previzualizare");
+    // „--fara-meniu": direct in comparare, pentru cine lucreaza zilnic pe ea
+    let fara_meniu = std::env::args().any(|a| a == "--fara-meniu");
     let mut conectare = Conectare::noua();
     conectare.recente = stare::recente(&sesiuni, conectare.limba);
     conectare.instantaneu = argument("--sursa");
@@ -351,6 +353,10 @@ fn ruleaza() -> Result<(), String> {
     }
 
     let stare = Rc::new(RefCell::new(Stare::noua(conectare, sesiuni)));
+    if fara_meniu {
+        let m = &mut stare.borrow_mut().meniu;
+        *m = gmotion_app::meniu::Meniu::direct_in_conectare(&[modul::NUME]);
+    }
 
     // o singura fereastra; ecranele sunt in ea (vezi `arata`)
     // `--gpu`: desenarea pe placa video (etapa 33). Implicit ramane cea
@@ -380,6 +386,8 @@ fn ruleaza() -> Result<(), String> {
     let lista_ui = FereastraLista::din(&aplicatie);
     let editor_ui = EditorDiferente::din(&aplicatie);
     let deploy_ui = FereastraDeploy::din(&aplicatie);
+    let meniu_ui = FereastraMeniu::din(&aplicatie);
+    let curand_ui = FereastraCurand::din(&aplicatie);
     // monitorul de cadre: ascuns implicit, `--fps` sau GMOTION_FPS=1
     let _ceas_cadre = porneste_monitorul_cadre(&aplicatie, &stare);
     // configurarea: un fisier stricat nu opreste fereastra, dar se spune
@@ -517,12 +525,16 @@ fn ruleaza() -> Result<(), String> {
         let progres_aratat = std::cell::Cell::new(false);
         let stare = stare.clone();
         let cate_per_fisier = cate_per_fisier.clone();
-        let (c_ui, l_ui, e_ui, d_ui) = (
+        let (c_ui, l_ui, e_ui, d_ui, m_ui, cu_ui) = (
             conectare_ui.as_weak(),
             lista_ui.as_weak(),
             editor_ui.as_weak(),
             deploy_ui.as_weak(),
+            meniu_ui.as_weak(),
+            curand_ui.as_weak(),
         );
+        // cerul se face o data per marime de fereastra, nu pe cadru
+        let cer_facut = std::cell::Cell::new((0u32, 0u32));
         move || {
             // o redesenare cheama uneori alta din interiorul ei: un `changed`
             // din `.slint` (latimea de wrap) se declanseaza cand Rust citeste
@@ -534,11 +546,13 @@ fn ruleaza() -> Result<(), String> {
                 tracing::debug!(target: "gmotion::app", "redesenare ceruta din alta redesenare; sarita");
                 return;
             };
-            let (Some(c_ui), Some(l_ui), Some(e_ui), Some(d_ui)) = (
+            let (Some(c_ui), Some(l_ui), Some(e_ui), Some(d_ui), Some(m_ui), Some(cu_ui)) = (
                 c_ui.upgrade(),
                 l_ui.upgrade(),
                 e_ui.upgrade(),
                 d_ui.upgrade(),
+                m_ui.upgrade(),
+                cu_ui.upgrade(),
             ) else {
                 return;
             };
@@ -567,6 +581,30 @@ fn ruleaza() -> Result<(), String> {
                 );
                 c_ui.set_text_despre(despre.as_str().into());
                 l_ui.set_text_despre(despre.into());
+            }
+            // inainte de prima comparare: meniul si ecranele „in curand".
+            // Conectarea ramane exact ce era, mai jos.
+            if s.app.is_none() && s.meniu.unde != gmotion_app::meniu::Pornire::Conectare {
+                asigura_cerul(&m_ui, &cu_ui, &cer_facut);
+                match s.meniu.unde {
+                    gmotion_app::meniu::Pornire::Curand(_) => {
+                        if let Some(c) = s.meniu.in_curand() {
+                            let t = c.texte(limba);
+                            cu_ui.set_nume(t.titlu.into());
+                            cu_ui.set_explicatie(t.explicatie.into());
+                            cu_ui.set_insigna(
+                                gmotion_fereastra::texte::insigna_categorie(false, limba).into(),
+                            );
+                        }
+                        arata(cu_ui.aplicatie(), FereastraCurand::ECRAN);
+                    }
+                    _ => {
+                        m_ui.set_categorii(categorii_ui(&s.meniu, limba));
+                        m_ui.set_ales(s.meniu.ales as i32);
+                        arata(m_ui.aplicatie(), FereastraMeniu::ECRAN);
+                    }
+                }
+                return;
             }
             if s.app.is_none() {
                 // Cat ruleaza compararea, formularul e blocat si nu se schimba:
@@ -1577,6 +1615,22 @@ fn ruleaza() -> Result<(), String> {
             });
         }};
     }
+    {
+        pe_stare!(meniu_ui.on_deschide(|st, i| {
+            st.meniu.deschide(i.max(0) as usize);
+        }));
+        pe_stare!(meniu_ui.on_mutat(|st, i| st.meniu.alege(i)));
+        pe_stare!(curand_ui.on_inapoi(|st| st.meniu.inapoi()));
+        // Esc in meniu inchide aplicatia: e singurul ecran de unde nu mai e
+        // nimic in spate
+        let a = aplicatie.as_weak();
+        meniu_ui.on_inchide(move || {
+            actiune("meniu", "inchide", "", false);
+            if let Some(a) = a.upgrade() {
+                let _ = a.hide();
+            }
+        });
+    }
     ecran_complet!(conectare_ui);
     ecran_complet!(lista_ui);
     ecran_complet!(editor_ui);
@@ -1605,4 +1659,50 @@ fn ruleaza() -> Result<(), String> {
     // si cea care inca se scrie pe alt fir
     stare.borrow_mut().termina_salvarea();
     Ok(())
+}
+
+/// Cerul: o imagine facuta o data per marime de fereastra, nu un desen pe
+/// fiecare cadru. La 1920x1080 facerea tine ~50 ms, iar desenarea imaginii
+/// costa ~2,7 ms pe cadru fata de un fond plin (`masura_cer`, 2026-11-28).
+/// De-aia ecranele de lucru n-o primesc: acolo se si deruleaza.
+fn asigura_cerul(m: &FereastraMeniu, c: &FereastraCurand, facut: &std::cell::Cell<(u32, u32)>) {
+    let d = m.window().size();
+    let (w, h) = (d.width.max(16), d.height.max(16));
+    if facut.get() == (w, h) {
+        return;
+    }
+    let intai = facut.get() == (0, 0);
+    let t = std::time::Instant::now();
+    let imagine = gmotion_fereastra::cer::cer(w, h);
+    m.set_cer(imagine.clone());
+    c.set_cer(imagine);
+    if intai {
+        // sfera e litera „o" din marca; nu depinde de marimea ferestrei
+        m.set_sfera(gmotion_fereastra::cer::sfera(160, 0.09));
+    }
+    facut.set((w, h));
+    tracing::debug!(target: "gmotion::app", latime = w, inaltime = h, ms = t.elapsed().as_millis(), "cerul facut");
+}
+
+/// Randurile meniului, cu textele in limba aleasa.
+fn categorii_ui(
+    m: &gmotion_app::meniu::Meniu,
+    limba: gmotion_core::Limba,
+) -> slint::ModelRc<CategorieMeniuUi> {
+    let v: Vec<CategorieMeniuUi> = m
+        .categorii()
+        .iter()
+        .enumerate()
+        .map(|(i, c)| {
+            let t = c.texte(limba);
+            CategorieMeniuUi {
+                tasta: (i + 1).to_string().into(),
+                titlu: t.titlu.into(),
+                descriere: t.descriere.into(),
+                insigna: gmotion_fereastra::texte::insigna_categorie(c.disponibila, limba).into(),
+                acum: c.disponibila,
+            }
+        })
+        .collect();
+    slint::ModelRc::new(slint::VecModel::from(v))
 }

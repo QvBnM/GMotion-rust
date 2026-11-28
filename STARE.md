@@ -6,7 +6,7 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-11-28 · etapa 34 deschisa · branch `claude/admiring-mccarthy-o6s86e`
+**Actualizat:** 2026-11-28 · etapa 34 ACTIVA, meniul merge · branch `claude/admiring-mccarthy-o6s86e`
 (acelasi commit cu `claude/clever-cerf-hjk2qh`: branch-urile nu diverg)
 **Poarta:** verde aici (peste 825 de teste; `core` pe wasm32, tot codul si pe windows-msvc; paritate Python/Rust)
 
@@ -67,9 +67,9 @@ unelte\porneste.bat --previzualizare # instantaneul sintetic, fara server
 
 ## Urmatorul pas concret
 
-**2026-11-28, etapa 34 — tema spatiala, pregatita, nepornita.** Nu poate
-porni pana nu se incheie etapa 33, care asteapta probele lui Mihai pe Windows
-(lista din sectiunea urmatoare). Mihai a
+**2026-11-28, etapa 34 — tema spatiala. Meniul merge; urmeaza pornirea.**
+Etapa 33 s-a inchis (cele doua probe de Windows raman mai jos, nebifate), si
+34 e acum ACTIVA. Mihai a
 aprobat: pornirea si meniul pe tema spatiala (cer cu praf stelar, sfera
 hexagonala taiata in diagonala pe post de litera „o"), iar de la conectare
 incolo materialul sculptat de azi. Machetele si prototipul rulabil sunt in
@@ -82,11 +82,29 @@ coapta cu deriva, desenat integral), si cifra decide varianta. Al doilea
 lucru nedecis e sfera: cadre pregenerate (ieftin, fara mouse) sau
 rasterizare in Rust intr-un `SharedPixelBuffer` (cu mouse, dependinta noua).
 
-Nimic din `rust/` nu e inca atins de etapa asta.
+**Ce exista acum in aplicatie** (`cargo run -p gmotion-app`, sau
+`unelte/porneste.sh`):
 
-**Deci urmatorul pas concret, azi, e tot etapa 33:** probele de mai jos, pe
-Windows. Cand vin cifrele si se inchide 33, etapa 34 trece pe `ACTIVA` si
-incepe cu masuratoarea.
+- aplicatia porneste in **meniu**: patru directii stanga, marca pe cer
+  dreapta. `1`-`4` si sagetile aleg, Enter deschide, Esc inchide.
+- „Comparare obiecte" duce in conectare, ca pana acum. Celelalte trei isi
+  deschid **ecranul lor** „in curand", cu explicatia a ce vor face; Esc sau
+  butonul „Meniu" intorc.
+- `gmotion-ui --fara-meniu` porneste direct in conectare.
+- cerul si sfera se deseneaza in pixeli in `fereastra::cer`, o data per
+  marime de fereastra. Capturile: `cargo run --release -p gmotion-app
+  --example captura_meniu -- <director>`.
+- meniul **nu asculta de comutatorul de tema** (ar fi alb pe alb pe cer);
+  de la conectare incolo, comutatorul face ce facea.
+
+**Masurat** (`--example masura_cer`, 1920x1080, randare software): cerul ca
+imagine costa +2,7 ms pe cadru fata de un fond plin, si doar cand se schimba
+ceva pe ecran. Cifrele intregi sunt in `JURNAL.md`.
+
+**Urmatorul pas concret: ecranul de pornire** (criteriul nebifat din etapa
+34) — marca intra, bara de incarcare pe pasii adevarati, apoi trecerea in
+meniu. Dupa el, capturile puse langa macheta si „da"-ul lui Mihai, care e
+ultima bifa a etapei.
 
 **2026-11-27, aspectul, in continuare valabil pe ecranele de lucru.** Fara
 fundal decorativ acolo. Stilul e „sculptat": tot ecranul e un singur
@@ -436,7 +454,18 @@ previzualizarea la hover. Toate au acum pe cine intreba:
 
 ## Ce astept de la Mihai
 
-(Nimic care sa blocheze etapa 21.)
+**Doua probe ramase din etapa 33** (etapa s-a inchis fara ele, vezi
+`JURNAL.md` 2026-11-28; se pot face oricand, nu blocheaza etapa 34).
+`unelte\porneste.bat --fps`, pe baza reala de ~12.000:
+
+1. Lasa aplicatia 30 s fara s-o atingi: in jurnal nu trebuie sa apara nicio
+   linie `gmotion::cadre`.
+2. Clic in Object Explorer, schimbat de taburi, Ctrl+W: cifra `peste_16_7`
+   din jurnal. Ea decide daca mai e nevoie de lucru pe desenarea editorului.
+
+**Si o privire pe meniul nou** (`cargo run -p gmotion-app`, sau
+`unelte\porneste.bat`): arata ca macheta? Capturile din container sunt in
+`cercetare/machete/tema-spatiala/aplicatie-*.png`.
 
 **Decizii inca deschise** (nu blocheaza nimic): dialogul nativ de fisiere
 (`rfd`); textul ecranului „Despre" (cerut de licenta Slint); implicitul pentru

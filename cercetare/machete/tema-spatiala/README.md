@@ -9,7 +9,16 @@ limitele ei sunt in `JURNAL.md`, 2026-11-28. Etapa care o duce in aplicatie:
 | `pornire-si-meniu.html` | prototipul rulabil: intrarea, incarcarea, meniul side by side, ecranele dedicate |
 | `cosmic-fata-de-sculptat.html` | aceleasi doua ecrane in ambele materiale, plus taietura propusa |
 | `schite-sfera.html` | cele opt idei in jurul sferei, cu tabelul de corespondenta ochi -> date |
-| `meniu-1440x900.png` | captura meniului din prototip |
+| `meniu-1440x900.png` | captura meniului din prototipul HTML |
+| `aplicatie-meniu-1440x900.png` | **aplicatia adevarata**, acelasi ecran (etapa 34) |
+| `aplicatie-meniu-tema-luminoasa-1440x900.png` | aceeasi, cu comutatorul pe luminos: meniul nu se schimba |
+| `aplicatie-curand-1440x900.png` | ecranul „in curand" din aplicatie |
+
+Capturile aplicatiei se refac cu:
+
+```
+cargo run --release -p gmotion-app --example captura_meniu -- <director> [--tema luminos] [--limba en]
+```
 
 Machetele ruleaza in browser pe `canvas`. **Aplicatia nu are canvas si
 deseneaza software.** Ce se vede aici nu se traduce unu-la-unu in Slint; ce

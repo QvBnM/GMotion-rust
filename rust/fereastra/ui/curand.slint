@@ -1,0 +1,122 @@
+// Ecranul unei directii care inca nu exista: titlul ei, ce va face, si un
+// drum inapoi. Unul singur, parametrizat — nu cate unul per categorie.
+//
+// Se strica astfel: ecranul lasa impresia ca functia exista. De-aia insigna
+// „in curand" sta langa titlu, nu intr-un colt, si nu exista niciun buton
+// care sa para ca porneste ceva.
+
+import { Texte, Tema, Spatiu } from "comune.slint";
+
+export component FereastraCurand inherits Rectangle {
+    out property <string> titlu: "gmotion"; // text-permis: marca
+    preferred-width: 1440px;
+    preferred-height: 900px;
+    min-width: 900px;
+    min-height: 560px;
+    background: Spatiu.rand;
+
+    in property <image> cer;
+    in property <string> nume;
+    in property <string> explicatie;
+    in property <string> insigna;
+    callback inapoi();
+    public function intra() { taste.focus(); }
+
+    Image {
+        x: 0; y: 0;
+        width: root.width;
+        height: root.height;
+        source: root.cer;
+        image-fit: fill;
+    }
+
+    VerticalLayout {
+        padding: 56px;
+        spacing: 0px;
+
+        // antetul: intoarcerea in meniu, apoi titlul
+        HorizontalLayout {
+            spacing: 14px;
+            alignment: start;
+            // butonul e desenat aici, nu luat din `comune`: acela isi ia
+            // culorile din tema, si pe cer ar fi alb pe alb in modul luminos
+            Rectangle {
+                height: 32px;
+                width: inapoi.preferred-width + 28px;
+                border-radius: 8px;
+                border-width: 1px;
+                border-color: Spatiu.linie;
+                background: z.has-hover ? Spatiu.rand-hover : Spatiu.rand;
+                animate background { duration: 90ms; }
+                inapoi := Text {
+                    text: Texte.meniu-inapoi;
+                    font-family: Tema.font-ui;
+                    font-size: 13px;
+                    color: Spatiu.text-secundar;
+                    vertical-alignment: center;
+                    horizontal-alignment: center;
+                }
+                z := TouchArea {
+                    clicked => { root.inapoi(); }
+                }
+            }
+        }
+
+        Rectangle { height: 28px; }
+
+        HorizontalLayout {
+            spacing: 14px;
+            alignment: start;
+            VerticalLayout {
+                alignment: center;
+                Text {
+                    text: root.nume;
+                    font-family: Tema.font-ui;
+                    font-size: 26px;
+                    font-weight: 600;
+                    color: Spatiu.text;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    border-radius: 5px;
+                    border-width: 1px;
+                    border-color: Spatiu.linie;
+                    height: 22px;
+                    width: et.preferred-width + 14px;
+                    et := Text {
+                        text: root.insigna;
+                        font-family: Tema.font-mono;
+                        font-size: 10px;
+                        font-weight: 600;
+                        letter-spacing: 1.4px;
+                        color: Spatiu.text-tert;
+                        vertical-alignment: center;
+                        horizontal-alignment: center;
+                    }
+                }
+            }
+        }
+
+        Rectangle { height: 18px; }
+
+        Text {
+            text: root.explicatie;
+            font-family: Tema.font-ui;
+            font-size: 15px;
+            color: Spatiu.text-secundar;
+            wrap: word-wrap;
+            max-width: 640px;
+        }
+
+        Rectangle { vertical-stretch: 1; }
+    }
+
+    taste := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape) { root.inapoi(); return accept; }
+            return reject;
+        }
+    }
+}

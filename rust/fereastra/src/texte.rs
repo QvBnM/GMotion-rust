@@ -26,6 +26,9 @@ pub fn texte(l: Limba) -> &'static Texte {
 pub struct Texte {
     /// `ro` / `en`: din globalul Slint se afla limba curenta (`limba_curenta`).
     pub cod_limba: &'static str,
+    pub meniu_ce_facem: &'static str,
+    pub meniu_taste: &'static str,
+    pub meniu_inapoi: &'static str,
     pub obiecte_per_fisier: &'static str,
     pub in_ordinea_din_script: &'static str,
     pub revenirea_explicata: &'static str,
@@ -288,6 +291,9 @@ pub struct Texte {
 
 pub static RO: Texte = Texte {
     cod_limba: "ro",
+    meniu_ce_facem: "Ce facem",
+    meniu_taste: "1-4 alege  \u{00b7}  Enter deschide  \u{00b7}  Esc inchide",
+    meniu_inapoi: "Meniu",
     obiecte_per_fisier: " obiecte per fisier",
     in_ordinea_din_script: ", in ordinea din script.",
     revenirea_explicata: ": obiectele schimbate se refac, cele noi se sterg.",
@@ -552,6 +558,9 @@ pub static RO: Texte = Texte {
 
 pub static EN: Texte = Texte {
     cod_limba: "en",
+    meniu_ce_facem: "What we do",
+    meniu_taste: "1-4 select  \u{00b7}  Enter opens  \u{00b7}  Esc quits",
+    meniu_inapoi: "Menu",
     obiecte_per_fisier: " objects per file",
     in_ordinea_din_script: ", in script order.",
     revenirea_explicata: ": changed objects are restored, new ones are dropped.",
@@ -821,6 +830,9 @@ macro_rules! cu_textele {
     ($m:ident) => {
         $m!(
         cod_limba set_cod_limba,
+        meniu_ce_facem set_meniu_ce_facem,
+        meniu_taste set_meniu_taste,
+        meniu_inapoi set_meniu_inapoi,
         obiecte_per_fisier set_obiecte_per_fisier,
         in_ordinea_din_script set_in_ordinea_din_script,
         revenirea_explicata set_revenirea_explicata,
@@ -1080,4 +1092,130 @@ macro_rules! cu_textele {
         adu_din_instantaneu set_adu_din_instantaneu
         )
     };
+}
+
+/// Textele unei categorii din meniu. Nu stau in [`Texte`] fiindca nu se pun
+/// intr-un global Slint: ecranul le primeste ca date, un rand per categorie,
+/// exact ca randurile listei. Identitatea categoriei (`id`) vine din
+/// registrul de module; aici sta doar ce citeste omul.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TexteCategorie {
+    pub titlu: &'static str,
+    pub descriere: &'static str,
+    /// Ce va face, pe ecranul „in curand". Gol pentru ce exista deja.
+    pub explicatie: &'static str,
+}
+
+/// Textele categoriei `id`, in limba `l`. Un `id` necunoscut intoarce `None`:
+/// un modul inregistrat fara texte aici trebuie sa se vada, nu sa apara cu
+/// numele lui tehnic in interfata.
+pub fn categorie(id: &str, l: Limba) -> Option<TexteCategorie> {
+    let ro = matches!(l, Limba::Romana);
+    Some(match (id, ro) {
+        ("diff-obiecte", true) => TexteCategorie {
+            titlu: "Comparare obiecte",
+            descriere: "before fata de after",
+            explicatie: "",
+        },
+        ("diff-obiecte", false) => TexteCategorie {
+            titlu: "Object comparison",
+            descriere: "before against after",
+            explicatie: "",
+        },
+        ("kit-sql", true) => TexteCategorie {
+            titlu: "Kit SQL pe baza",
+            descriere: "un script de livrare, pus pe baza",
+            explicatie: "Un script de livrare (CREATE / ALTER / DROP / INSERT) citit si \
+impartit in obiecte, apoi pus fata in fata cu baza de destinatie: ce exista \
+deja, ce se aduce nou, ce se schimba.",
+        },
+        ("kit-sql", false) => TexteCategorie {
+            titlu: "SQL kit against a database",
+            descriere: "a delivery script, applied to a database",
+            explicatie: "A delivery script (CREATE / ALTER / DROP / INSERT) read and split \
+into objects, then placed side by side with the target database: what is \
+already there, what is new, what changes.",
+        },
+        ("analiza-initiala", true) => TexteCategorie {
+            titlu: "Analiza initiala",
+            descriere: "ce s-a personalizat intr-o baza",
+            explicatie: "Ce s-a personalizat intr-o baza de ERP, inainte de un upgrade sau \
+de o implementare: obiectele proprii fata de standard, tranzactiile folosite, \
+exemple de date de unde pleaca personalizarea.",
+        },
+        ("analiza-initiala", false) => TexteCategorie {
+            titlu: "Initial analysis",
+            descriere: "what was customized in a database",
+            explicatie: "What was customized in an ERP database, before an upgrade or a \
+rollout: objects of your own against the standard ones, the transactions in \
+use, and sample data the customization starts from.",
+        },
+        ("configurare", true) => TexteCategorie {
+            titlu: "Configurare",
+            descriere: "conexiuni, aspect, jurnal",
+            explicatie: "Conexiunile tinute minte, tema si limba, cat se asteapta la \
+conectare, unde se scrie jurnalul si cat se pastreaza.",
+        },
+        ("configurare", false) => TexteCategorie {
+            titlu: "Settings",
+            descriere: "connections, appearance, log",
+            explicatie: "Remembered connections, theme and language, how long to wait when \
+connecting, where the log is written and how long it is kept.",
+        },
+        _ => return None,
+    })
+}
+
+/// Insigna randului din meniu: ce merge acum, si ce nu inca.
+pub fn insigna_categorie(acum: bool, l: Limba) -> &'static str {
+    match (acum, l) {
+        (true, Limba::Romana) => "ACUM",
+        (true, Limba::Engleza) => "NOW",
+        (false, Limba::Romana) => "IN CURAND",
+        (false, Limba::Engleza) => "SOON",
+    }
+}
+
+#[cfg(test)]
+mod teste_categorii {
+    use super::*;
+
+    #[test]
+    fn fiecare_categorie_are_ambele_limbi() {
+        for id in ["diff-obiecte", "kit-sql", "analiza-initiala", "configurare"] {
+            for l in [Limba::Romana, Limba::Engleza] {
+                let c = categorie(id, l).unwrap_or_else(|| panic!("{id} in {l:?}"));
+                assert!(!c.titlu.is_empty(), "{id}: titlu gol");
+                assert!(!c.descriere.is_empty(), "{id}: descriere goala");
+            }
+        }
+    }
+
+    #[test]
+    fn cele_viitoare_isi_explica_scopul() {
+        // ecranul „in curand" nu are ce arata fara explicatie
+        for id in ["kit-sql", "analiza-initiala", "configurare"] {
+            for l in [Limba::Romana, Limba::Engleza] {
+                assert!(
+                    categorie(id, l).unwrap().explicatie.len() > 60,
+                    "{id}: explicatie prea scurta"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn un_id_necunoscut_nu_inventeaza_texte() {
+        assert_eq!(categorie("modul-viitor", Limba::Romana), None);
+    }
+
+    #[test]
+    fn insignele_difera_pe_limba_si_pe_stare() {
+        assert_eq!(insigna_categorie(true, Limba::Romana), "ACUM");
+        assert_eq!(insigna_categorie(false, Limba::Engleza), "SOON");
+        assert_ne!(
+            insigna_categorie(true, Limba::Romana),
+            insigna_categorie(false, Limba::Romana)
+        );
+    }
 }

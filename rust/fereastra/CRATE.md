@@ -1,6 +1,6 @@
 # gmotion-fereastra
 
-<!-- api-hash: 3f28fab10c6feeec -->
+<!-- api-hash: c3c028cc09dce8be -->
 
 ## Rol
 
@@ -28,8 +28,13 @@ etapa care a atins-o: 28 (tabelele in comparare).
 
 | Element | Ce face |
 |---|---|
-| `Aplicatie` (Slint, generata de `build.rs` din `build_shell.rs`), `AreAplicatie` | **fereastra unica** (2026-11-25): toate ecranele stau in ea, iar `ecran` (0 conectare, 1 lista, 2 editor, 3 deploy) spune care se vede; trecerea dintre ecrane e o tranzitie de opacitate (`durata-tranzitie`), nu o fereastra noua. `AreAplicatie` e ce iau `aplica_tema`, `aplica_limba`, `limba_curenta`, `mod_curent` |
-| `FereastraConectare`, `FereastraLista`, `EditorDiferente`, `FereastraDeploy` (generate) | cate un ecran din `Aplicatie`, cu aceleasi metode ca o componenta Slint (`set_*`, `get_*`, `on_*`, `invoke_*`, `as_weak`, `window`, `show`, `hide`, `global`); `din(&aplicatie)` il ia din fereastra comuna, `new()` face o fereastra noua cu doar el vizibil (teste, capturi), `ECRAN` e numarul lui; `hide` pe un ecran care nu se vede nu face nimic |
+| `Aplicatie` (Slint, generata de `build.rs` din `build_shell.rs`), `AreAplicatie` | **fereastra unica** (2026-11-25): toate ecranele stau in ea, iar `ecran` (0 conectare, 1 lista, 2 editor, 3 deploy, 4 meniu, 5 „in curand") spune care se vede; trecerea dintre ecrane e o tranzitie de opacitate (`durata-tranzitie`), nu o fereastra noua. `AreAplicatie` e ce iau `aplica_tema`, `aplica_limba`, `limba_curenta`, `mod_curent` |
+| `FereastraConectare`, `FereastraLista`, `EditorDiferente`, `FereastraDeploy`, `FereastraMeniu`, `FereastraCurand` (generate) | cate un ecran din `Aplicatie`, cu aceleasi metode ca o componenta Slint (`set_*`, `get_*`, `on_*`, `invoke_*`, `as_weak`, `window`, `show`, `hide`, `global`); `din(&aplicatie)` il ia din fereastra comuna, `new()` face o fereastra noua cu doar el vizibil (teste, capturi), `ECRAN` e numarul lui; `hide` pe un ecran care nu se vede nu face nimic |
+| `FereastraMeniu`, `CategorieMeniuUi` | meniul principal (etapa 34): randurile directiilor stanga, marca pe cer dreapta. Randurile vin ca date (`categorii`), nu scrise in `.slint`: lista lor pleaca din registrul de module, in `app`. `deschide(i)`, `mutat(i)`, `inchide`, tastele `1`-`4`, sagetile, Enter si Esc |
+| `FereastraCurand` | ecranul unei directii care nu exista inca: titlul, explicatia si insigna, cu intoarcere in meniu (buton sau Esc). Unul singur, parametrizat |
+| `jetoane::{Spatiu, SPATIU}`, globalul `Spatiu` | paleta ecranelor spatiale, **aceeasi in ambele teme**: pe cer, paleta luminoasa ar fi text alb pe alb. O pune tot `aplica_tema` |
+| `cer::{cer, sfera}` | cerul cu praf stelar si sfera marcii, desenate in pixeli intr-un `SharedPixelBuffer` si date ecranelor ca `Image`. Se fac **o data per marime de fereastra**, nu pe cadru: la 1920x1080 facerea tine ~50 ms, iar desenarea imaginii costa ~2,7 ms pe cadru fata de un fond plin (`masura_cer`, 2026-11-28). Deterministe: aceeasi captura la fiecare rulare. Nicio dependinta noua |
+| `texte::{categorie, insigna_categorie, TexteCategorie}` | textele categoriilor din meniu, in romana si engleza. Nu stau in `Texte` fiindca nu se pun intr-un global Slint: ecranul le primeste ca date |
 | `model_conectare::Conectare` | ecranul de conectare: campuri, validari (`ce_lipseste`, `ce_lipseste_pentru_baze`), stari, comparari recente; `verifica_certificatul` e alegerea care ajunge in conexiune, `text_certificat()` doar o descrie; `aceeasi_instanta()` (15 F) recunoaste acelasi server sub alte nume; `StareConexiune::SeCauta` = cautarea in retea ruleaza |
 | `model_conectare::{Parte, Acreditari, Auth, StareConexiune, Recenta, ServerGasit}` | modelul lui; `Acreditari` **nu are `Debug` derivat**; `Parte::{comuta_baza, baze_alese, e_aleasa}` tin bifele cand se compara mai multe baze; `Parte::servere_filtrate` = serverele gasite care se potrivesc cu campul (etapa 33); `Recenta::server` nu se deseneaza, dar e jumatatea cheii de sesiune |
 | `FereastraConectare` (Slint), `incarca_conectare(ui, c)` | ecranul de conectare (etapa 17, `cercetare/machete/conectare-noua/`): doua carduri simetrice (martor, modificata), fiecare cu conexiunea sus si lista bazelor cu cerc dedesubt; bifa „Aceeasi conexiune"; Compara la mijloc; tabul Sesiuni; Setari (certificatul) |

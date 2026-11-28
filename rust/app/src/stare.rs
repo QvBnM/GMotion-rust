@@ -23,6 +23,9 @@ pub type DetaliiCalculate = ((String, String), gmotion_fereastra::model_lista::D
 /// Ce stie aplicatia in orice moment.
 pub struct Stare {
     pub conectare: Conectare,
+    /// Unde suntem inainte de prima comparare: meniul, un ecran „in curand",
+    /// sau conectarea. Dupa prima comparare conteaza `app.ecran()`.
+    pub meniu: crate::meniu::Meniu,
     /// Lipseste pana la prima comparare.
     pub app: Option<Aplicatie>,
     pub sesiuni: gmotion_platforma::Sesiuni,
@@ -182,6 +185,7 @@ impl Stare {
     pub fn noua(conectare: Conectare, sesiuni: gmotion_platforma::Sesiuni) -> Stare {
         Stare {
             conectare,
+            meniu: crate::meniu::Meniu::nou(&[gmotion_modul_diff_obiecte::NUME]),
             app: None,
             sesiuni,
             server: String::new(),

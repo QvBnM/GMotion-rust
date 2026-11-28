@@ -127,6 +127,37 @@ pub struct Paleta {
 }
 
 /// Fondul bleumarin al hartii; starile in culori vii.
+/// Culorile ecranelor spatiale (pornire, meniu, „in curand"). **Nu depind
+/// de tema**: acolo fundalul e cerul, o imagine intunecata, iar un text pe
+/// paleta luminoasa ar fi ilizibil pe el. Decizia e in `JURNAL.md`,
+/// 2026-11-28: comutatorul de tema isi pastreaza efectul de la conectare
+/// incolo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Spatiu {
+    pub text: Culoare,
+    pub text_secundar: Culoare,
+    pub text_tert: Culoare,
+    /// randul din meniu: in repaus, sub mouse, ales
+    pub rand: Culoare,
+    pub rand_hover: Culoare,
+    pub rand_ales: Culoare,
+    pub linie: Culoare,
+    pub accent: Culoare,
+    pub pe_accent: Culoare,
+}
+
+pub const SPATIU: Spatiu = Spatiu {
+    text: 0xeef1ff,
+    text_secundar: 0xa3acd0,
+    text_tert: 0x7d87ab,
+    rand: 0x0d1324,
+    rand_hover: 0x16203c,
+    rand_ales: 0x1b2440,
+    linie: 0x2a3658,
+    accent: 0xfbbf24,
+    pe_accent: 0x1a1200,
+};
+
 pub const INTUNECAT: Paleta = Paleta {
     fundal: 0x0d1120,
     suprafata: 0x151a2e,

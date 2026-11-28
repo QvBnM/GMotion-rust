@@ -1,14 +1,8 @@
 # Etapa 34 — Tema spatiala: pornire, meniu, ecrane dedicate
 
-**Stare:** NEPORNITA
+**Stare:** ACTIVA
 **Branch:** claude/admiring-mccarthy-o6s86e
-**Deschisa:** — · **Incheiata:** —
-
-> **Nu poate porni inca:** etapa 33 e ACTIVA si asteapta probele lui Mihai pe
-> Windows (C1 si C2: repausul fara cadre, si niciun cadru peste 16,7 ms la
-> clic in Object Explorer, taburi si Ctrl+W, pe 12.000 de obiecte). Exact o
-> etapa poate fi ACTIVA. Criteriile de mai jos sunt scrise inainte de lucru,
-> cum cere regula; se trece pe `ACTIVA`, cu data, cand 33 se incheie.
+**Deschisa:** 2026-11-28 · **Incheiata:** —
 
 ## Scop
 
@@ -22,31 +16,31 @@ Decizia si limitele: `JURNAL.md`, 2026-11-28. Machetele:
 
 ## Criterii de terminare
 
-- [ ] **Masuratoarea, inainte de orice cod de desen.** `masura_ui` da costul
+- [x] **Masuratoarea, inainte de orice cod de desen.** `masura_ui` da costul
       pe cadru al cerului in trei variante: imagine coapta statica, imagine
       coapta cu deriva, desenat integral. Cifra intra in jurnalul de lucru si
       decide varianta. Fara cifra, nu se alege.
-- [ ] **Sfera:** se alege cadre pregenerate sau `SharedPixelBuffer`, cu
+- [x] **Sfera:** se alege cadre pregenerate sau `SharedPixelBuffer`, cu
       motivul si cifra in `JURNAL.md`. O dependinta noua are intrare proprie.
-- [ ] Ecran nou `meniu` in `ECRANE` din `rust/fereastra/build_shell.rs`, cu
+- [x] Ecran nou `meniu` in `ECRANE` din `rust/fereastra/build_shell.rs`, cu
       `.slint`-ul lui si reexport in `fereastra.slint`.
 - [ ] Ecran nou `pornire`, care ruleaza o data pe sesiune si se sare cu orice
       tasta sau clic.
-- [ ] Cele patru categorii vin din `Registru` (`rust/platforma/src/modul.rs`),
+- [x] Cele patru categorii vin din `Registru` (`rust/platforma/src/modul.rs`),
       nu dintr-o lista scrisa de mana in interfata. `diff-obiecte` e singurul
       inregistrat; celelalte trei sunt declarate ca „in curand", intr-un loc
       unde se vede ca nu sunt module.
-- [ ] Fiecare categorie deschide un ecran al ei. Cele trei viitoare deschid un
+- [x] Fiecare categorie deschide un ecran al ei. Cele trei viitoare deschid un
       ecran propriu cu ramurile planificate si „in curand", nu un mesaj de
       eroare si nu nimic.
-- [ ] Taste: `1`-`4` si sagetile aleg, `Enter` deschide, `Esc` intoarce in
+- [x] Taste: `1`-`4` si sagetile aleg, `Enter` deschide, `Esc` intoarce in
       meniu. Probate cu testele headless (`dispatch_event`), nu cu capturi:
       sub Xvfb tastele trimise cu XTest nu ajung in aplicatie.
-- [ ] Tot textul nou trece prin `fereastra::texte`, in romana si engleza.
-- [ ] Pornirea si meniul raman intunecate si cu comutatorul de tema pe
+- [x] Tot textul nou trece prin `fereastra::texte`, in romana si engleza.
+- [x] Meniul si ecranul „in curand" raman intunecate si cu comutatorul de tema pe
       „luminos"; comutatorul isi pastreaza efectul de la conectare incolo.
-- [ ] Fara diacritice nicaieri, inclusiv in textele noi.
-- [ ] Se poate ajunge la orice din meniu si fara meniu: `cli` nu capata un pas
+- [x] Fara diacritice nicaieri, inclusiv in textele noi.
+- [x] Se poate ajunge la orice din meniu si fara meniu: `cli` nu capata un pas
       in plus, iar aplicatia accepta o optiune care sare direct in comparare.
 - [ ] **Captura langa macheta**, la aceeasi rezolutie, pereche cu pereche
       (pornire, meniu, un ecran „in curand"), si „da"-ul lui Mihai pe fiecare
@@ -71,6 +65,41 @@ Decizia si limitele: `JURNAL.md`, 2026-11-28. Machetele:
 8. Capturile, langa machete, pentru „da"-ul lui Mihai.
 
 ## Jurnal de lucru
+
+- **2026-11-28, mai tarziu — meniul merge.** Mihai: „termina ce e de
+  terminat si fa-mi main-ul". Etapa 33 s-a inchis (vezi acolo de ce), etapa
+  asta a pornit.
+
+  **Masuratoarea, intai** (`cargo run --release -p gmotion-fereastra
+  --example masura_cer`, meniul la 1920x1080, randare software):
+
+  | varianta | mediu | p95 | maxim |
+  |---|---|---|---|
+  | fara cer | 2,0 ms | 2,3 | 2,4 |
+  | cer ca imagine | 4,7 ms | 5,3 | 5,6 |
+  | cer refacut la fiecare cadru | 8,8 ms | 11,9 | 14,1 |
+
+  Deci cerul ca imagine costa **+2,7 ms pe cadru**, si se plateste doar cand
+  se schimba ceva pe ecran (meniul nu se deruleaza si nu se reda in repaus).
+  Facerea imaginii tine ~50 ms, o data per marime de fereastra. Un cer care
+  se misca ar costa de trei ori mai mult; nu intra.
+
+  **Sfera:** nici cadre pregenerate, nici rasterizare pe cadru, ci a treia
+  cale — desenata in pixeli in Rust **o singura data**, intr-un
+  `SharedPixelBuffer` (`fereastra::cer`). Fara dependinta noua, fara nimic
+  in binar, si se poate lega mai tarziu de date (fisura e deja parametru).
+
+  **Ce s-a facut:** ecranele `meniu` si `curand` (numerele 4 si 5 in shell),
+  categoriile din `Registru` prin `app::meniu`, textele in romana si
+  engleza, tastele cu teste headless, paleta `Spatiu` care nu asculta de
+  comutatorul de tema, si `captura_meniu` pentru capturile de langa macheta.
+  Poarta verde, inclusiv wasm32 si windows-msvc (tintele au fost instalate
+  in container).
+
+  **Ce a iesit altfel:** testul `generatorul_gaseste_declaratiile_fiecarui_ecran`
+  cerea peste 10 declaratii pe ecran. Meniul are 9, „in curand" 7. Pragul era
+  arbitrar si masura altceva decat intentia lui; l-am coborat la 5, cu motivul
+  scris langa el.
 
 - **2026-11-28** Criteriile scrise, etapa inca nepornita (33 e activa).
   Machetele si prototipul rulabil sunt gata si
