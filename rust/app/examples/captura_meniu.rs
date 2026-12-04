@@ -3,6 +3,11 @@
 //!
 //!   cargo run --release -p gmotion-app --example captura_meniu -- \
 //!       /tmp [--latime 1440] [--inaltime 900] [--limba ro|en] [--tema intunecat|luminos]
+//!       [--film <secunde>]
+//!
+//! `--film` scrie in plus `film-NN.png`, cate un cadru la 500 ms, atatea
+//! secunde cate i se cer: asa se vede daca animatiile ambientale chiar se
+//! misca. Ceasul animatiilor e cel adevarat, deci filmul tine exact atat.
 //!
 //! Categoriile vin pe acelasi drum ca in aplicatie (`meniu::Meniu` pornit de
 //! la numele modulelor inregistrate): o captura care si-ar construi singura
@@ -70,6 +75,11 @@ fn main() {
     m.set_cer(cer.clone());
     c.set_cer(cer);
     m.set_sfera(gmotion_fereastra::cer::sfera(160, 0.09));
+    m.set_praf(gmotion_fereastra::cer::praf_derivant(w, h));
+    m.set_stea(gmotion_fereastra::cer::stea(210));
+    // capturile arata meniul asa cum il vede cineva care se uita la el:
+    // straturile care se misca exista doar cat meniul e activ
+    m.set_activ(true);
 
     let meniu = Meniu::nou(&[modul::NUME]);
     let randuri: Vec<CategorieMeniuUi> = meniu
@@ -97,6 +107,23 @@ fn main() {
     c.set_insigna(gmotion_fereastra::texte::insigna_categorie(false, limba).into());
 
     let mut buf = vec![PremultipliedRgbaColor::background(); (w * h) as usize];
+    let scrie = |buf: &[PremultipliedRgbaColor], nume: &str| {
+        let pixeli: Vec<u8> = buf
+            .iter()
+            .flat_map(|p| {
+                let a = p.alpha.max(1) as u32;
+                [
+                    (p.red as u32 * 255 / a).min(255) as u8,
+                    (p.green as u32 * 255 / a).min(255) as u8,
+                    (p.blue as u32 * 255 / a).min(255) as u8,
+                    p.alpha,
+                ]
+            })
+            .collect();
+        let cale = std::path::Path::new(&dir).join(nume);
+        image::save_buffer(&cale, &pixeli, w, h, image::ColorType::Rgba8).expect("PNG-ul se scrie");
+        println!("{} {w}x{h}", cale.display());
+    };
     for (nume, ecran, intrare) in [
         ("intrare.png", FereastraMeniu::ECRAN, true),
         ("meniu.png", FereastraMeniu::ECRAN, false),
@@ -127,20 +154,26 @@ fn main() {
             });
             std::thread::sleep(std::time::Duration::from_millis(60));
         }
-        let pixeli: Vec<u8> = buf
-            .iter()
-            .flat_map(|p| {
-                let a = p.alpha.max(1) as u32;
-                [
-                    (p.red as u32 * 255 / a).min(255) as u8,
-                    (p.green as u32 * 255 / a).min(255) as u8,
-                    (p.blue as u32 * 255 / a).min(255) as u8,
-                    p.alpha,
-                ]
-            })
-            .collect();
-        let cale = std::path::Path::new(&dir).join(nume);
-        image::save_buffer(&cale, &pixeli, w, h, image::ColorType::Rgba8).expect("PNG-ul se scrie");
-        println!("{} {w}x{h}", cale.display());
+        scrie(&buf, nume);
+    }
+
+    // filmul: meniul, cadru la fiecare 500 ms
+    if let Some(sec) = argument("--film").and_then(|s| s.parse::<u32>().ok()) {
+        m.set_intrare(false);
+        m.aplicatie().set_ecran(FereastraMeniu::ECRAN);
+        // steaua trece la 17 s in aplicatie; in film o cerem la 3 s, altfel
+        // un film scurt n-ar prinde-o si n-am sti daca se deseneaza
+        m.set_stea_la(3000);
+        for i in 0..sec * 2 {
+            for _ in 0..10 {
+                slint::platform::update_timers_and_animations();
+                fereastra.request_redraw();
+                fereastra.draw_if_needed(|r| {
+                    r.render(&mut buf, w as usize);
+                });
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+            scrie(&buf, &format!("film-{i:02}.png"));
+        }
     }
 }

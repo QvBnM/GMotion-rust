@@ -1,6 +1,6 @@
 # gmotion-fereastra
 
-<!-- api-hash: 9a4fcacae84c465e -->
+<!-- api-hash: bdefaf8072dd9ec2 -->
 
 ## Rol
 
@@ -33,7 +33,7 @@ etapa care a atins-o: 28 (tabelele in comparare).
 | `FereastraMeniu`, `CategorieMeniuUi` | meniul principal (etapa 34): randurile directiilor stanga, marca pe cer dreapta. Randurile vin ca date (`categorii`), nu scrise in `.slint`: lista lor pleaca din registrul de module, in `app`. `deschide(i)`, `mutat(i)`, `inchide`, tastele `1`-`4`, sagetile, Enter si Esc. **Intrarea e o stare a lui** (`intrare`, `progres`, `pas`, `sari`), nu un ecran separat: doua ecrane s-ar putea doar stinge unul in altul, iar asa aceeasi marca pleaca din mijloc spre locul ei din meniu |
 | `FereastraCurand` | ecranul unei directii care nu exista inca: titlul, explicatia si insigna, cu intoarcere in meniu (buton sau Esc). Unul singur, parametrizat |
 | `jetoane::{Spatiu, SPATIU}`, globalul `Spatiu` | paleta ecranelor spatiale, **aceeasi in ambele teme**: pe cer, paleta luminoasa ar fi text alb pe alb. O pune tot `aplica_tema` |
-| `cer::{cer, sfera}` | cerul cu praf stelar si sfera marcii, desenate in pixeli intr-un `SharedPixelBuffer` si date ecranelor ca `Image`. Se fac **o data per marime de fereastra**, nu pe cadru: la 1920x1080 facerea tine ~50 ms, iar desenarea imaginii costa ~2,7 ms pe cadru fata de un fond plin (`masura_cer`, 2026-11-28). Deterministe: aceeasi captura la fiecare rulare. Nicio dependinta noua |
+| `cer::{cer, sfera, praf_derivant, stea}` | cerul cu praf stelar si sfera marcii, desenate in pixeli intr-un `SharedPixelBuffer` si date ecranelor ca `Image`. Se fac **o data per marime de fereastra**, nu pe cadru: la 1920x1080 facerea tine ~50 ms, iar desenarea imaginii costa ~2,7 ms pe cadru fata de un fond plin (`masura_cer`, 2026-11-28). Deterministe: aceeasi captura la fiecare rulare. Nicio dependinta noua. `praf_derivant` si `stea` sunt straturile care se misca in meniu: tot imagini facute o data, mutate de ecran. Praful e periodic pe orizontala, deci doua copii cap la cap deriva fara cusatura |
 | `texte::pas_pornire(id, limba)` | numele pasilor de pornire aratati in intrare; duratele sunt cele adevarate, masurate in `app` |
 | `texte::{categorie, insigna_categorie, TexteCategorie}` | textele categoriilor din meniu, in romana si engleza. Nu stau in `Texte` fiindca nu se pun intr-un global Slint: ecranul le primeste ca date |
 | `model_conectare::Conectare` | ecranul de conectare: campuri, validari (`ce_lipseste`, `ce_lipseste_pentru_baze`), stari, comparari recente; `verifica_certificatul` e alegerea care ajunge in conexiune, `text_certificat()` doar o descrie; `aceeasi_instanta()` (15 F) recunoaste acelasi server sub alte nume; `StareConexiune::SeCauta` = cautarea in retea ruleaza |

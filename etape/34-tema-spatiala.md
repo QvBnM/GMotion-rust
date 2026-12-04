@@ -51,6 +51,13 @@ Decizia si limitele: `JURNAL.md`, 2026-11-28. Machetele:
       *Facut: ecranul si capturile aplicatiei
       (`capturi/aplicatie-meniu-*.png`), langa macheta la aceeasi rezolutie.
       Ramane „da"-ul lui Mihai.*
+- [ ] **Animatiile ambientale din macheta, in meniu**: praful care deriva,
+      haloul sferei care respira, steaua cazatoare. Numai cat meniul e pe
+      ecran (`activ`), ca aplicatia sa nu deseneze continuu pe ecranele de
+      lucru. Probate cu `captura_meniu --film`, nu doar cu o captura.
+      *Facut: `cer::praf_derivant` si `cer::stea`, `activ` legat de
+      generatorul shell-ului, randurile listei care se aprind pe rand.
+      Ramane „da"-ul lui Mihai pe cum arata.*
 - [ ] **O singura marca**: lockup-ul din meniu si in bara ecranelor de lucru,
       in locul lui `g.motion`, cu culorile din tema (pe „luminos" numele nu mai
       e gradient alb). Captura in ambele teme.
@@ -101,6 +108,24 @@ Decizia si limitele: `JURNAL.md`, 2026-11-28. Machetele:
 
   **Ce a iesit altfel:** la 1024x768 lista de 248 px taia titlurile
   („Comparare…"). Minimul a urcat la 320 px, cifra probata, nu ghicita.
+
+- **2026-12-04, dupa-amiaza — animatiile ambientale.** Mihai, dupa ce a vazut
+  meniul in aplicatie: „nu mai sunt animatiile, vreau si animatiile". Intrarea
+  era intacta; ce lipsea era ambientul din macheta. Decizia si pretul: in
+  `JURNAL.md`.
+
+  Praful si steaua sunt imagini facute o data in Rust; ecranul le muta.
+  Haloul sferei respira (5,2 s), randurile listei se aprind pe rand
+  (260 ms + 110 ms pe rand) cand se iese din intrare.
+
+  **Ce a iesit altfel:** (1) prima stea trecea pe diagonala peste
+  previzualizare si arata ca o zgarietura pe cod, nu ca o stea — a fost mutata
+  in banda marcii si culcata. (2) Nu se vedea in film: la 17 s, un film de
+  20 s o rata intre cadre, de-aia perioada a devenit proprietate
+  (`stea-la`), iar capturile o cer la 3 s. (3) Primul test de cusatura al
+  prafului **nu a cazut** cand am scos adunarea ciclica: masura densitatea pe
+  coloanele de la margini, cu o toleranta care ierta orice. A fost inlocuit cu
+  unul pe `Panza::aduna_ciclic`, vazut cazand.
 
 - **2026-12-04 — meniul se regandeste: lista pe stanga, ecranul pe dreapta.**
   Mihai, dupa ce a vazut meniul aprobat: nu se vede ce se deschide. Macheta

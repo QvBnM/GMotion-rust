@@ -92,17 +92,33 @@ platforma ca sa randeze singura. Imaginea se face cu
 acelasi commit cu orice schimbare a editorului** — nimic nu verifica asta
 automat inca; e prima capcana activa de pe ecranul asta.
 
+**Animatiile ambientale sunt in meniu** (cerute de Mihai pe 2026-12-04):
+praful care deriva (un tur in 150 s), haloul sferei care respira (5,2 s),
+steaua cazatoare (o traversare la 17 s, prin banda marcii), si randurile
+listei care se aprind pe rand cand se iese din intrare. **Toate exista numai
+cat meniul e pe ecran**: ecranul are `in property <bool> activ`, legat de
+generatorul shell-ului, fiindca o legatura la `animation-tick()` cere cadre
+continuu, pe orice ecran. Regula, pentru orice animatie continua de aici
+inainte: sub `activ`, altfel aplicatia deseneaza non-stop si pe RDP.
+
+Se probeaza cu `cargo run --release -p gmotion-app --example captura_meniu --
+<dir> --film 10`: cate un cadru la 500 ms. O captura singura nu spune nimic
+despre o animatie. Steaua are perioada ca proprietate (`stea-la`), fiindca
+filmul scurt o rateaza la 17 s.
+
 **Urmatorul pas concret:** marca unica si in bara ecranelor de lucru (acolo e
 inca `g.motion`), cu culorile din tema. Apoi lucrurile mici ramase din macheta,
-listate in README-ul machetei: tagline-ul sub marca, praful peste
-previzualizare, explicatia lunga in randul desfasurat.
+listate in README-ul machetei: tagline-ul sub marca, explicatia lunga in
+randul desfasurat.
 
 Al doilea criteriu nou: **o singura marca**. Lockup-ul `<g(sfera)Motion/>`
 intra si in bara ecranelor de lucru, in locul lui `g.motion`, si isi ia
 culorile din tema (pe „luminos" gradientul alb al numelui e invizibil).
 
 **Ce astept de la tine:** „da" pe macheta noua, la 1440x900 si la 1024x768
-(`cercetare/machete/meniu-previzualizare/capturi/`).
+(`cercetare/machete/meniu-previzualizare/capturi/`), si parerea pe intrare:
+Mihai spune ca „nu face ce trebuie" si ca nu-i prea place, dar nu stiu inca
+ce anume sa schimb la ea.
 
 **Capcana, platita o data azi:** sesiunea a pornit pe `claude/clever-cerf-hjk2qh`,
 cu trei commit-uri in urma, si am lucrat o vreme dupa o macheta veche a

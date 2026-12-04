@@ -145,6 +145,14 @@ impl Panza {
         self.p[i + 3] = (vechi_a + 255.0 * a).min(255.0) as u8;
     }
 
+    /// Ca `aduna`, dar inchide marginea stanga-dreapta: boabele de la capat
+    /// se adauga si la celalalt capat, deci stratul se poate pune de doua ori
+    /// cap la cap fara cusatura. Doar pentru straturile care deriva.
+    fn aduna_ciclic(&mut self, x: i32, y: i32, c: [f32; 3], a: f32) {
+        let lat = self.lat as i32;
+        self.aduna(x.rem_euclid(lat), y, c, a);
+    }
+
     fn pune(&mut self, x: u32, y: u32, c: [f32; 3], a: f32) {
         let i = ((y as usize) * (self.lat as usize) + x as usize) * 4;
         for (k, canal) in c.iter().enumerate() {
@@ -483,6 +491,105 @@ fn micsoreaza(mare: Panza, l: u32) -> Panza {
     mic
 }
 
+/// Stratul de praf care deriva peste cer, in meniu. Transparent, deci se pune
+/// peste [`cer`]; **periodic pe orizontala**, ca sa poata fi pus de doua ori
+/// cap la cap si translatat fara sa se vada cusatura.
+///
+/// Mai rar si mai stins decat cerul: e al doilea strat peste el, nu o a doua
+/// banda de praf. Se face o singura data per marime, ca cerul; ce se misca e
+/// doar pozitia celor doua copii, deci costul mersului e o compunere, nu un
+/// desen.
+pub fn praf_derivant(latime: u32, inaltime: u32) -> Image {
+    let (lat, inalt) = (latime.max(16), inaltime.max(16));
+    let mut panza = Panza::noua(lat, inalt);
+    let (fl, fi) = (lat as f32, inalt as f32);
+    let mut s = Samanta::nou(20_261_204);
+
+    // boabe mici, imprastiate, cu petice de densitate
+    let boabe = (fl * 1.6) as u32;
+    for _ in 0..boabe {
+        let ux = s.urmator();
+        let uy = s.urmator();
+        let petic = 0.30
+            + 0.70
+                * ((f32::sin(ux * TAU * 2.0 + 1.7) * 0.44 + f32::sin(uy * TAU * 1.1 + 0.4) * 0.56)
+                    * 0.5
+                    + 0.5)
+                    .powf(1.6);
+        if s.urmator() > petic {
+            continue;
+        }
+        let a = (0.05 + 0.95 * s.urmator().powf(3.0)) * 0.55;
+        if a < 0.02 {
+            continue;
+        }
+        let c = PRAF[indice_culoare(ux, &mut s)];
+        panza.aduna_ciclic((ux * fl) as i32, (uy * fi) as i32, c, a);
+    }
+
+    // cateva boabe apropiate, cu halou: ele dau senzatia de mers, boabele de
+    // un pixel sunt prea mici ca sa se vada cum trec
+    let aproape = (fl * 0.018) as u32;
+    for _ in 0..aproape {
+        let ux = s.urmator();
+        let uy = s.urmator();
+        let c = PRAF[indice_culoare(ux, &mut s)];
+        let r = 1.4 + s.urmator() * 2.2;
+        let tare = 0.22 + s.urmator() * 0.34;
+        let (cx, cy) = (ux * fl, uy * fi);
+        let raza_i = r.ceil() as i32 + 2;
+        for dy in -raza_i..=raza_i {
+            for dx in -raza_i..=raza_i {
+                let d = (dx as f32).hypot(dy as f32) / r;
+                if d > 1.6 {
+                    continue;
+                }
+                let a = tare * (-d * d * 2.2).exp();
+                panza.aduna_ciclic(cx as i32 + dx, cy as i32 + dy, c, a);
+            }
+        }
+    }
+
+    imagine(panza)
+}
+
+/// Steaua cazatoare: o dunga oblica, cu capul aprins si coada stinsa spre
+/// urma. Transparenta, patrata, de la stanga-sus spre dreapta-jos; ecranul o
+/// plimba pe diagonala si o stinge la capat.
+///
+/// Imagine, nu elemente: o dunga facuta din dreptunghiuri s-ar desena la
+/// fiecare cadru, iar aici tocmai costul pe cadru conteaza.
+pub fn stea(latura: u32) -> Image {
+    let l = latura.max(8);
+    let mut panza = Panza::noua(l, l);
+    let f = l as f32;
+    // capul, in colt dreapta-jos; coada urca spre stanga-sus
+    let (hx, hy) = (f * 0.92, f * 0.92);
+    let (tx, ty) = (f * 0.06, f * 0.06);
+    let lung = (hx - tx).hypot(hy - ty);
+    let pasi = (lung * 2.0) as u32;
+    for i in 0..=pasi {
+        let t = i as f32 / pasi as f32;
+        let x = tx + (hx - tx) * t;
+        let y = ty + (hy - ty) * t;
+        // coada se subtiaza si se stinge spre spate; capul e un bob cu halou
+        let tare = t.powf(2.4);
+        let r = 0.45 + 1.7 * t.powf(3.2);
+        let raza_i = r.ceil() as i32 + 2;
+        for dy in -raza_i..=raza_i {
+            for dx in -raza_i..=raza_i {
+                let d = (dx as f32).hypot(dy as f32) / r;
+                if d > 2.0 {
+                    continue;
+                }
+                let a = tare * 0.34 * (-d * d * 1.9).exp();
+                panza.aduna(x as i32 + dx, y as i32 + dy, [255.0, 238.0, 206.0], a);
+            }
+        }
+    }
+    imagine(panza)
+}
+
 fn imagine(p: Panza) -> Image {
     let mut buf = SharedPixelBuffer::<Rgba8Pixel>::new(p.lat, p.inalt);
     buf.make_mut_bytes().copy_from_slice(&p.p);
@@ -530,10 +637,66 @@ mod teste {
     }
 
     #[test]
+    fn praful_derivant_e_transparent_si_cu_boabe() {
+        let i = praf_derivant(320, 200);
+        assert_eq!(pixeli(&i), (320, 200));
+        let r = i.to_rgba8().unwrap();
+        let b = r.as_bytes();
+        let opace = b.chunks(4).filter(|p| p[3] > 8).count();
+        // transparent in cea mai mare parte: se pune PESTE cer
+        assert!(opace < b.len() / 4 / 20, "praful acopera cerul: {opace}");
+        assert!(opace > 40, "prea putine boabe: {opace}");
+    }
+
+    #[test]
+    fn adunarea_ciclica_trece_de_la_o_margine_la_cealalta() {
+        // boabele cu halou de langa margine trebuie sa apara si pe partea
+        // cealalta: altfel stratul pus de doua ori cap la cap are o cusatura
+        let c = [200.0, 200.0, 200.0];
+        let mut p = Panza::noua(8, 4);
+        p.aduna_ciclic(-1, 2, c, 0.5);
+        assert!(
+            p.p[(2 * 8 + 7) * 4 + 3] > 0,
+            "stanga nu se intoarce la dreapta"
+        );
+        let mut q = Panza::noua(8, 4);
+        q.aduna_ciclic(8, 1, c, 0.5);
+        assert!(q.p[8 * 4 + 3] > 0, "dreapta nu se intoarce la stanga");
+        // adunarea obisnuita taie, si tocmai de-aia exista varianta ciclica
+        let mut r = Panza::noua(8, 4);
+        r.aduna(-1, 2, c, 0.5);
+        assert!(
+            r.p.iter().all(|&v| v == 0),
+            "aduna nu trebuie sa inchida marginea"
+        );
+    }
+
+    #[test]
+    fn steaua_are_capul_aprins_si_coada_stinsa() {
+        let l = 64;
+        let i = stea(l);
+        assert_eq!(pixeli(&i), (l, l));
+        let r = i.to_rgba8().unwrap();
+        let b = r.as_bytes();
+        let alfa = |x: u32, y: u32| b[((y * l + x) * 4 + 3) as usize];
+        let cap = alfa((l as f32 * 0.92) as u32, (l as f32 * 0.92) as u32);
+        let coada = alfa((l as f32 * 0.2) as u32, (l as f32 * 0.2) as u32);
+        assert!(cap > coada, "capul {cap} nu e mai aprins ca coada {coada}");
+        assert!(cap > 40, "capul e prea stins: {cap}");
+        // in afara diagonalei nu are ce sa fie
+        assert_eq!(alfa(l - 2, 1), 0, "coltul trebuie sa ramana gol");
+    }
+
+    #[test]
     fn marimile_mici_nu_cad() {
         for (l, i) in [(1, 1), (3, 40), (16, 9)] {
             let im = cer(l, i);
             assert!(im.size().width >= 16 && im.size().height >= 16);
+            let pr = praf_derivant(l, i);
+            assert!(pr.size().width >= 16 && pr.size().height >= 16);
+        }
+        for l in [0, 1, 8] {
+            assert!(stea(l).size().width >= 8);
         }
     }
 

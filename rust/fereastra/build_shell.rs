@@ -278,12 +278,25 @@ pub fn shell_slint(
     s.push_str("    in-out property <int> ecran;\n");
     s.push_str("    // cat dureaza trecerea dintre ecrane; 0 la pornire si in capturi\n");
     s.push_str("    in property <duration> durata-tranzitie: 0ms;\n");
-    for e in ECRANE.iter() {
+    for (i, e) in ECRANE.iter().enumerate() {
+        // un ecran care declara `in property <bool> activ` afla de aici ca e
+        // cel vizibil. Toate ecranele stau in arbore, si fara asta un ecran
+        // cu animatii ambientale ar cere cadre si cand e stins — vezi
+        // `meniu.slint`, unde `activ` scoate straturile care se misca.
+        let activ =
+            decl.get(i).map(|v| v.as_slice()).unwrap_or(&[]).iter().any(
+                |x| matches!(x, Declaratie::Proprietate(_, t, n) if n == "activ" && t == "bool"),
+            );
         s.push_str(&format!(
-            "    {p} := {c} {{\n        x: 0; y: 0; width: root.width; height: root.height;\n        opacity: root.ecran == {n} ? 1 : 0;\n        visible: self.opacity > 0;\n        animate opacity {{ duration: root.durata-tranzitie; easing: ease-out; }}\n    }}\n",
+            "    {p} := {c} {{\n        x: 0; y: 0; width: root.width; height: root.height;\n        opacity: root.ecran == {n} ? 1 : 0;\n        visible: self.opacity > 0;\n{a}        animate opacity {{ duration: root.durata-tranzitie; easing: ease-out; }}\n    }}\n",
             p = e.prefix,
             c = e.componenta,
-            n = e.numar
+            n = e.numar,
+            a = if activ {
+                format!("        activ: root.ecran == {};\n", e.numar)
+            } else {
+                String::new()
+            }
         ));
     }
     // sfatul la hover, unul pentru toata fereastra, deasupra ecranelor

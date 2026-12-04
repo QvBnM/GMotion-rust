@@ -1760,9 +1760,13 @@ fn asigura_cerul(m: &FereastraMeniu, c: &FereastraCurand, facut: &std::cell::Cel
     let imagine = gmotion_fereastra::cer::cer(w, h);
     m.set_cer(imagine.clone());
     c.set_cer(imagine);
+    // stratul care deriva peste cer, in meniu: tot o imagine facuta o data
+    m.set_praf(gmotion_fereastra::cer::praf_derivant(w, h));
     if intai {
         // sfera e litera „o" din marca; nu depinde de marimea ferestrei
         m.set_sfera(gmotion_fereastra::cer::sfera(160, 0.09));
+        // steaua cazatoare: nici ea nu tine de marimea ferestrei
+        m.set_stea(gmotion_fereastra::cer::stea(210));
     }
     facut.set((w, h));
     tracing::debug!(target: "gmotion::app", latime = w, inaltime = h, ms = t.elapsed().as_millis(), "cerul facut");

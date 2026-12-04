@@ -6125,6 +6125,42 @@ export component Ecran inherits Rectangle {
         }
     }
 
+    /// Un ecran care declara `activ` il primeste legat de ecranul vizibil, si
+    /// unul care nu-l declara nu primeste nimic. Fara legatura asta, meniul
+    /// si-ar cere cadre pentru animatiile ambientale si cand e stins.
+    #[test]
+    fn ecranul_care_cere_activ_il_primeste_de_la_shell() {
+        let cu: Vec<Vec<build_shell::Declaratie>> = build_shell::ECRANE
+            .iter()
+            .map(|e| {
+                if e.prefix == "meniu" {
+                    vec![build_shell::Declaratie::Proprietate(
+                        "in".into(),
+                        "bool".into(),
+                        "activ".into(),
+                    )]
+                } else {
+                    vec![]
+                }
+            })
+            .collect();
+        let s = build_shell::shell_slint("/ui", &[], &[], &cu);
+        let numar = build_shell::ECRANE
+            .iter()
+            .find(|e| e.prefix == "meniu")
+            .expect("meniul e un ecran")
+            .numar;
+        assert!(
+            s.contains(&format!("activ: root.ecran == {numar};")),
+            "meniul nu primeste `activ`:\n{s}"
+        );
+        assert_eq!(s.matches("activ: root.ecran").count(), 1);
+        // acelasi generator, fara declaratie: nicio legatura
+        let fara: Vec<Vec<build_shell::Declaratie>> =
+            build_shell::ECRANE.iter().map(|_| vec![]).collect();
+        assert!(!build_shell::shell_slint("/ui", &[], &[], &fara).contains("activ: root.ecran"));
+    }
+
     /// Jurnalul din fereastra nu arata server, baza, utilizator sau cai, si
     /// nici zgomotul fiecarui clic (Mihai, 2026-11-25).
     #[test]

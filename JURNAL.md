@@ -2894,3 +2894,33 @@ versiune". Singura cale era compilarea din sursa pe masina lui.
   prin `core`, aceeasi versiune, nimic nou de compilat.
 - Coduri noi: `GM-PLAT-012` (descarcare), `013` (manifest), `014` (exe
   altul decat cel publicat), `015` (inlocuire).
+
+---
+
+## 2026-12-04 — Animatii ambientale in meniu, dar numai cat meniul e pe ecran
+
+**Context.** Mihai, dupa ce a vazut meniul nou in aplicatie: lipsesc
+animatiile din macheta — praful care deriva, haloul sferei care respira,
+steaua cazatoare. Cerul e o imagine facuta o data (decizia din 2026-11-28),
+tocmai ca sa nu se deseneze decor la fiecare cadru.
+
+**Alternative.** (a) nimic ambiental, meniul ramane fix; (b) decor desenat din
+elemente, animat; (c) straturi randate o data in Rust, animate doar prin
+pozitie si opacitate.
+
+**Motiv.** (c). Costul pe cadru al unui strat randat e o compunere de imagine,
+nu un desen: `praf_derivant` si `stea` se fac o data (praful per marime de
+fereastra, ca si cerul), iar ecranul le muta. Praful e periodic pe orizontala,
+deci doua copii cap la cap deriva fara cusatura — de aia `Panza::aduna_ciclic`.
+
+**Consecinte.** Orice legatura la `animation-tick()` cere cadre continuu, iar
+shell-ul tine toate ecranele in arbore: meniul ar fi desenat in fiecare cadru
+si cat timp e deschis editorul, inclusiv pe RDP fara placa video. De-aia
+ecranul primeste `in property <bool> activ`, pe care **generatorul shell-ului**
+il leaga de ecranul vizibil, si straturile care se misca stau sub `if
+root.activ`. Un ecran care nu declara `activ` nu primeste nimic. Regula
+generala: animatie continua doar sub `activ`.
+
+Steaua cazatoare merge deocamdata pe ceas (o traversare la 17 s). Pasul 7 al
+etapei 34 o cerea legata de o lucrare terminata pe firul de fundal; in meniu
+nu exista lucrari, deci legatura aia ramane pentru ecranele de lucru.
