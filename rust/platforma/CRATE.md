@@ -1,6 +1,6 @@
 # gmotion-platforma
 
-<!-- api-hash: 544db15d130ea21e -->
+<!-- api-hash: d01b947b8b83c302 -->
 
 ## Rol
 
@@ -30,6 +30,7 @@ unei unelte sta in crate-ul uneltei.
 | `timp` | `acum()` („2026-11-18 14:52"), `acum_compact()` („20261118_1452"): marcajul de timp, acelasi in `cli` si in fereastra |
 | `jurnal` | `porneste_cu_fisier(director)` (jurnalul sesiunii si intr-un fisier `gmotion-<moment>.log`, `gmotion` la debug; se pastreaza `PASTRATE` = 10), `porneste`, `linii(de_la)`, `adauga_linie`, `goleste` (Sterge log: uita liniile fara sa dea indexul inapoi) |
 | `modul` | `Modul`, `CerinteBaze`, `Ecran`, `Registru`, `Ruta`, `METODE_PLATFORMA` |
+| `actualizare` | `Manifest` (`versiune.json` din release-ul `ultima`, `din_json` valideaza), `versiune_curenta` (`GMOTION_COMMIT` / `GMOTION_DATA` puse la compilare de workflow), `compara` -> `Verdict` (`LaZi`, `Noua`, `MaiNouaDecatPublicata`, `Local`), `Descarcator` + `Curl` (curl-ul sistemului), `url_baza` (`GMOTION_ACTUALIZARE_URL` sau `URL_IMPLICIT`), `citeste_manifest`, `aplica` (descarca si verifica tot, apoi inlocuieste cu revenire), `curata` (`*.vechi` / `*.nou` ramase), `amprenta` (SHA-256) |
 
 ### Contractul de modul
 
@@ -81,6 +82,11 @@ publica drept `<nume>/<metoda>`.
 9. **Configurarea si sesiunile se scriu atomic** (temporar + redenumire), iar
    `Configurare::scrie` refuza ce `citeste` n-ar accepta. BOM-ul de la inceputul
    configurarii e acceptat.
+10a. **Actualizarea nu atinge nimic pana nu e totul descarcat si verificat**
+   (marime si SHA-256 din manifest). Inlocuirea muta vechiul in `.vechi` si,
+   daca noul nu-i poate lua locul, il pune inapoi. Un binar compilat local
+   (`Verdict::Local`) nu se anunta ca avand actualizare; unul mai nou decat
+   ce e publicat nu se „actualizeaza" inapoi.
 10. **Caile din mediu trebuie sa fie absolute** (`GMOTION_DIR_DATE`, `APPDATA`);
    un `XDG_DATA_HOME` relativ se ignora.
 
@@ -97,6 +103,10 @@ publica drept `<nume>/<metoda>`.
 | `GM-PLAT-009` | ruta invalida, sau un modul calca o metoda comuna | `src/modul.rs` |
 | `GM-PLAT-010` | selectia de baze nu satisface cerintele modulului | `src/modul.rs` |
 | `GM-PLAT-011` | configurare stricata sau cu valori absurde | `src/configurare.rs` |
+| `GM-PLAT-012` | actualizarea nu descarca: fara retea, proxy, `curl` lipsa (Windows < 10) | `src/actualizare.rs`, mesajul lui curl e in eroare |
+| `GM-PLAT-013` | `versiune.json` stricat, alt format, sau fara exe-ul care ruleaza | release-ul `ultima` pe GitHub |
+| `GM-PLAT-014` | exe descarcat cu alta marime / amprenta: nu s-a inlocuit nimic | descarcare intrerupta, proxy care rescrie |
+| `GM-PLAT-015` | exe-ul nu poate fi inlocuit: drepturi pe director, `.vechi` inca in folosinta | directorul aplicatiei |
 
 ## Testare
 
@@ -108,7 +118,9 @@ Acopera: slug-uri care nu pot iesi din director, coliziunea de sesiuni intre
 module (testul care dovedeste ca bug-ul din versiunea Python nu mai e posibil),
 nume de baze cu spatii, slash, diacritice si `..`, configurare lipsa / stricata
 / partiala / cu valori absurde, rutare cu prefix si refuzul metodelor comune,
-tamponul de jurnal.
+tamponul de jurnal; actualizarea (`tests/actualizare.rs`): manifest stricat,
+verdictul, exe trunchiat sau altul (nu se inlocuieste nimic), revenirea, curl
+pe `file://`.
 
 **Nu acopera, si nu poate acoperi aici:** DPAPI real. Pe Linux
 `protejare.rs` doar pune un marcaj in clar. Calea de Windows e **verificata la

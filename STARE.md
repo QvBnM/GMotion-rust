@@ -67,6 +67,13 @@ unelte\porneste.bat --previzualizare # instantaneul sintetic, fara server
 
 ## Urmatorul pas concret
 
+**2026-12-04, in asteptare: etapa 35 (actualizarea automata) e NEPORNITA.**
+Mihai lucreaza la meniul principal (etapa 34 ramane ACTIVA) si spune el cand
+se continua. Pregatite: criteriile (`etape/35-actualizare-automata.md`) si
+`platforma::actualizare` cu teste. Raman: `gmotion actualizare` in `cli`,
+workflow-ul GitHub, fereastra (randul din meniu, aprobat, si Despre).
+**Nu se atinge meniul pana nu spune Mihai ca a terminat.**
+
 **2026-11-28, etapa 34 — tema spatiala. Codul e gata; ramane „da"-ul tau.**
 Etapa 33 s-a inchis (cele doua probe de Windows raman mai jos, nebifate), si
 34 e acum ACTIVA. Mihai a
