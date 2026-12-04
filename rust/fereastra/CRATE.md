@@ -1,6 +1,6 @@
 # gmotion-fereastra
 
-<!-- api-hash: d5a8408abdcbe89c -->
+<!-- api-hash: 6fdc3d63e7efa785 -->
 
 ## Rol
 

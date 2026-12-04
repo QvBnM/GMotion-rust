@@ -71,8 +71,12 @@ unelte\porneste.bat --previzualizare # instantaneul sintetic, fara server
 ramas la indemana.** Macheta cu previzualizare (`cercetare/machete/
 meniu-previzualizare/`) **e abandonata**; decizia noua e in `JURNAL.md`.
 
-Meniul e acum o singura coloana ingusta pe mijloc: marca sus cu animatia ei,
-categoriile dedesubt, atat. Clicul pe rand **alege**; deschide doar butonul
+Meniul e acum o singura coloana ingusta pe mijloc (330-430 px): marca sus cu
+animatia ei, tagline mono dedesubt, apoi categoriile. Aspectul e de unealta,
+nu de pagina (Mihai: „sa aduca mai mult a zona de IT, ERP, SQL"): colturi de
+3 px, dunga de accent in stanga randului ales ca in jgheabul unui editor,
+titluri si insigne in mono, descrierea scrisa ca un comentariu `--`, antet de
+panou `MODULE ──── [4]`. Clicul pe rand **alege**; deschide doar butonul
 „Deschide" sau Enter pe randul ales — trecerea cu mouse-ul nu mai porneste
 nimic. Previzualizarea, PNG-ul randat si `unelte/previzualizare-meniu.sh` au
 fost sterse.

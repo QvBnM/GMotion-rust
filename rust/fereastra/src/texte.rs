@@ -27,6 +27,8 @@ pub struct Texte {
     /// `ro` / `en`: din globalul Slint se afla limba curenta (`limba_curenta`).
     pub cod_limba: &'static str,
     pub meniu_ce_facem: &'static str,
+    /// randul mono de sub marca, in meniu
+    pub meniu_tagline: &'static str,
     pub meniu_taste: &'static str,
     pub meniu_sari: &'static str,
     pub meniu_inapoi: &'static str,
@@ -294,7 +296,8 @@ pub struct Texte {
 
 pub static RO: Texte = Texte {
     cod_limba: "ro",
-    meniu_ce_facem: "Ce facem",
+    meniu_ce_facem: "MODULE",
+    meniu_tagline: "before // motor de diferente t-sql // after",
     meniu_taste: "1-4 alege  \u{00b7}  Enter deschide  \u{00b7}  Esc inchide",
     meniu_sari: "ORICE TASTA SARE PESTE",
     meniu_inapoi: "Meniu",
@@ -563,7 +566,8 @@ pub static RO: Texte = Texte {
 
 pub static EN: Texte = Texte {
     cod_limba: "en",
-    meniu_ce_facem: "What we do",
+    meniu_ce_facem: "MODULES",
+    meniu_tagline: "before // t-sql diff engine // after",
     meniu_taste: "1-4 select  \u{00b7}  Enter opens  \u{00b7}  Esc quits",
     meniu_sari: "ANY KEY SKIPS",
     meniu_inapoi: "Menu",
@@ -838,6 +842,7 @@ macro_rules! cu_textele {
         $m!(
         cod_limba set_cod_limba,
         meniu_ce_facem set_meniu_ce_facem,
+        meniu_tagline set_meniu_tagline,
         meniu_taste set_meniu_taste,
         meniu_sari set_meniu_sari,
         meniu_inapoi set_meniu_inapoi,

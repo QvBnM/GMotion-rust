@@ -24,13 +24,25 @@ component Rand inherits Rectangle {
     // clicul pe rand: doar alege. Trecerea cu mouse-ul nu face nimic.
     callback ales-cerut();
     height: continut.preferred-height;
-    border-radius: 11px;
+    // colturi aproape drepte si o dunga pe margine, ca intr-un panou de
+    // unealta, nu ca un card: ecranul trebuie sa arate a scula de lucru
+    // (Mihai, 2026-12-04: „sa aduca mai mult a zona de IT, ERP, SQL")
+    border-radius: 3px;
     border-width: 1px;
     border-color: root.ales ? Spatiu.accent : Spatiu.linie;
     background: root.ales
         ? Spatiu.rand-ales
         : zona.has-hover ? Spatiu.rand-hover : Spatiu.rand;
     animate background, border-color { duration: 90ms; }
+
+    // dunga din stanga, ca in jgheabul unui editor
+    Rectangle {
+        x: 0;
+        width: 3px;
+        height: parent.height;
+        background: root.ales ? Spatiu.accent : transparent;
+        animate background { duration: 90ms; }
+    }
 
     // Clicul pe rand alege; deschide numai butonul dinauntru. Zona asta e
     // declarata **inainte** de continut, ca butonul sa ramana deasupra ei.
@@ -41,24 +53,26 @@ component Rand inherits Rectangle {
     }
 
     continut := VerticalLayout {
-        padding: 14px;
-        spacing: 12px;
+        padding: 9px;
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 8px;
 
         HorizontalLayout {
-            spacing: 12px;
+            spacing: 10px;
             VerticalLayout {
                 alignment: center;
                 Rectangle {
-                    width: 26px;
-                    height: 26px;
-                    border-radius: 7px;
+                    width: 20px;
+                    height: 18px;
+                    border-radius: 2px;
                     border-width: 1px;
                     border-color: root.cat.acum ? Spatiu.accent : Spatiu.linie;
                     background: root.cat.acum ? Spatiu.accent : transparent;
                     Text {
                         text: root.cat.tasta;
                         font-family: Tema.font-mono;
-                        font-size: 12px;
+                        font-size: 10px;
                         font-weight: 600;
                         color: root.cat.acum ? Spatiu.pe-accent : Spatiu.text-tert;
                         vertical-alignment: center;
@@ -69,10 +83,11 @@ component Rand inherits Rectangle {
             VerticalLayout {
                 alignment: center;
                 horizontal-stretch: 1;
+                // titlul in mono: aceeasi familie ca in editorul de cod
                 Text {
                     text: root.cat.titlu;
-                    font-family: Tema.font-ui;
-                    font-size: 15px;
+                    font-family: Tema.font-mono;
+                    font-size: 12.5px;
                     font-weight: 600;
                     color: root.cat.acum ? Spatiu.text : Spatiu.text-secundar;
                     overflow: elide;
@@ -81,17 +96,17 @@ component Rand inherits Rectangle {
             VerticalLayout {
                 alignment: center;
                 Rectangle {
-                    border-radius: 4px;
+                    border-radius: 2px;
                     border-width: 1px;
                     border-color: root.cat.acum ? Spatiu.accent : Spatiu.linie;
-                    height: 20px;
-                    width: eticheta.preferred-width + 12px;
+                    height: 16px;
+                    width: eticheta.preferred-width + 10px;
                     eticheta := Text {
                         text: root.cat.insigna;
                         font-family: Tema.font-mono;
-                        font-size: 9.5px;
+                        font-size: 8.5px;
                         font-weight: 600;
-                        letter-spacing: 1.2px;
+                        letter-spacing: 1.1px;
                         color: root.cat.acum ? Spatiu.accent : Spatiu.text-tert;
                         vertical-alignment: center;
                         horizontal-alignment: center;
@@ -102,40 +117,43 @@ component Rand inherits Rectangle {
 
         // desfasurarea alegerii curente
         if root.ales: VerticalLayout {
-            padding-left: 38px;
-            spacing: 12px;
+            padding-left: 30px;
+            spacing: 9px;
+            // descrierea ca un comentariu de SQL
             Text {
-                text: root.cat.descriere;
+                text: "-- " + root.cat.descriere; // text-permis: comentariu sql
                 font-family: Tema.font-mono;
-                font-size: 12px;
-                color: Spatiu.text-secundar;
+                font-size: 11px;
+                color: Spatiu.text-tert;
                 wrap: word-wrap;
             }
             Rectangle {
-                height: 44px;
-                border-radius: 9px;
+                height: 30px;
+                width: buton-continut.preferred-width + 26px;
+                border-radius: 3px;
                 background: Spatiu.accent;
-                HorizontalLayout {
+                buton-continut := HorizontalLayout {
                     alignment: center;
-                    spacing: 10px;
+                    spacing: 9px;
                     VerticalLayout {
                         alignment: center;
                         Text {
                             text: Texte.deschide;
-                            font-family: Tema.font-ui;
-                            font-size: 14px;
+                            font-family: Tema.font-mono;
+                            font-size: 11.5px;
                             font-weight: 600;
+                            letter-spacing: 0.6px;
                             color: Spatiu.pe-accent;
                         }
                     }
                     VerticalLayout {
                         alignment: center;
                         Text {
-                            text: "Enter"; // text-permis: tasta
+                            text: "\u{21b5}"; // text-permis: tasta Enter
                             font-family: Tema.font-mono;
-                            font-size: 11.5px;
+                            font-size: 12px;
                             color: Spatiu.pe-accent;
-                            opacity: 0.7;
+                            opacity: 0.75;
                         }
                     }
                 }
@@ -280,7 +298,7 @@ export component FereastraMeniu inherits Rectangle {
     // Coloana e ingusta si pe mijloc; fereastra se redimensioneaza, deci
     // latimea nu e fixa. 360 px e minimul la care titlul si insigna incap pe
     // acelasi rand fara sa se taie (probat la 1024x768).
-    property <length> latime-coloana: min(520px, max(360px, root.width * 0.38));
+    property <length> latime-coloana: min(430px, max(330px, root.width * 0.30));
 
     Image {
         x: 0; y: 0;
@@ -295,7 +313,7 @@ export component FereastraMeniu inherits Rectangle {
     // renuntam la preview"). Previzualizarea ecranului a fost scoasa.
     coloana := Rectangle {
         x: (root.width - self.width) / 2;
-        y: marca.y + marca.height + 34px;
+        y: tagline.y + tagline.height + 26px;
         width: root.latime-coloana;
         // inaltimea vine din continut: coloana sta strans sub marca, nu
         // intinsa pana jos
@@ -304,14 +322,38 @@ export component FereastraMeniu inherits Rectangle {
         animate opacity { duration: 420ms; easing: ease-out; }
 
         continut-coloana := VerticalLayout {
-            spacing: 10px;
-            Text {
-                text: Texte.meniu-ce-facem;
-                font-family: Tema.font-mono;
-                font-size: 10.5px;
-                font-weight: 600;
-                letter-spacing: 2.4px;
-                color: Spatiu.text-tert;
+            spacing: 7px;
+            // antetul panoului: titlul la stanga, o linie subtire si numarul
+            // de module la dreapta — ca bara unei unelte, nu ca un titlu de
+            // pagina
+            HorizontalLayout {
+                spacing: 9px;
+                VerticalLayout {
+                    alignment: center;
+                    Text {
+                        text: Texte.meniu-ce-facem;
+                        font-family: Tema.font-mono;
+                        font-size: 9.5px;
+                        font-weight: 600;
+                        letter-spacing: 2.4px;
+                        color: Spatiu.text-tert;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    Rectangle { height: 1px; background: Spatiu.linie; }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Text {
+                        text: "[" + root.categorii.length + "]"; // text-permis: numar
+                        font-family: Tema.font-mono;
+                        font-size: 9.5px;
+                        letter-spacing: 1.2px;
+                        color: Spatiu.text-tert;
+                    }
+                }
             }
             // randurile nu se aprind toate deodata cand se iese din intrare:
             // fiecare vine cu 110 ms dupa cel de deasupra, ca ochiul sa le ia
@@ -330,7 +372,7 @@ export component FereastraMeniu inherits Rectangle {
                 ales-cerut => { root.mutat(i); }
                 apasat => { root.deschide(i); }
             }
-            Rectangle { height: 12px; }
+            Rectangle { height: 10px; }
             Text {
                 text: Texte.meniu-taste;
                 font-family: Tema.font-mono;
@@ -395,20 +437,36 @@ export component FereastraMeniu inherits Rectangle {
     marca := Marca {
         sfera: root.sfera;
         puls: root.puls;
-        marime: root.intrare ? 92px : 52px;
+        marime: root.intrare ? 88px : 40px;
         width: self.preferred-width;
         height: self.preferred-height;
         x: (root.width - self.width) / 2;
         y: root.intrare
             ? root.height / 2 - self.height / 2 - 34px
-            : max(46px, root.height * 0.13);
+            : max(40px, root.height * 0.115);
         animate x, y, marime { duration: 620ms; easing: ease-in-out; }
+    }
+
+    // tagline-ul de sub marca: ce face aplicatia, scris ca un antet de
+    // fisier sql. Numai in meniu — in intrare ar incarca mijlocul.
+    tagline := Text {
+        x: 0;
+        y: marca.y + marca.height + 8px;
+        width: root.width;
+        horizontal-alignment: center;
+        text: Texte.meniu-tagline;
+        font-family: Tema.font-mono;
+        font-size: 9.5px;
+        letter-spacing: 1.4px;
+        color: Spatiu.text-tert;
+        opacity: root.intrare ? 0 : 0.85;
+        animate opacity { duration: 420ms; easing: ease-out; }
     }
 
     // pasii de pornire, sub marca, numai cat tine intrarea
     VerticalLayout {
         x: (root.width - self.width) / 2;
-        y: marca.y + marca.height + 34px;
+        y: tagline.y + tagline.height + 26px;
         width: min(360px, root.width * 0.5);
         height: self.preferred-height;
         spacing: 9px;
