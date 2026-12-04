@@ -6,8 +6,8 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-11-28 · etapa 34 ACTIVA, intrarea si meniul merg · branch `claude/admiring-mccarthy-o6s86e`
-(acelasi commit cu `claude/clever-cerf-hjk2qh`: branch-urile nu diverg)
+**Actualizat:** 2026-12-04 · etapa 34 ACTIVA, meniul se regandeste dupa macheta noua · branch `claude/clever-cerf-hjk2qh`
+(adus la zi cu `claude/admiring-mccarthy-o6s86e` prin `merge --ff-only`: branch-urile nu diverg)
 **Poarta:** verde aici (peste 825 de teste; `core` pe wasm32, tot codul si pe windows-msvc; paritate Python/Rust)
 
 > **Cele doua branch-uri sunt unite.** `claude/dreamy-ritchie-jdnfct` a intrat
@@ -66,6 +66,35 @@ unelte\porneste.bat --previzualizare # instantaneul sintetic, fara server
 ---
 
 ## Urmatorul pas concret
+
+**2026-12-04, etapa 34 — meniul se reface dupa macheta noua.** Mihai, vazand
+meniul din aplicatie: nu se intelege ce se deschide. Macheta aprobata e
+`cercetare/machete/meniu-previzualizare/` (panza Design:
+<https://claude.ai/artifact/LBeYnJf8c8FmwVk2gMLG3g>), decizia in `JURNAL.md`
+la 2026-12-04, criteriile noi in `etape/34-tema-spatiala.md`.
+
+Trei zone: lista compacta pe toata inaltimea la stanga, marca ancorata sus in
+banda din dreapta, iar dedesubt previzualizarea — **chiar ecranul de
+comparare**, desenat la scara, sub praful stelar. Nu o schita a lui: o a doua
+macheta a aceluiasi ecran divergeaza si nimeni nu observa.
+
+**Urmatorul pas concret:** `rust/fereastra/ui/meniu.slint` dupa macheta asta.
+Partea nedecisa, de masurat intai: cat costa desenul ecranului de comparare la
+scara, intr-un dreptunghi din meniu. Daca e scump, se pune o captura generata
+la build din acelasi ecran — nu un desen facut de mana.
+
+Al doilea criteriu nou: **o singura marca**. Lockup-ul `<g(sfera)Motion/>`
+intra si in bara ecranelor de lucru, in locul lui `g.motion`, si isi ia
+culorile din tema (pe „luminos" gradientul alb al numelui e invizibil).
+
+**Ce astept de la tine:** „da" pe macheta noua, la 1440x900 si la 1024x768
+(`cercetare/machete/meniu-previzualizare/capturi/`).
+
+**Capcana, platita o data azi:** sesiunea a pornit pe `claude/clever-cerf-hjk2qh`,
+cu trei commit-uri in urma, si am lucrat o vreme dupa o macheta veche a
+ecranului de comparare. Pasul 0 din `CLAUDE.md` (`unelte/ultima-versiune.sh`)
+exista exact pentru asta.
+
 
 **2026-11-28, etapa 34 — tema spatiala. Codul e gata; ramane „da"-ul tau.**
 Etapa 33 s-a inchis (cele doua probe de Windows raman mai jos, nebifate), si

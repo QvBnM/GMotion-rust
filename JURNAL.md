@@ -2823,3 +2823,46 @@ masuratorile), ceasul animatiilor Slint nu bate singur: trebuie chemat
 `slint::platform::update_timers_and_animations()` intre cadre. Pana sa aflu,
 `captura_meniu` fotografia meniul cu marca inca in mijloc, adica primul cadru
 al animatiei, si parea ca mutarea nu merge.
+
+---
+
+## 2026-12-04 — Meniul arata ecranul care se deschide, nu doar numele lui
+
+**Context.** Meniul aprobat pe 2026-11-28 era o lista centrata pe cer: patru
+optiuni, titlu si descriere. Mihai: nu se vede ce se deschide, si cele patru
+randuri ocupa un ecran intreg ca sa spuna patru cuvinte.
+
+**Alternative.** (a) se pastreaza lista centrata, cu o iconita per categorie;
+(b) lista pe stanga si o schita a ecranului pe dreapta; (c) lista pe stanga si
+**chiar ecranul** pe dreapta, micsorat, sub praful stelar.
+
+**Motiv.** (c). O schita (b) e a doua macheta a aceluiasi ecran: diverge de el
+in a doua saptamana si nimeni nu observa, exact mecanismul prin care au
+divergat cele doua motoare din v3.4. Previzualizarea importa ecranul, deci nu
+poate ramane in urma. Praful trece peste ea: se intelege ce se deschide, dar nu
+se citeste, deci nu e un al doilea loc de lucru.
+
+**Consecinte.** Previzualizarea costa cat o randare in plus a ecranului.
+Pentru Slint inseamna ca ecranul de comparare trebuie sa poata fi desenat
+intr-un dreptunghi dat, cu scara, nu doar pe toata fereastra. Daca asta se
+dovedeste scump, se renunta la continutul viu, nu la regula: se pune o captura
+generata la build din acelasi ecran, nu un desen facut de mana.
+
+**Macheta.** `cercetare/machete/meniu-previzualizare/`.
+
+---
+
+## 2026-12-04 — O singura marca, si in meniu si in bara ecranelor
+
+**Context.** Meniul are lockup-ul `<g(sfera)Motion/>`, cu sfera vie in locul
+lui „o". Bara ecranelor de lucru avea alt semn, `g.motion`, text simplu cu un
+punct colorat. Doua marci pentru aceeasi aplicatie.
+
+**Decizia.** Lockup-ul din meniu devine singura marca, folosit si in bara
+ecranelor, la 22 px. Semnul vechi dispare.
+
+**Pe tema luminoasa marca nu poate fi aceeasi imagine.** Numele e scris cu un
+gradient alb-albastru, bun pe cer, invizibil pe alb. Deci marca ia culorile din
+tema, ca orice altceva: pe luminos numele e inchis si parantezele albastre.
+Ecranele spatiale raman pe cer indiferent de tema (decizia din 2026-11-28),
+deci acolo marca e mereu varianta de intuneric.

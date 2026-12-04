@@ -1,0 +1,127 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Animatie-deschidere.dc.html": {
+      "h": 820,
+      "title": "Deschidere - cadre si timpi",
+      "w": 2960,
+      "x": 0,
+      "y": 1140
+    },
+    "Ecran-Comparare.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "title": "Ecranul deschis",
+      "w": 1440,
+      "x": 3040,
+      "y": 0
+    },
+    "Lista-variante.dc.html": {
+      "h": 1040,
+      "title": "Zona 1: lista, cinci variante",
+      "w": 2240,
+      "x": 0,
+      "y": 2320
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "A: zone separate",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "Marca-variante.dc.html": {
+      "h": 1880,
+      "title": "Zona 2: marca, cinci variante",
+      "w": 1320,
+      "x": 2400,
+      "y": 2320
+    },
+    "Meniu-Kit.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "title": "Meniu - optiune in curand",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "Previzualizare-variante.dc.html": {
+      "h": 3480,
+      "title": "Zona 3: previzualizarea, cinci variante",
+      "w": 1320,
+      "x": 4280,
+      "y": 2320
+    },
+    "Sfera.dc.html": {
+      "h": 220,
+      "title": "Sfera (componenta)",
+      "w": 220,
+      "x": 3880,
+      "y": 2320
+    },
+    "Varianta-B.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "title": "B: marca peste previzualizare",
+      "w": 1440,
+      "x": 4560,
+      "y": 0
+    },
+    "Marca.dc.html": {
+      "x": 3880,
+      "y": 2640,
+      "w": 240,
+      "h": 70,
+      "title": "Marca (componenta)"
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-02T00:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "file": "Main.dc.html",
+    "view": "focused"
+  },
+  "notes": {
+    "n1": {
+      "fill": "blue",
+      "text": "Previzualizarea din meniu este chiar acest ecran, importat si redus la 0.5. Un singur ecran, nu doua machete: daca se schimba aici, se schimba si in meniu.",
+      "w": 1440,
+      "x": 3040,
+      "y": 960
+    },
+    "n2": {
+      "fill": "purple",
+      "text": "Aceeasi macheta, alt aranjament: fara linie de taiere, previzualizarea ocupa tot panoul si marca pluteste peste ea. Se comuta din tweak-ul Aranjare.",
+      "w": 1440,
+      "x": 4560,
+      "y": 960
+    },
+    "t1": {
+      "kind": "title1",
+      "maxW": 6000,
+      "text": "Meniu principal - bara statica + previzualizare",
+      "x": 0,
+      "y": -240
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Meniu-Kit.dc.html",
+    "Ecran-Comparare.dc.html",
+    "Varianta-B.dc.html",
+    "Animatie-deschidere.dc.html",
+    "Lista-variante.dc.html",
+    "Marca-variante.dc.html",
+    "Sfera.dc.html",
+    "Previzualizare-variante.dc.html",
+    "Marca.dc.html"
+  ],
+  "pages": [],
+  "title": "GMotion - Meniu principal"
+}

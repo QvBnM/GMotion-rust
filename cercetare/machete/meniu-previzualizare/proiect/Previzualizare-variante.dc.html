@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>GMotion - zona previzualizarii, variante</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Outfit:wght@400;500;600;700&display=swap">
+  <style>
+    body { margin: 0; font: 400 14px/1.55 Outfit, system-ui, sans-serif; background: #050811; }
+    a { color: #a3acd0; } a:hover { color: #eef1ff; }
+    .gm-panou {
+      position: relative; width: 1010px; height: 600px; flex: none;
+      border: 1px solid rgba(120, 140, 200, 0.14); border-radius: 12px;
+      background: radial-gradient(circle at 60% 40%, rgba(12, 20, 40, 0.75) 0%, rgba(6, 11, 24, 0.6) 58%, rgba(5, 8, 17, 0.55) 100%);
+      overflow: hidden;
+    }
+    .gm-cer {
+      position: absolute; inset: 0; pointer-events: none; z-index: 5;
+      background-image:
+        radial-gradient(1.5px 1.5px at 40px 60px, rgba(255, 231, 170, 0.45), transparent 62%),
+        radial-gradient(1.2px 1.2px at 182px 124px, rgba(206, 246, 255, 0.4), transparent 62%),
+        radial-gradient(1.1px 1.1px at 302px 38px, rgba(251, 191, 36, 0.35), transparent 62%),
+        radial-gradient(1.4px 1.4px at 92px 284px, rgba(255, 255, 255, 0.4), transparent 62%),
+        radial-gradient(1.1px 1.1px at 258px 232px, rgba(150, 240, 252, 0.35), transparent 62%);
+      background-size: 360px 340px;
+    }
+    .gm-ecran { width: 1360px; height: 850px; transform-origin: top left; }
+    .gm-cap { width: 230px; flex: none; }
+    .gm-nr {
+      font: 600 10px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.14em; color: #22d3ee;
+      border: 1px solid rgba(34, 211, 238, 0.4); border-radius: 4px; padding: 4px 6px;
+    }
+    .gm-eticheta { font: 600 10px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.24em; text-transform: uppercase; color: #7d87ab; }
+    .gm-stare { font: 400 11px/1 'JetBrains Mono', ui-monospace, monospace; color: #7d87ab; }
+  </style>
+</helmet>
+
+<div style="width: 1320px; height: 3480px; box-sizing: border-box; padding: 40px 44px; background: radial-gradient(circle at 50% 20%, #0a1122 0%, #060b18 58%, #050811 100%); color: #eef1ff">
+
+  <div style="display: flex; align-items: baseline; gap: 16px; margin-bottom: 26px">
+    <div style="font: 600 20px/1 Outfit, sans-serif">Zona 3: previzualizarea</div>
+    <div style="font: 400 12px/1 'JetBrains Mono', ui-monospace, monospace; color: #7d87ab">partea de jos a panoului din dreapta, la marimea reala (1010 x 600)</div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 34px">
+
+    <!-- P1 -->
+    <div style="display: flex; gap: 24px; align-items: flex-start">
+      <div class="gm-cap">
+        <div style="display: flex; align-items: center; gap: 10px; font: 600 15px/1 Outfit, sans-serif"><span class="gm-nr">P1</span> Fereastra</div>
+        <div style="margin-top: 8px; font: 400 12px/1.5 Outfit, sans-serif; color: #a3acd0">Cea de acum: un cadru cu raportul ecranului, titlu deasupra, starea dedesubt. Praful trece peste.</div>
+      </div>
+      <div class="gm-panou" style="display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 22px 44px 26px">
+        <div style="display: flex; align-items: center; gap: 12px; width: 100%; max-width: 720px">
+          <span class="gm-eticheta">Previzualizare</span>
+          <span style="height: 1px; flex-grow: 1; background: rgba(120, 140, 200, 0.14)"></span>
+          <span style="font-size: 13px; color: #a3acd0">Comparare obiecte</span>
+        </div>
+        <div style="position: relative; flex: 1 1 auto; min-height: 0; width: 100%; max-width: 720px; aspect-ratio: 1360 / 850; border: 1px solid rgba(120, 140, 200, 0.22); border-radius: 11px; overflow: hidden">
+          <div style="position: absolute; inset: 0; opacity: 0.34; filter: saturate(0.6)">
+            <div class="gm-ecran" style="transform: scale(0.53)"><dc-import name="Ecran-Comparare" hint-size="1360px,850px"></dc-import></div>
+          </div>
+          <div class="gm-cer" aria-hidden="true"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; width: 100%; max-width: 720px"><span class="gm-stare">gata de deschidere</span><span class="gm-stare">Comparare obiecte</span></div>
+      </div>
+    </div>
+
+    <!-- P2 -->
+    <div style="display: flex; gap: 24px; align-items: flex-start">
+      <div class="gm-cap">
+        <div style="display: flex; align-items: center; gap: 10px; font: 600 15px/1 Outfit, sans-serif"><span class="gm-nr">P2</span> Fara cadru</div>
+        <div style="margin-top: 8px; font: 400 12px/1.5 Outfit, sans-serif; color: #a3acd0">Ecranul umple toata zona si se stinge spre margini. Nicio rama: pare ca se vede prin cer, nu intr-o cutie.</div>
+      </div>
+      <div class="gm-panou">
+        <div style="position: absolute; inset: 0; opacity: 0.38; filter: saturate(0.6); -webkit-mask-image: radial-gradient(130% 110% at 50% 45%, #000 42%, transparent 88%); mask-image: radial-gradient(130% 110% at 50% 45%, #000 42%, transparent 88%)">
+          <div class="gm-ecran" style="transform: scale(0.76)"><dc-import name="Ecran-Comparare" hint-size="1360px,850px"></dc-import></div>
+        </div>
+        <div class="gm-cer" aria-hidden="true"></div>
+        <div style="position: absolute; left: 30px; right: 30px; bottom: 20px; z-index: 6; display: flex; justify-content: space-between">
+          <span class="gm-stare">Comparare obiecte &middot; gata de deschidere</span>
+          <span class="gm-stare">Enter deschide</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- P3 -->
+    <div style="display: flex; gap: 24px; align-items: flex-start">
+      <div class="gm-cap">
+        <div style="display: flex; align-items: center; gap: 10px; font: 600 15px/1 Outfit, sans-serif"><span class="gm-nr">P3</span> In perspectiva</div>
+        <div style="margin-top: 8px; font: 400 12px/1.5 Outfit, sans-serif; color: #a3acd0">Ecranul sta inclinat in spatiu, ca un obiect care asteapta sa fie tras in fata. Deschiderea il indreapta.</div>
+      </div>
+      <div class="gm-panou" style="display: flex; align-items: center; justify-content: center; perspective: 1400px">
+        <div style="position: relative; width: 760px; height: 475px; transform: rotateY(-17deg) rotateX(5deg) translateZ(-40px); transform-style: preserve-3d; border: 1px solid rgba(120, 140, 200, 0.3); border-radius: 12px; overflow: hidden; box-shadow: 40px 30px 90px rgba(0, 0, 0, 0.55)">
+          <div style="position: absolute; inset: 0; opacity: 0.42; filter: saturate(0.65)">
+            <div class="gm-ecran" style="transform: scale(0.56)"><dc-import name="Ecran-Comparare" hint-size="1360px,850px"></dc-import></div>
+          </div>
+          <div class="gm-cer" aria-hidden="true"></div>
+        </div>
+        <div style="position: absolute; left: 30px; bottom: 20px; z-index: 6"><span class="gm-stare">Comparare obiecte &middot; Enter deschide</span></div>
+      </div>
+    </div>
+
+    <!-- P4 -->
+    <div style="display: flex; gap: 24px; align-items: flex-start">
+      <div class="gm-cap">
+        <div style="display: flex; align-items: center; gap: 10px; font: 600 15px/1 Outfit, sans-serif"><span class="gm-nr">P4</span> Cu rezumat</div>
+        <div style="margin-top: 8px; font: 400 12px/1.5 Outfit, sans-serif; color: #a3acd0">Previzualizarea mai mica la stanga, iar la dreapta ce te asteapta inauntru: ultima rulare si cifrele ei.</div>
+      </div>
+      <div class="gm-panou" style="display: flex; align-items: center; gap: 28px; padding: 28px 34px">
+        <div style="position: relative; flex: none; width: 544px; height: 340px; border: 1px solid rgba(120, 140, 200, 0.22); border-radius: 10px; overflow: hidden">
+          <div style="position: absolute; inset: 0; opacity: 0.36; filter: saturate(0.6)">
+            <div class="gm-ecran" style="transform: scale(0.4)"><dc-import name="Ecran-Comparare" hint-size="1360px,850px"></dc-import></div>
+          </div>
+          <div class="gm-cer" aria-hidden="true"></div>
+        </div>
+        <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+          <div class="gm-eticheta">Ultima rulare</div>
+          <div style="font: 400 12.5px/1.5 'JetBrains Mono', ui-monospace, monospace; color: #a3acd0">ERP_TEST <span style="color: #22d3ee">&rarr;</span> ERP_PROD<br>acum 2 ore, 412 ms</div>
+          <div style="display: flex; flex-direction: column; gap: 9px; padding-top: 4px">
+            <div style="display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(120, 140, 200, 0.12)"><span class="gm-stare">modificate</span><span style="font: 600 13px/1 'JetBrains Mono', ui-monospace, monospace; color: #fbbf24">3</span></div>
+            <div style="display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(120, 140, 200, 0.12)"><span class="gm-stare">doar in after</span><span style="font: 600 13px/1 'JetBrains Mono', ui-monospace, monospace; color: #22d3ee">2</span></div>
+            <div style="display: flex; justify-content: space-between; gap: 12px"><span class="gm-stare">doar in before</span><span style="font: 600 13px/1 'JetBrains Mono', ui-monospace, monospace; color: #a3acd0">1</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- P5 -->
+    <div style="display: flex; gap: 24px; align-items: flex-start">
+      <div class="gm-cap">
+        <div style="display: flex; align-items: center; gap: 10px; font: 600 15px/1 Outfit, sans-serif"><span class="gm-nr">P5</span> Schita</div>
+        <div style="margin-top: 8px; font: 400 12px/1.5 Outfit, sans-serif; color: #a3acd0">Nu ecranul adevarat, ci forma lui: blocuri goale. Spune unde ajungi, fara sa arate date care s-ar citi gresit.</div>
+      </div>
+      <div class="gm-panou" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px">
+        <div style="position: relative; width: 620px; height: 388px; border: 1px solid rgba(120, 140, 200, 0.26); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: rgba(9, 13, 25, 0.45)">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <div style="width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(120, 140, 200, 0.3)"></div>
+            <div style="width: 150px; height: 9px; border-radius: 3px; background: rgba(120, 140, 200, 0.26)"></div>
+            <div style="flex-grow: 1"></div>
+            <div style="width: 70px; height: 22px; border-radius: 6px; background: rgba(251, 191, 36, 0.5)"></div>
+          </div>
+          <div style="display: flex; gap: 12px">
+            <div style="flex: 1 1 0; height: 54px; border-radius: 8px; border: 1px solid rgba(251, 191, 36, 0.35); background: rgba(251, 191, 36, 0.07)"></div>
+            <div style="flex: 1 1 0; height: 54px; border-radius: 8px; border: 1px solid rgba(34, 211, 238, 0.35); background: rgba(34, 211, 238, 0.07)"></div>
+          </div>
+          <div style="flex-grow: 1; display: flex; gap: 12px; min-height: 0">
+            <div style="flex: 0 0 28%; border-radius: 8px; border: 1px solid rgba(120, 140, 200, 0.18); background: rgba(13, 19, 36, 0.5)"></div>
+            <div style="flex-grow: 1; border-radius: 8px; border: 1px solid rgba(120, 140, 200, 0.18); background: rgba(13, 19, 36, 0.5); border-left: 2px solid rgba(251, 191, 36, 0.6)"></div>
+          </div>
+          <div class="gm-cer" aria-hidden="true"></div>
+        </div>
+        <div style="display: flex; align-items: baseline; gap: 12px">
+          <span style="font: 600 17px/1 Outfit, sans-serif">Comparare obiecte</span>
+          <span class="gm-stare">lista, editorul alaturat, planul de deploy</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1320,"height":3480}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -43,6 +43,14 @@ Decizia si limitele: `JURNAL.md`, 2026-11-28. Machetele:
 - [x] Fara diacritice nicaieri, inclusiv in textele noi.
 - [x] Se poate ajunge la orice din meniu si fara meniu: `cli` nu capata un pas
       in plus, iar aplicatia accepta o optiune care sare direct in comparare.
+- [ ] **Meniul dupa macheta din 2026-12-04**
+      (`cercetare/machete/meniu-previzualizare/`): lista compacta pe stanga,
+      marca ancorata sus, iar previzualizarea e ecranul de comparare desenat la
+      scara, nu o schita a lui. Captura la 1440x900 **si** la 1024x768, langa
+      macheta, cu „da"-ul lui Mihai pe fiecare pereche.
+- [ ] **O singura marca**: lockup-ul din meniu si in bara ecranelor de lucru,
+      in locul lui `g.motion`, cu culorile din tema (pe „luminos" numele nu mai
+      e gradient alb). Captura in ambele teme.
 - [ ] **Captura langa macheta**, la aceeasi rezolutie, pereche cu pereche
       (pornire, meniu, un ecran „in curand"), si „da"-ul lui Mihai pe fiecare
       pereche. Fara asta etapa nu se bifeaza, oricat de complet ar fi codul.
@@ -68,6 +76,40 @@ Decizia si limitele: `JURNAL.md`, 2026-11-28. Machetele:
 8. Capturile, langa machete, pentru „da"-ul lui Mihai.
 
 ## Jurnal de lucru
+
+- **2026-12-04 — meniul se regandeste: lista pe stanga, ecranul pe dreapta.**
+  Mihai, dupa ce a vazut meniul aprobat: nu se vede ce se deschide. Macheta
+  noua e in `cercetare/machete/meniu-previzualizare/`, decizia in `JURNAL.md`.
+
+  Trei zone: lista compacta pe toata inaltimea la stanga; marca ancorata sus in
+  banda din dreapta; dedesubt previzualizarea, care e **chiar ecranul de
+  comparare**, randat intreg si micsorat, cu praful stelar peste el. S-a ales
+  zona cu zona, din cate cinci variante puse alaturi (lista: „compacta";
+  marca: lockup centrat, dar ancorat sus; previzualizare: ecranul insusi).
+
+  **Previzualizarea nu e o schita.** O a doua macheta a aceluiasi ecran
+  divergeaza de el si nimeni nu observa. Pentru Slint inseamna ca ecranul de
+  comparare trebuie sa se poata desena la scara, intr-un dreptunghi dat.
+
+  **Redimensionarea intra in macheta, nu dupa.** Fereastra nu are latime fixa:
+  lista `flex: 0 1 360px` intre 248 si 430, fara `flex-wrap`, banda marcii in
+  `clamp`, iar previzualizarea se rescaleaza la fiecare redimensionare.
+  Probat la 1440x900 si 1024x768.
+
+  **Marca devine una singura**, folosita si in bara ecranelor de lucru in locul
+  lui `g.motion`, si isi ia culorile din tema (pe luminos gradientul alb al
+  numelui era invizibil — l-am vazut disparand in verificare).
+
+  **Ce a iesit altfel:** am pornit refacand ecranul de comparare dupa o
+  macheta veche, fiindca sesiunea era pe `claude/clever-cerf-hjk2qh`, cu trei
+  commit-uri in urma fata de `claude/admiring-mccarthy-o6s86e`. Mihai a trimis
+  o captura a aplicatiei de azi si asa s-a vazut. Pasul 0 din `CLAUDE.md`
+  exista exact pentru asta si nu l-am facut. Branch-ul a fost adus la zi
+  (`merge --ff-only`) inainte de commit.
+
+  Ecranul din macheta e refacut dupa `rust/fereastra/ui/editor.slint`, cu
+  cotele reale (rand 22 px, jgheab 44 px, bara de sus 56, cea de jos 26) si cu
+  **ambele palete din `jetoane.rs`** ca jetoane, nu culori scrise de mana.
 
 - **2026-11-28, seara — intrarea.** „Du-o pana la capat". Intrarea e gata:
   marca mare in mijloc, bara cu pasii adevarati de pornire si durata

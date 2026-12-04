@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>GMotion - sfera marcii</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body { margin: 0; background: #050811; }
+  </style>
+</helmet>
+<div ref="{{ refCuib }}" style="position: absolute; inset: 0; display: block">
+  <canvas ref="{{ refPanza }}" aria-hidden="true" style="position: absolute; top: 50%; left: 50%; width: 196%; height: 196%; transform: translate(-50%, -50%)"></canvas>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props='{"lovituraLa":{"editor":null,"default":-99},"$preview":{"width":220,"height":220}}'>
+/* Sfera marcii, portata din cercetare/machete/tema-spatiala/pornire-si-meniu.html:
+   92 de celule hexagonale pe spirala Fibonacci, taiate in doua emisfere (auriu
+   sus = Before, turcoaz jos = After), arcurile de ecuator si nucleul care se
+   incinge cand o loveste steaua cazatoare. Un singur motor: meniul si placile
+   de varianta il importa pe acesta, nu isi deseneaza propria sfera. */
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.refCuib = { current: null };
+    this.refPanza = { current: null };
+    this.TAU = Math.PI * 2;
+    this.dpr = 1;
+    this.t0 = 0;
+    this.cadru = 0;
+    this.CELULE = this.faCelule(92);
+  }
+
+  faCelule(n) {
+    const v = [], aur = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < n; i++) {
+      const y = 1 - (i / (n - 1)) * 2;
+      const r = Math.sqrt(Math.max(0, 1 - y * y));
+      const th = aur * i;
+      v.push({
+        x: Math.cos(th) * r, y: y, z: Math.sin(th) * r,
+        faza: i * 1.618, viteza: 1.3 + (i % 5) * 0.26,
+        greutate: (i * 37 + 13) % 19 === 0 ? 0.14 : ((i % 4) === 1 ? 0.8 : 0.46)
+      });
+    }
+    return v;
+  }
+
+  roteste(x, y, z, ry, rx, rz) {
+    const cy = Math.cos(ry), sy = Math.sin(ry);
+    const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+    const cx = Math.cos(rx), sx = Math.sin(rx);
+    const y2 = y * cx - z1 * sx, z2 = y * sx + z1 * cx;
+    const cz = Math.cos(rz), sz = Math.sin(rz);
+    return { x: x1 * cz - y2 * sz, y: x1 * sz + y2 * cz, z: z2 };
+  }
+
+  deseneaza(t) {
+    const panza = this.refPanza.current, cuib = this.refCuib.current;
+    if (!panza || !cuib) return;
+    const rc = cuib.getBoundingClientRect();
+    const d = Math.max(60, Math.round((rc.width || 60) * 1.96));
+    const px = Math.floor(d * this.dpr);
+    if (panza.width !== px) { panza.width = px; panza.height = px; }
+    const g = panza.getContext('2d');
+    const L = panza.width / this.dpr;
+    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    g.clearRect(0, 0, L, L);
+    const cx = L * 0.5, cy = L * 0.5;
+
+    const sufluIntrare = Math.exp(-(t - this.t0) * 2.6) * 0.3;
+    const varsta = t - (this.props.lovituraLa ?? -99);
+    let aprindere = 0, caldura = 0, sufluLov = 0;
+    if (varsta >= 0 && varsta < 2.6) {
+      aprindere = varsta < 0.1 ? Math.pow(varsta / 0.1, 0.55) : Math.pow(Math.max(0, 1 - (varsta - 0.1) / 1.3), 1.7);
+      caldura = varsta < 0.1 ? varsta / 0.1 : (varsta < 0.9 ? 1 : Math.pow(Math.max(0, 1 - (varsta - 0.9) / 1.7), 1.4));
+      if (varsta < 0.9) sufluLov = Math.sin((varsta / 0.9) * Math.PI) * 0.3;
+    }
+    const fisura = 0.092 + Math.sin(t * 1.5) * 0.016 + sufluIntrare + sufluLov;
+    const R = L * 0.255 * (1 + caldura * 0.12);
+    const ry = t * 0.3, rx = 0.17 + Math.sin(t * 0.42) * 0.025, rz = -0.366;
+
+    const halo = g.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.3);
+    halo.addColorStop(0, caldura > 0.3 ? 'rgba(255,150,40,' + (0.3 * caldura).toFixed(3) + ')' : 'rgba(245,158,11,0.12)');
+    halo.addColorStop(0.55, 'rgba(6,182,212,0.06)');
+    halo.addColorStop(1, 'rgba(5,8,17,0)');
+    g.fillStyle = halo; g.beginPath(); g.arc(cx, cy, R * 1.3, 0, this.TAU); g.fill();
+
+    const coreR = R * (0.46 + aprindere * 0.8) * (0.94 + 0.06 * Math.sin(t * 2.1));
+    const core = g.createRadialGradient(cx - coreR * 0.2, cy - coreR * 0.24, coreR * 0.04, cx, cy, coreR);
+    if (aprindere > 0.04) {
+      core.addColorStop(0, 'rgba(255,255,252,1)');
+      core.addColorStop(0.16, 'rgba(255,246,206,0.95)');
+      core.addColorStop(0.4, 'rgba(255,196,70,0.85)');
+      core.addColorStop(0.72, 'rgba(252,122,16,0.45)');
+      core.addColorStop(1, 'rgba(120,20,0,0)');
+    } else {
+      core.addColorStop(0, 'rgba(255,251,236,0.9)');
+      core.addColorStop(0.2, 'rgba(255,206,108,0.8)');
+      core.addColorStop(0.5, 'rgba(249,134,26,0.56)');
+      core.addColorStop(1, 'rgba(124,30,0,0)');
+    }
+    g.fillStyle = core; g.beginPath(); g.arc(cx, cy, coreR, 0, this.TAU); g.fill();
+
+    const proiectate = [];
+    for (let i = 0; i < this.CELULE.length; i++) {
+      const c = this.CELULE[i];
+      const sus = c.y <= 0;
+      const p = this.roteste(c.x, c.y + (sus ? -fisura : fisura), c.z, ry, rx, rz);
+      const persp = 1 / (1 - p.z * 0.24);
+      proiectate.push({ x: cx + p.x * R * persp, y: cy + p.y * R * persp, z: p.z, persp: persp, sus: sus, c: c });
+    }
+    proiectate.sort((a, b) => a.z - b.z);
+
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < proiectate.length; k++) {
+      const o = proiectate[k];
+      const fata = o.z >= 0;
+      const adanc = fata ? (0.45 + o.z * 0.55) : (0.16 + (o.z + 1) * 0.15);
+      const licar = 0.72 + 0.28 * Math.sin(t * o.c.viteza + o.c.faza);
+      const raza = R * 0.115 * o.persp;
+      const alfa = Math.min(0.95, (o.c.greutate * licar * 0.9 + aprindere * 0.4) * adanc);
+      if (alfa < 0.02) continue;
+      const baza = o.sus ? [245, 158, 11] : [34, 199, 235];
+      const cr = Math.round(baza[0] + (255 - baza[0]) * caldura * 0.75);
+      const cg = Math.round(baza[1] + (190 - baza[1]) * caldura * 0.7);
+      const cb = Math.round(baza[2] + (90 - baza[2]) * caldura * 0.6);
+      g.beginPath();
+      for (let h = 0; h < 6; h++) {
+        const a = (h / 6) * this.TAU + 0.26;
+        const hx = o.x + Math.cos(a) * raza, hy = o.y + Math.sin(a) * raza;
+        if (h === 0) g.moveTo(hx, hy); else g.lineTo(hx, hy);
+      }
+      g.closePath();
+      g.fillStyle = 'rgba(' + cr + ',' + cg + ',' + cb + ',' + alfa.toFixed(3) + ')';
+      g.fill();
+      g.strokeStyle = 'rgba(' + Math.min(255, cr + 20) + ',' + Math.min(255, cg + 40) + ',' + Math.min(255, cb + 30) + ',' + (alfa * 0.9).toFixed(3) + ')';
+      g.lineWidth = fata ? 0.8 : 0.45;
+      g.stroke();
+    }
+    g.restore();
+
+    const polX = -Math.sin(rz) * Math.cos(rx), polY = Math.cos(rz) * Math.cos(rx);
+    const len = Math.hypot(polX, polY) || 1;
+    const ux = polX / len, uy = polY / len, ang = Math.atan2(uy, ux);
+    const off = R * fisura * len;
+    const cald = aprindere > 0.1 ? '255,250,225' : (caldura > 0.05 ? '255,226,150' : '253,224,71');
+    const rece = aprindere > 0.1 ? '255,236,180' : (caldura > 0.05 ? '255,186,90' : '103,232,249');
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    g.lineCap = 'round';
+    const arcuri = [
+      [cx - ux * off, cy - uy * off, ang + Math.PI / 2, ang + Math.PI * 1.5, cald],
+      [cx + ux * off, cy + uy * off, ang - Math.PI / 2, ang + Math.PI / 2, rece]
+    ];
+    for (let i = 0; i < arcuri.length; i++) {
+      const h = arcuri[i];
+      g.strokeStyle = 'rgba(' + h[4] + ',0.16)';
+      g.lineWidth = Math.max(1.6, R * 0.062);
+      g.beginPath(); g.arc(h[0], h[1], R * 1.015, h[2], h[3]); g.stroke();
+      g.strokeStyle = 'rgba(' + h[4] + ',0.88)';
+      g.lineWidth = Math.max(0.9, R * 0.034);
+      g.beginPath(); g.arc(h[0], h[1], R * 1.015, h[2], h[3]); g.stroke();
+    }
+    g.restore();
+
+    if (aprindere > 0.01) {
+      g.save(); g.globalCompositeOperation = 'lighter';
+      const cr2 = R * (1.05 + aprindere * 1.7);
+      const cg2 = g.createRadialGradient(cx, cy, R * 0.08, cx, cy, cr2);
+      cg2.addColorStop(0, 'rgba(255,255,250,' + (0.4 * aprindere).toFixed(3) + ')');
+      cg2.addColorStop(0.4, 'rgba(255,164,46,' + (0.18 * aprindere).toFixed(3) + ')');
+      cg2.addColorStop(1, 'rgba(150,36,0,0)');
+      g.fillStyle = cg2; g.beginPath(); g.arc(cx, cy, cr2, 0, this.TAU); g.fill();
+      g.restore();
+    }
+  }
+
+  componentDidMount() {
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.t0 = performance.now() * 0.001;
+    const redus = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const pas = (acum) => {
+      this.deseneaza(acum * 0.001);
+      if (!redus) this.cadru = requestAnimationFrame(pas);
+    };
+    this.cadru = requestAnimationFrame(pas);
+  }
+
+  componentWillUnmount() {
+    if (this.cadru) cancelAnimationFrame(this.cadru);
+  }
+
+  renderVals() {
+    return { refCuib: this.refCuib, refPanza: this.refPanza };
+  }
+}
+</script>
+</body>
+</html>

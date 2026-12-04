@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>GMotion - lista, variante</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Outfit:wght@400;500;600;700&display=swap">
+  <style>
+    body { margin: 0; font: 400 14px/1.55 Outfit, system-ui, sans-serif; background: #050811; }
+    a { color: #a3acd0; } a:hover { color: #eef1ff; }
+    .gm-cer-static {
+      position: absolute; inset: 0; pointer-events: none;
+      background-image:
+        radial-gradient(1.5px 1.5px at 40px 60px, rgba(255, 231, 170, 0.5), transparent 62%),
+        radial-gradient(1.2px 1.2px at 182px 124px, rgba(206, 246, 255, 0.45), transparent 62%),
+        radial-gradient(1.1px 1.1px at 302px 38px, rgba(251, 191, 36, 0.4), transparent 62%),
+        radial-gradient(1.4px 1.4px at 92px 284px, rgba(255, 255, 255, 0.45), transparent 62%),
+        radial-gradient(1.1px 1.1px at 258px 232px, rgba(150, 240, 252, 0.4), transparent 62%);
+      background-size: 360px 340px;
+    }
+  </style>
+</helmet>
+
+<div style="position: relative; width: 2240px; height: 1040px; box-sizing: border-box; padding: 40px 48px; background: radial-gradient(circle at 50% 46%, #0a1122 0%, #060b18 58%, #050811 100%); color: #eef1ff; overflow: hidden">
+  <div class="gm-cer-static" aria-hidden="true"></div>
+
+  <div style="position: relative; display: flex; flex-direction: column; gap: 26px; height: 100%">
+
+    <div style="display: flex; align-items: baseline; gap: 16px">
+      <div style="font: 600 20px/1 Outfit, sans-serif">Zona 1: lista alegerilor</div>
+      <div style="font: 400 12px/1 'JetBrains Mono', ui-monospace, monospace; color: #7d87ab">aceleasi patru optiuni, cinci feluri de a le aseza &middot; latime 400 px, ca in panoul din stanga</div>
+    </div>
+
+    <div style="display: flex; gap: 48px; align-items: flex-start">
+
+      <!-- V1: carduri (cea de acum) -->
+      <div style="width: 400px; display: flex; flex-direction: column; gap: 14px">
+        <div style="{{ stilCap }}"><span style="{{ stilNrVarianta }}">V1</span> Carduri</div>
+        <div style="{{ stilExplic }}">Cea de acum. Fiecare optiune are rama ei; selectia aprinde rama si bara din stanga.</div>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <sc-for list="{{optiuni}}" as="o" hint-placeholder-count="4">
+            <div style="{{ o.v1Rand }}">
+              <div style="display: flex; align-items: center; gap: 14px">
+                <span style="{{ o.v1Tasta }}">{{ o.numar }}</span>
+                <span style="flex-grow: 1; min-width: 0">
+                  <span style="display: block; font: 600 16px/1.2 Outfit, sans-serif; color: {{ o.culoareTitlu }}">{{ o.titlu }}</span>
+                  <span style="display: block; margin-top: 2px; font: 400 12px/1.35 'JetBrains Mono', ui-monospace, monospace; color: #7d87ab">{{ o.subtitlu }}</span>
+                </span>
+                <span style="{{ o.insigna }}">{{ o.eticheta }}</span>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <!-- V2: randuri cu linie fina -->
+      <div style="width: 400px; display: flex; flex-direction: column; gap: 14px">
+        <div style="{{ stilCap }}"><span style="{{ stilNrVarianta }}">V2</span> Randuri</div>
+        <div style="{{ stilExplic }}">Fara rame: doar linii subtiri intre randuri. Selectia e o bara chihlimbar si un fundal abia simtit.</div>
+        <div style="border-top: 1px solid rgba(120, 140, 200, 0.12)">
+          <sc-for list="{{optiuni}}" as="o" hint-placeholder-count="4">
+            <div style="{{ o.v2Rand }}">
+              <span style="{{ o.v2Nr }}">{{ o.numarDoi }}</span>
+              <span style="flex-grow: 1; min-width: 0">
+                <span style="display: block; font: 600 15px/1.2 Outfit, sans-serif; color: {{ o.culoareTitlu }}">{{ o.titlu }}</span>
+                <span style="display: block; margin-top: 3px; font: 400 11.5px/1.35 'JetBrains Mono', ui-monospace, monospace; color: #7d87ab">{{ o.subtitlu }}</span>
+              </span>
+              <span style="{{ o.v2Semn }}">{{ o.semn }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <!-- V3: cifre mari -->
+      <div style="width: 400px; display: flex; flex-direction: column; gap: 14px">
+        <div style="{{ stilCap }}"><span style="{{ stilNrVarianta }}">V3</span> Cifre mari</div>
+        <div style="{{ stilExplic }}">Numarul devine element grafic: 01-04 in mono, mare. Selectia il aprinde si trage linia sub titlu.</div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <sc-for list="{{optiuni}}" as="o" hint-placeholder-count="4">
+            <div style="{{ o.v3Rand }}">
+              <span style="{{ o.v3Nr }}">{{ o.numarDoi }}</span>
+              <span style="flex-grow: 1; min-width: 0">
+                <span style="{{ o.v3Titlu }}">{{ o.titlu }}</span>
+                <span style="display: block; margin-top: 4px; font: 400 11.5px/1.35 'JetBrains Mono', ui-monospace, monospace; color: #7d87ab">{{ o.subtitlu }}</span>
+              </span>
+              <span style="{{ o.v3Eticheta }}">{{ o.eticheta }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <!-- V4: pastila taiata before / after -->
+      <div style="width: 400px; display: flex; flex-direction: column; gap: 14px">
+        <div style="{{ stilCap }}"><span style="{{ stilNrVarianta }}">V4</span> Pastila taiata</div>
+        <div style="{{ stilExplic }}">Fiecare optiune primeste iconita taiata in doua, before la stanga, after la dreapta. Randul activ arata si ultima rulare.</div>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <sc-for list="{{optiuni}}" as="o" hint-placeholder-count="4">
+            <div style="{{ o.v4Rand }}">
+              <span style="{{ o.v4Pastila }}">
+                <span style="{{ o.v4Jumate }}"></span>
+                <span style="position: relative; font: 600 13px/1 'JetBrains Mono', ui-monospace, monospace; color: {{ o.v4CuloareNr }}">{{ o.numar }}</span>
+              </span>
+              <span style="flex-grow: 1; min-width: 0">
+                <span style="display: block; font: 600 15px/1.2 Outfit, sans-serif; color: {{ o.culoareTitlu }}">{{ o.titlu }}</span>
+                <span style="display: block; margin-top: 3px; font: 400 11.5px/1.35 'JetBrains Mono', ui-monospace, monospace; color: #7d87ab">{{ o.subtitlu }}</span>
+                <sc-if value="{{ o.activ }}" hint-placeholder-val="{{ false }}">
+                  <span style="display: block; margin-top: 7px; font: 400 11px/1.35 'JetBrains Mono', ui-monospace, monospace; color: #a3acd0">ultima: ERP_TEST <span style="color: #22d3ee">&rarr;</span> ERP_PROD &middot; acum 2 ore</span>
+                </sc-if>
+              </span>
+              <span style="{{ o.insigna }}">{{ o.eticheta }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <!-- V5: compacta, se deschide doar cea aleasa -->
+      <div style="width: 400px; display: flex; flex-direction: column; gap: 14px">
+        <div style="{{ stilCap }}"><span style="{{ stilNrVarianta }}">V5</span> Compacta</div>
+        <div style="{{ stilExplic }}">Patru randuri scurte, cat sa incapa oricand. Doar cea aleasa se desface: explicatie si butonul de deschidere.</div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{optiuni}}" as="o" hint-placeholder-count="4">
+            <div style="{{ o.v5Rand }}">
+              <div style="display: flex; align-items: center; gap: 12px">
+                <span style="{{ o.v5Nr }}">{{ o.numar }}</span>
+                <span style="flex-grow: 1; min-width: 0; font: 600 15px/1.2 Outfit, sans-serif; color: {{ o.culoareTitlu }}">{{ o.titlu }}</span>
+                <span style="{{ o.insigna }}">{{ o.eticheta }}</span>
+              </div>
+              <sc-if value="{{ o.activ }}" hint-placeholder-val="{{ false }}">
+                <div style="margin-top: 12px; padding-left: 36px; display: flex; flex-direction: column; gap: 12px">
+                  <span style="font: 400 12px/1.5 'JetBrains Mono', ui-monospace, monospace; color: #a3acd0">Before fata de after: proceduri, view-uri, functii, triggere, tabele.</span>
+                  <span style="display: inline-flex; align-items: center; gap: 9px; align-self: flex-start; min-height: 40px; padding: 0 18px; border-radius: 9px; background: #fbbf24; color: #1a1200; font: 600 13.5px/1 Outfit, sans-serif">Deschide <span style="font: 400 11px/1 'JetBrains Mono', ui-monospace, monospace; opacity: 0.7">Enter</span></span>
+                </div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2240,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const brute = [
+      { numar: 1, titlu: 'Comparare obiecte', subtitlu: 'before fata de after', eticheta: 'ACUM', activ: true },
+      { numar: 2, titlu: 'Kit SQL pe baza', subtitlu: 'un script de livrare, pus pe baza', eticheta: 'IN CURAND', activ: false },
+      { numar: 3, titlu: 'Analiza initiala', subtitlu: 'ce s-a personalizat intr-o baza', eticheta: 'IN CURAND', activ: false },
+      { numar: 4, titlu: 'Configurare', subtitlu: 'conexiuni, aspect, jurnal', eticheta: 'IN CURAND', activ: false }
+    ];
+
+    const insigna = (activ) => [
+      'flex-shrink: 0',
+      'align-self: flex-start',
+      'font: 600 9px/1 "JetBrains Mono", ui-monospace, monospace',
+      'letter-spacing: 0.14em',
+      'padding: 4px 5px',
+      'border-radius: 4px',
+      'border: 1px solid ' + (activ ? 'rgba(251, 191, 36, 0.45)' : 'rgba(120, 140, 200, 0.22)'),
+      'color: ' + (activ ? '#fbbf24' : '#7d87ab')
+    ].join('; ');
+
+    const optiuni = brute.map((o) => {
+      const a = o.activ;
+      return {
+        numar: o.numar,
+        numarDoi: '0' + o.numar,
+        titlu: o.titlu,
+        subtitlu: o.subtitlu,
+        eticheta: o.eticheta,
+        activ: a,
+        semn: a ? '>' : '',
+        culoareTitlu: a ? '#eef1ff' : '#b4bcd8',
+        insigna: insigna(a),
+
+        v1Rand: [
+          'padding: 14px 16px',
+          'border-radius: 11px',
+          'border: 1px solid ' + (a ? 'rgba(251, 191, 36, 0.45)' : 'rgba(120, 140, 200, 0.12)'),
+          'background: ' + (a ? 'rgba(22, 32, 60, 0.62)' : 'rgba(13, 19, 36, 0.52)'),
+          'box-shadow: ' + (a ? 'inset 3px 0 0 #fbbf24' : 'none')
+        ].join('; '),
+        v1Tasta: [
+          'display: inline-flex', 'align-items: center', 'justify-content: center',
+          'width: 26px', 'height: 26px', 'flex-shrink: 0', 'border-radius: 7px',
+          'font: 600 11px/1 "JetBrains Mono", ui-monospace, monospace',
+          'border: 1px solid ' + (a ? '#fbbf24' : 'rgba(120, 140, 200, 0.22)'),
+          'background: ' + (a ? '#fbbf24' : 'transparent'),
+          'color: ' + (a ? '#1a1200' : '#7d87ab')
+        ].join('; '),
+
+        v2Rand: [
+          'display: flex', 'align-items: center', 'gap: 14px',
+          'padding: 15px 14px 15px ' + (a ? '12px' : '14px'),
+          'border-bottom: 1px solid rgba(120, 140, 200, 0.12)',
+          'border-left: ' + (a ? '2px solid #fbbf24' : '2px solid transparent'),
+          'background: ' + (a ? 'rgba(251, 191, 36, 0.05)' : 'transparent')
+        ].join('; '),
+        v2Nr: [
+          'flex-shrink: 0', 'width: 22px',
+          'font: 600 12px/1 "JetBrains Mono", ui-monospace, monospace',
+          'color: ' + (a ? '#fbbf24' : '#7d87ab')
+        ].join('; '),
+        v2Semn: [
+          'flex-shrink: 0',
+          'font: 400 13px/1 "JetBrains Mono", ui-monospace, monospace',
+          'color: #fbbf24'
+        ].join('; '),
+
+        v3Rand: [
+          'display: flex', 'align-items: baseline', 'gap: 16px',
+          'padding: 12px 10px 14px',
+          'border-bottom: 1px solid ' + (a ? 'rgba(251, 191, 36, 0.4)' : 'rgba(120, 140, 200, 0.1)')
+        ].join('; '),
+        v3Nr: [
+          'flex-shrink: 0',
+          'font: 800 34px/1 "JetBrains Mono", ui-monospace, monospace',
+          'letter-spacing: -0.04em',
+          'color: ' + (a ? '#fbbf24' : 'rgba(125, 135, 171, 0.45)')
+        ].join('; '),
+        v3Titlu: [
+          'display: block',
+          'font: 600 17px/1.15 Outfit, sans-serif',
+          'color: ' + (a ? '#eef1ff' : '#b4bcd8')
+        ].join('; '),
+        v3Eticheta: [
+          'flex-shrink: 0',
+          'font: 600 9px/1 "JetBrains Mono", ui-monospace, monospace',
+          'letter-spacing: 0.14em',
+          'color: ' + (a ? '#fbbf24' : '#7d87ab')
+        ].join('; '),
+
+        v4Rand: [
+          'display: flex', 'align-items: flex-start', 'gap: 14px',
+          'padding: 14px 16px', 'border-radius: 11px',
+          'border: 1px solid ' + (a ? 'rgba(251, 191, 36, 0.4)' : 'rgba(120, 140, 200, 0.12)'),
+          'background: rgba(13, 19, 36, 0.52)'
+        ].join('; '),
+        v4Pastila: [
+          'position: relative', 'display: inline-flex', 'align-items: center', 'justify-content: center',
+          'width: 40px', 'height: 40px', 'flex-shrink: 0', 'border-radius: 11px', 'overflow: hidden',
+          'border: 1px solid ' + (a ? 'rgba(251, 191, 36, 0.5)' : 'rgba(120, 140, 200, 0.22)'),
+          'background: rgba(34, 211, 238, ' + (a ? '0.1' : '0.05') + ')'
+        ].join('; '),
+        v4Jumate: [
+          'position: absolute', 'left: 0', 'top: 0', 'bottom: 0', 'width: 50%',
+          'background: rgba(251, 191, 36, ' + (a ? '0.22' : '0.1') + ')',
+          'border-right: 1px solid ' + (a ? 'rgba(251, 191, 36, 0.5)' : 'rgba(120, 140, 200, 0.22)')
+        ].join('; '),
+        v4CuloareNr: a ? '#fbbf24' : '#7d87ab',
+
+        v5Rand: [
+          'padding: ' + (a ? '14px 16px 16px' : '12px 16px'),
+          'border-radius: 10px',
+          'border: 1px solid ' + (a ? 'rgba(251, 191, 36, 0.4)' : 'rgba(120, 140, 200, 0.1)'),
+          'background: ' + (a ? 'rgba(22, 32, 60, 0.6)' : 'rgba(13, 19, 36, 0.4)')
+        ].join('; '),
+        v5Nr: [
+          'display: inline-flex', 'align-items: center', 'justify-content: center',
+          'width: 24px', 'height: 24px', 'flex-shrink: 0', 'border-radius: 6px',
+          'font: 600 11px/1 "JetBrains Mono", ui-monospace, monospace',
+          'border: 1px solid ' + (a ? '#fbbf24' : 'rgba(120, 140, 200, 0.2)'),
+          'background: ' + (a ? '#fbbf24' : 'transparent'),
+          'color: ' + (a ? '#1a1200' : '#7d87ab')
+        ].join('; ')
+      };
+    });
+
+    return {
+      optiuni: optiuni,
+      stilCap: 'font: 600 15px/1 Outfit, sans-serif; display: flex; align-items: center; gap: 10px',
+      stilNrVarianta: 'font: 600 10px/1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: 0.14em; color: #22d3ee; border: 1px solid rgba(34, 211, 238, 0.4); border-radius: 4px; padding: 4px 6px',
+      stilExplic: 'font: 400 12px/1.5 Outfit, sans-serif; color: #a3acd0; min-height: 54px'
+    };
+  }
+}
+</script>
+</body>
+</html>

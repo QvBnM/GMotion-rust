@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>GMotion - marca</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Outfit:wght@400;500;600;700&display=swap">
+  <style>
+    body { margin: 0; background: transparent; }
+    .mk-rand { display: inline-flex; align-items: center; gap: calc(var(--word) * 0.06); }
+    .mk-par {
+      font: 600 calc(var(--word) * 0.54)/1 'JetBrains Mono', ui-monospace, monospace;
+      color: var(--par); text-shadow: var(--par-glow); transform: translateY(-0.06em);
+    }
+    .mk-glifa { display: inline-flex; align-items: center; }
+    .mk-glifa .g {
+      font: 800 calc(var(--word) * 0.98)/1 'JetBrains Mono', ui-monospace, monospace;
+      background: var(--grad-g);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent; color: transparent;
+      padding: 0.16em 0.04em 0.30em; margin: -0.16em 0 -0.30em;
+    }
+    .mk-cuib { position: relative; flex: none; width: calc(var(--word) * 0.68); height: calc(var(--word) * 0.68); top: calc(var(--word) * 0.06); }
+    .mk-cuib dc-import, .mk-cuib .sc-host { display: block; position: absolute; inset: 0; }
+    .mk-cuvant { display: inline-flex; align-items: baseline; font: 700 var(--word)/1 Outfit, sans-serif; letter-spacing: -0.03em; }
+    .mk-cuvant span {
+      display: inline-block; padding: 0.16em 0 0.30em; margin: -0.16em 0 -0.30em;
+      background: var(--grad-cuvant);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent; color: transparent;
+    }
+  </style>
+</helmet>
+
+<div style="{{ stilRadacina }}" role="img" aria-label="goMotion">
+  <div class="mk-rand">
+    <span class="mk-par" aria-hidden="true">&lt;</span>
+    <span class="mk-glifa" aria-hidden="true"><span class="g">g</span></span>
+    <span class="mk-cuib"><dc-import name="Sfera" lovitura-la="{{ lovituraLa }}" hint-size="100%,100%"></dc-import></span>
+    <span class="mk-cuvant" aria-hidden="true"><span>Motion</span></span>
+    <span class="mk-par" aria-hidden="true">/&gt;</span>
+  </div>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props='{"marime":{"editor":"int","default":22,"min":12,"max":72,"section":"Marca"},"tema":{"editor":"enum","options":["intunecat","luminos"],"default":"intunecat","section":"Marca"},"lovituraLa":{"editor":null,"default":-99},"$preview":{"width":220,"height":60}}'>
+/* Clasele au prefix `mk-`, nu `gm-`: stilurile din <helmet> ajung in acelasi
+   document ca ale consumatorului, iar un nume comun suprascria lockup-ul
+   mare din meniu (numele devenea invizibil).
+   Semnatura aplicatiei: aceeasi in meniul spatial si in bara ecranelor de
+   lucru, ca sa nu existe doua marci. Sfera e componenta `Sfera`, un singur
+   motor. Se strica astfel: pe tema luminoasa un gradient alb pe alb face
+   numele invizibil - de aia culorile vin din `tema`, nu sunt scrise fix. */
+class Component extends DCLogic {
+  renderVals() {
+    const luminos = (this.props.tema ?? 'intunecat') === 'luminos';
+    const marime = Math.max(12, Math.min(72, this.props.marime ?? 22));
+
+    const culori = luminos
+      ? {
+          par: '#0f6fd6',
+          glow: 'none',
+          gradG: 'linear-gradient(145deg, #f5a524 18%, #e07b00 52%, #0f6fd6 96%)',
+          gradCuvant: 'linear-gradient(175deg, #0f1115 30%, #27303f 100%)'
+        }
+      : {
+          par: 'rgba(34, 211, 238, 0.72)',
+          glow: '0 0 14px rgba(34, 211, 238, 0.4)',
+          gradG: 'linear-gradient(145deg, #fff 24%, #fde68a 50%, #fbbf24 70%, #22d3ee 93%)',
+          gradCuvant: 'linear-gradient(175deg, #fff 22%, #f1f5f9 60%, #bae6fd 100%)'
+        };
+
+    const stilRadacina = [
+      'position: absolute', 'inset: 0',
+      'display: flex', 'align-items: center',
+      '--word: ' + marime + 'px',
+      '--par: ' + culori.par,
+      '--par-glow: ' + culori.glow,
+      '--grad-g: ' + culori.gradG,
+      '--grad-cuvant: ' + culori.gradCuvant
+    ].join('; ');
+
+    return { stilRadacina: stilRadacina, lovituraLa: this.props.lovituraLa ?? -99 };
+  }
+}
+</script>
+</body>
+</html>

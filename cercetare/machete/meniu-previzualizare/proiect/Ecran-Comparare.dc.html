@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>GMotion - editor de comparare</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <style>
+    body { margin: 0; font-family: Inter, system-ui, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    .gm-cap-buton {
+      display: inline-flex; align-items: center; gap: 7px; height: 24px; padding: 0 8px;
+      border-radius: 7px; border: 1px solid var(--linie); background: var(--strat);
+      font: 400 12px/1 Inter, sans-serif; color: var(--text); white-space: nowrap;
+    }
+    .gm-tasta {
+      display: inline-flex; align-items: center; height: 18px; padding: 0 5px; border-radius: 5px;
+      background: var(--strat); font: 400 11px/1 'JetBrains Mono', ui-monospace, monospace; color: var(--text2);
+    }
+    .gm-chip {
+      display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 11px;
+      border: 1px solid var(--accent); font: 400 11px/1 Inter, sans-serif; color: var(--accent-text); white-space: nowrap;
+    }
+    .gm-rol {
+      display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 5px;
+      font: 600 11.5px/1 Inter, sans-serif; white-space: nowrap;
+    }
+  </style>
+</helmet>
+
+<div style="{{ stilRadacina }}">
+
+  <!-- bara de sus: marca, navigarea, perechea de baze, progresul revizuirii -->
+  <div style="flex: none; height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 16px; background: var(--suprafata); border-bottom: 1px solid var(--linie)">
+    <div style="position: relative; flex: none; width: 152px; height: 28px"><dc-import name="Marca" marime="22" tema="{{ tema }}" hint-size="152px,28px"></dc-import></div>
+    <span class="gm-cap-buton">&larr; Lista <span class="gm-tasta">Esc</span></span>
+    <span class="gm-cap-buton">&lsaquo; <span class="gm-tasta">Ctrl K</span></span>
+    <span class="gm-cap-buton">&rsaquo; <span class="gm-tasta">Ctrl J</span></span>
+    <div style="display: flex; align-items: center; gap: 8px">
+      <span class="gm-rol" style="background: var(--mod-fundal); color: var(--mod-text)">Before</span>
+      <span class="mono" style="font-size: 12.5px">ERP_REF</span>
+      <span style="color: var(--text3)">&rarr;</span>
+      <span class="gm-rol" style="background: var(--add-fundal); color: var(--add-text)">After</span>
+      <span class="mono" style="font-size: 12.5px">ERP_CLIENT_2026</span>
+    </div>
+    <span style="flex-grow: 1"></span>
+    <div style="display: flex; flex-direction: column; gap: 5px; width: 150px">
+      <div style="display: flex; justify-content: space-between; font: 400 11px/1 Inter, sans-serif; color: var(--text2)"><span>18/3617 revizuite</span><span>0%</span></div>
+      <div style="height: 3px; border-radius: 2px; background: var(--strat)"><div style="width: 4%; height: 3px; border-radius: 2px; background: var(--accent)"></div></div>
+    </div>
+    <span class="gm-cap-buton">Revizuit <span class="gm-tasta">Ctrl R</span></span>
+    <span class="gm-cap-buton" style="background: var(--accent); border-color: var(--accent); color: var(--pe-accent); font-weight: 600">In plan <span class="gm-tasta" style="background: rgba(0,0,0,0.14); color: var(--pe-accent)">Ctrl I</span></span>
+    <span style="font: 400 12px/1 Inter, sans-serif; color: var(--text3)">Deploy (0)</span>
+    <span style="font-size: 14px; color: var(--text2)">{{ semnTema }}</span>
+    <span style="font: 400 12px/1 Inter, sans-serif; color: var(--text2)">Romana</span>
+  </div>
+
+  <!-- taburile deschise -->
+  <div style="flex: none; height: 36px; display: flex; align-items: center; gap: 4px; padding: 0 8px; background: var(--fundal); border-bottom: 1px solid var(--linie-slaba)">
+    <div style="display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px 0 14px; border-radius: 8px 8px 0 0; background: var(--suprafata)">
+      <span style="width: 6px; height: 6px; border-radius: 3px; background: var(--accent)"></span>
+      <span class="mono" style="font-size: 12px; color: var(--text)">Factura_Vali...</span>
+      <span style="color: var(--text3)">&times;</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px 0 14px; border-radius: 8px 8px 0 0">
+      <span class="mono" style="font-size: 12px; font-style: italic; color: var(--text2)">Aviz_Export_...</span>
+      <span style="font-size: 11px; color: var(--text3)">&#9670;</span>
+      <span style="color: var(--text3)">&times;</span>
+    </div>
+    <span style="display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--linie); font: 400 12px/1 Inter, sans-serif; color: var(--text3)">+3 &#9662;</span>
+  </div>
+
+  <!-- antetul obiectului: nume, cat difera, navigarea intre diferente, comutatoarele -->
+  <div style="flex: none; height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 16px; background: var(--suprafata); border-bottom: 1px solid var(--linie-slaba)">
+    <div class="mono" style="font-size: 14px"><span style="color: var(--text3)">dbo.</span><span>Factura_Validare</span></div>
+    <span style="flex-grow: 1"></span>
+    <span class="mono" style="font-size: 12px; color: var(--add-text)">+12</span>
+    <span class="mono" style="font-size: 12px; color: var(--del-text)">&minus;5</span>
+    <span style="font: 400 12px/1 Inter, sans-serif; color: var(--text3)">difera in</span>
+    <span class="gm-chip">cod</span>
+    <span class="gm-chip">comentarii</span>
+    <span class="gm-cap-buton" style="padding: 0 7px">&uarr;</span>
+    <span class="mono" style="min-width: 44px; text-align: center; font-size: 12px; color: var(--text2)">2 / 4</span>
+    <span class="gm-cap-buton" style="padding: 0 7px">&darr;</span>
+    <span class="gm-cap-buton">Revizuit</span>
+    <span style="display: inline-flex; align-items: center; gap: 2px; height: 28px; padding: 2px; border-radius: 8px; border: 1px solid var(--linie); background: var(--cod-fundal)">
+      <span style="display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border-radius: 6px; background: var(--strat); font: 400 12px/1 Inter, sans-serif; color: var(--text)">Alaturat</span>
+      <span style="display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border-radius: 6px; font: 400 12px/1 Inter, sans-serif; color: var(--text2)">Unificat</span>
+    </span>
+    <span class="gm-cap-buton">Ascunde identicul</span>
+    <span class="gm-cap-buton">Rupe liniile &#9662;</span>
+    <span class="gm-cap-buton">Actiuni &#9662;</span>
+  </div>
+
+  <!-- zona de cod: doua panouri lipite, cu jgheabul de 44 px intre ele -->
+  <div style="flex: 1 1 auto; min-height: 0; position: relative; display: flex; background: var(--cod-fundal)">
+    <div style="position: absolute; left: 0; top: 0; bottom: 0; width: calc(50% + 10px); background: var(--panou-sursa)"></div>
+    <div style="position: absolute; left: calc(50% + 10px); top: 0; bottom: 0; width: 1px; background: var(--linie)"></div>
+
+    <div style="position: relative; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column">
+
+      <!-- capetele panourilor -->
+      <div style="flex: none; height: 36px; display: flex; align-items: stretch">
+        <div style="flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 14px; background: var(--cap-sursa); border-bottom: 1px solid var(--linie-slaba)">
+          <span style="font: 600 12px/1 Inter, sans-serif">Before</span>
+          <span class="mono" style="font-size: 12px">ERP_REF</span>
+          <span style="font: 400 12px/1 Inter, sans-serif; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">instantaneu SRV-DEV &middot; 34 de linii</span>
+          <span style="flex-grow: 1"></span>
+          <span style="font: 400 11.5px/1 Inter, sans-serif; color: var(--text3)">doar citire</span>
+          <span class="gm-cap-buton">Copiaza</span>
+        </div>
+        <div style="flex: none; width: 44px"></div>
+        <div style="flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 14px; background: var(--cap-baza); border-bottom: 1px solid var(--linie-slaba)">
+          <span style="font: 600 12px/1 Inter, sans-serif">After</span>
+          <span class="mono" style="font-size: 12px">ERP_CLIENT_2026</span>
+          <span style="font: 400 12px/1 Inter, sans-serif; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">instantaneu SRV-DEV &middot; 36 de linii</span>
+          <span style="flex-grow: 1"></span>
+          <span style="display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 4px; background: var(--tine); color: var(--pe-tine); font: 500 11.5px/1 Inter, sans-serif">editabil</span>
+          <span class="gm-cap-buton">Copiaza</span>
+        </div>
+      </div>
+
+      <!-- randurile: acelasi indice la stanga si la dreapta, fantoma unde o parte nu are linie -->
+      <div style="flex: 1 1 auto; min-height: 0; overflow: hidden; padding-top: 6px">
+        <sc-for list="{{randuri}}" as="r" hint-placeholder-count="26">
+          <div style="{{ r.stilRand }}">
+
+            <div style="{{ r.stilStanga }}">
+              <sc-if value="{{ r.esteBanner }}" hint-placeholder-val="{{ false }}">
+                <div style="{{ r.stilEticheta }}">
+                  <span>{{ r.textBanner }}</span>
+                  <span style="flex-grow: 1"></span>
+                  <span>{{ r.contor }}</span>
+                </div>
+              </sc-if>
+              <sc-if value="{{ r.areStanga }}" hint-placeholder-val="{{ true }}">
+                <span class="mono" style="{{ r.stilNumarS }}">{{ r.numarS }}</span>
+                <span class="mono" style="flex: 1 1 auto; min-width: 0; font-size: 12.5px; white-space: pre; overflow: hidden; text-overflow: ellipsis"><sc-for list="{{r.jetoaneS}}" as="j" hint-placeholder-count="6"><span style="{{ j.stil }}">{{ j.text }}</span></sc-for></span>
+              </sc-if>
+            </div>
+
+            <div style="flex: none; width: 44px; display: flex; align-items: center; justify-content: center">
+              <sc-if value="{{ r.areSageata }}" hint-placeholder-val="{{ false }}">
+                <span style="{{ r.stilSageata }}">&rarr;</span>
+              </sc-if>
+            </div>
+
+            <div style="{{ r.stilDreapta }}">
+              <sc-if value="{{ r.esteBannerDreapta }}" hint-placeholder-val="{{ false }}">
+                <div style="{{ r.stilEtichetaDreapta }}">
+                  <span>{{ r.textBannerDreapta }}</span>
+                  <span style="flex-grow: 1"></span>
+                  <span>{{ r.contorDreapta }}</span>
+                </div>
+              </sc-if>
+              <sc-if value="{{ r.areDreapta }}" hint-placeholder-val="{{ true }}">
+                <span class="mono" style="{{ r.stilNumarD }}">{{ r.numarD }}</span>
+                <span class="mono" style="flex: 1 1 auto; min-width: 0; font-size: 12.5px; white-space: pre; overflow: hidden; text-overflow: ellipsis"><sc-for list="{{r.jetoaneD}}" as="j" hint-placeholder-count="6"><span style="{{ j.stil }}">{{ j.text }}</span></sc-for></span>
+              </sc-if>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+
+  <!-- bara de jos: tastele si unde esti in lista -->
+  <div style="flex: none; height: 26px; display: flex; align-items: center; gap: 18px; padding: 0 14px; background: var(--suprafata); border-top: 1px solid var(--linie-slaba); font: 400 11px/1 Inter, sans-serif; color: var(--text3)">
+    <span><span class="mono">Ctrl J K</span> obiect</span>
+    <span><span class="mono">Ctrl N P</span> diferenta</span>
+    <span><span class="mono">Ctrl E</span> text final</span>
+    <span><span class="mono">Ctrl R</span> revizuit</span>
+    <span><span class="mono">Ctrl B</span> arata lista</span>
+    <span><span class="mono">Ctrl W</span> inchide tab</span>
+    <span style="flex-grow: 1"></span>
+    <span>obiectul 8 din 3617</span>
+    <span>Modificarile se salveaza singure, ultima data la 16:37 UTC</span>
+  </div>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["intunecat","luminos"],"default":"intunecat","section":"Ecran"},"$preview":{"width":1440,"height":900}}'>
+/* Editorul de comparare, dupa `rust/fereastra/ui/editor.slint` si paleta din
+   `rust/fereastra/src/jetoane.rs` (ambele teme, aceleasi jetoane). Rand de
+   22 px, jgheab de 44 px, bara de sus 56 px, cea de jos 26 px.
+   Se strica astfel: o culoare scrisa de mana aici divergeaza de paleta si
+   nimeni nu mai verifica contrastul. */
+class Component extends DCLogic {
+  renderVals() {
+    const INTUNECAT = {
+      fundal: '#0d1120', suprafata: '#151a2e', strat: '#1d2440', codFundal: '#0f1424',
+      panouSursa: '#131930', capSursa: '#1a2038', capBaza: '#221d3d', conturBaza: '#4b3a78',
+      linie: '#2a3255', linieSlaba: '#1e2542', text: '#eef1ff', text2: '#a3acd0', text3: '#8a93b8',
+      accent: '#ffb547', peAccent: '#1a1200', accentText: '#ffb547', tine: '#b98cff', peTine: '#140a26',
+      modText: '#ffb547', modFundal: '#312b29', modBara: '#ffb547',
+      addText: '#3ddc97', addFundal: '#152e33', addBara: '#3ddc97',
+      delText: '#ff6b81', delFundal: '#2e1f30', delBara: '#ff6b81',
+      hasuraA: '#0f1424', hasuraB: '#1a2038',
+      sCuvant: '#8fb4ff', sSir: '#ffcf8a', sNumar: '#ffcf8a', sVariabila: '#d6a8ff', sComentariu: '#8a93b8'
+    };
+    const LUMINOS = {
+      fundal: '#f4f5f8', suprafata: '#ffffff', strat: '#eceef3', codFundal: '#ffffff',
+      panouSursa: '#f4f5f8', capSursa: '#eceef3', capBaza: '#f6f0fd', conturBaza: '#d9c6f3',
+      linie: '#e3e6ec', linieSlaba: '#eef0f3', text: '#0f1115', text2: '#4f5561', text3: '#5f6572',
+      accent: '#f5a524', peAccent: '#1a1200', accentText: '#8f5b00', tine: '#7828c8', peTine: '#ffffff',
+      modText: '#8f5b00', modFundal: '#fdf1dc', modBara: '#f5a524',
+      addText: '#0f6a37', addFundal: '#dcf7e8', addBara: '#17c964',
+      delText: '#c40e4a', delFundal: '#fee5ee', delBara: '#f31260',
+      hasuraA: '#ffffff', hasuraB: '#eef0f3',
+      sCuvant: '#7828c8', sSir: '#a83709', sNumar: '#a83709', sVariabila: '#005ac6', sComentariu: '#5f6572'
+    };
+
+    const intunecat = (this.props.tema ?? 'intunecat') !== 'luminos';
+    const p = intunecat ? INTUNECAT : LUMINOS;
+
+    const stilRadacina = [
+      'position: absolute', 'inset: 0', 'box-sizing: border-box', 'overflow: hidden',
+      'display: flex', 'flex-direction: column',
+      'background: ' + p.fundal, 'color: ' + p.text,
+      '--fundal: ' + p.fundal, '--suprafata: ' + p.suprafata, '--strat: ' + p.strat,
+      '--cod-fundal: ' + p.codFundal, '--panou-sursa: ' + p.panouSursa,
+      '--cap-sursa: ' + p.capSursa, '--cap-baza: ' + p.capBaza, '--contur-baza: ' + p.conturBaza,
+      '--linie: ' + p.linie, '--linie-slaba: ' + p.linieSlaba,
+      '--text: ' + p.text, '--text2: ' + p.text2, '--text3: ' + p.text3,
+      '--accent: ' + p.accent, '--pe-accent: ' + p.peAccent, '--accent-text: ' + p.accentText,
+      '--tine: ' + p.tine, '--pe-tine: ' + p.peTine,
+      '--mod-text: ' + p.modText, '--mod-fundal: ' + p.modFundal, '--mod-bara: ' + p.modBara,
+      '--add-text: ' + p.addText, '--add-fundal: ' + p.addFundal, '--add-bara: ' + p.addBara,
+      '--del-text: ' + p.delText, '--del-fundal: ' + p.delFundal, '--del-bara: ' + p.delBara
+    ].join('; ');
+
+    // --- sintaxa, cu aceleasi cinci jetoane ca in paleta
+    const CUVINTE = new Set(['create', 'procedure', 'alter', 'as', 'begin', 'end', 'declare', 'select',
+      'from', 'where', 'and', 'or', 'not', 'is', 'null', 'set', 'if', 'top', 'order', 'by', 'between',
+      'union', 'all', 'inner', 'join', 'on', 'with', 'cast', 'int', 'bit', 'money', 'datetime', 'varchar',
+      'max', 'getdate', 'isnull', 'throw', 'exec', 'nocount', 'rowcount', 'return']);
+    const culoareJeton = (fel) => 'color: ' + (fel === 'cuvant' ? p.sCuvant : fel === 'sir' ? p.sSir
+      : fel === 'numar' ? p.sNumar : fel === 'variabila' ? p.sVariabila
+      : fel === 'comentariu' ? p.sComentariu : p.text);
+    const RE = /(--[^\n]*)|('(?:[^']|'')*')|(@@?[A-Za-z_]\w*)|(\b\d+\b)|([A-Za-z_]\w*)|(\s+)|([^\sA-Za-z_@\d])/g;
+    const jetoane = (text) => {
+      const iesire = [];
+      let m;
+      RE.lastIndex = 0;
+      while ((m = RE.exec(text)) !== null) {
+        const fel = m[1] ? 'comentariu' : m[2] ? 'sir' : m[3] ? 'variabila' : m[4] ? 'numar'
+          : m[5] ? (CUVINTE.has(m[5].toLowerCase()) ? 'cuvant' : 'simplu') : 'simplu';
+        iesire.push({ text: m[0], stil: culoareJeton(fel) });
+      }
+      return iesire;
+    };
+
+    // --- randurile: [stareStanga, textStanga, stareDreapta, textDreapta]
+    // stari: '' identic, 'mod', 'add', 'del', 'gol' (fantoma, hasurata)
+    const brute = [
+      ['', 'CREATE PROCEDURE dbo.Factura_Validare', '', 'CREATE PROCEDURE dbo.Factura_Validare'],
+      ['', '  @IdFactura INT,', '', '  @IdFactura INT,'],
+      ['mod', '  @Plafon MONEY = 5000', 'mod', '  @Strict BIT = 0'],
+      ['', 'AS', '', 'AS'],
+      ['', 'BEGIN', '', 'BEGIN'],
+      ['', '  SET NOCOUNT ON;', '', '  SET NOCOUNT ON;'],
+      ['', '', '', ''],
+      ['mod', '  -- plafonul vine din parametrul procedurii', 'mod', '  -- plafonul vine din dbo.Parametru'],
+      ['del', '  DECLARE @Limita MONEY = @Plafon;', 'gol', ''],
+      ['gol', '', 'add', '  DECLARE @Limita MONEY;'],
+      ['gol', '', 'add', '  SELECT @Limita = Valoare FROM dbo.Parametru'],
+      ['gol', '', 'add', "   WHERE Cod = 'PLAFON_FACTURA';"],
+      ['', '', '', ''],
+      ['', '  SELECT f.Id, f.Total, f.DataEmitere', '', '  SELECT f.Id, f.Total, f.DataEmitere'],
+      ['', '  FROM dbo.Factura f', '', '  FROM dbo.Factura f'],
+      ['mod', '  WHERE f.Total <= @Limita', 'mod', '  WHERE f.Total <= ISNULL(@Limita, 5000)'],
+      ['', '    AND f.Id = @IdFactura;', '', '    AND f.Id = @IdFactura;'],
+      ['', '', '', ''],
+      ['gol', '', 'add', '  IF @Strict = 1 AND @@ROWCOUNT = 0'],
+      ['gol', '', 'add', "    THROW 51001, 'Peste plafonul curent', 1;"],
+      ['', '', '', ''],
+      ['', 'END', '', 'END']
+    ];
+
+    // benzile de bloc: indicele randului de deasupra caruia stau
+    const benzi = {
+      2: { parte: 'stanga', text: 'bloc 1 - MODIFICAT -> inlocuieste blocul 1 din After', contor: '1 / 4', stare: 'mod', sageata: true },
+      8: { parte: 'stanga', text: 'bloc 2 - DOAR IN BEFORE -> se insereaza', contor: '2 / 4', stare: 'del', sageata: true, curenta: true },
+      18: { parte: 'dreapta', text: 'bloc 3 - DOAR IN AFTER', contor: '3 / 4', stare: 'add', sageata: true }
+    };
+
+    const fundalStare = (stare) => stare === 'mod' ? p.modFundal : stare === 'add' ? p.addFundal
+      : stare === 'del' ? p.delFundal : 'transparent';
+    const baraStare = (stare) => stare === 'mod' ? p.modBara : stare === 'add' ? p.addBara
+      : stare === 'del' ? p.delBara : 'transparent';
+    const textStare = (stare) => stare === 'mod' ? p.modText : stare === 'add' ? p.addText
+      : stare === 'del' ? p.delText : p.text;
+
+    const stilCelula = (stare, banda) => {
+      const gol = stare === 'gol';
+      const temelie = [
+        'flex: 1 1 0', 'min-width: 0', 'position: relative',
+        'display: flex', 'align-items: center', 'box-sizing: border-box',
+        'border-left: 2px solid ' + (gol ? 'transparent' : baraStare(stare)),
+        'padding-left: 6px'
+      ];
+      if (gol) {
+        temelie.push('background: repeating-linear-gradient(135deg, ' + p.hasuraA + ' 0 5px, ' + p.hasuraB + ' 5px 10px)');
+      } else {
+        temelie.push('background: ' + fundalStare(stare));
+      }
+      if (banda) { temelie.push('padding-top: 18px'); }
+      return temelie.join('; ');
+    };
+
+    const stilEticheta = (stare, curenta) => [
+      'position: absolute', 'left: 6px', 'top: 1px', 'right: 6px', 'height: 15px',
+      'display: flex', 'align-items: center', 'gap: 8px', 'padding: 0 6px',
+      'border-radius: 4px', 'box-sizing: border-box',
+      'border: 1px solid ' + (curenta ? p.accent : baraStare(stare)),
+      'background: ' + fundalStare(stare),
+      'font: 500 9.5px/1 Inter, sans-serif',
+      'color: ' + textStare(stare)
+    ].join('; ');
+
+    const stilNumar = () => 'display: inline-block; width: 32px; flex: none; text-align: right; padding-right: 10px; font-size: 11.5px; color: ' + p.text3;
+
+    const stilSageata = [
+      'display: inline-flex', 'align-items: center', 'justify-content: center',
+      'width: 20px', 'height: 20px', 'border-radius: 10px',
+      'border: 1px solid ' + p.modBara, 'background: ' + p.suprafata,
+      'font-size: 11px', 'color: ' + p.modText
+    ].join('; ');
+
+    let nrS = 0, nrD = 0;
+    const randuri = brute.map((b, i) => {
+      const [stareS, textS, stareD, textD] = b;
+      const golS = stareS === 'gol', golD = stareD === 'gol';
+      if (!golS) { nrS += 1; }
+      if (!golD) { nrD += 1; }
+      const banda = benzi[i];
+      const laStanga = banda && banda.parte === 'stanga';
+      const laDreapta = banda && banda.parte === 'dreapta';
+      return {
+        stilRand: 'display: flex; align-items: stretch; height: ' + (banda ? 40 : 22) + 'px',
+        stilStanga: stilCelula(stareS, laStanga),
+        stilDreapta: stilCelula(stareD, laDreapta),
+        areStanga: !golS,
+        areDreapta: !golD,
+        numarS: golS ? '' : String(nrS),
+        numarD: golD ? '' : String(nrD),
+        stilNumarS: stilNumar(),
+        stilNumarD: stilNumar(),
+        jetoaneS: jetoane(textS),
+        jetoaneD: jetoane(textD),
+        esteBanner: !!laStanga,
+        esteBannerDreapta: !!laDreapta,
+        textBanner: laStanga ? banda.text : '',
+        textBannerDreapta: laDreapta ? banda.text : '',
+        contor: laStanga ? banda.contor : '',
+        contorDreapta: laDreapta ? banda.contor : '',
+        stilEticheta: laStanga ? stilEticheta(banda.stare, banda.curenta) : '',
+        stilEtichetaDreapta: laDreapta ? stilEticheta(banda.stare, banda.curenta) : '',
+        areSageata: !!(banda && banda.sageata),
+        stilSageata: stilSageata
+      };
+    });
+
+    return { stilRadacina: stilRadacina, randuri: randuri, tema: intunecat ? 'intunecat' : 'luminos', semnTema: intunecat ? '☾' : '☀' };
+  }
+}
+</script>
+</body>
+</html>

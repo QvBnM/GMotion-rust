@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>GMotion - meniu, varianta suprapusa</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Outfit:wght@400;500;600;700&display=swap">
+  <style>
+    body { margin: 0; font: 400 14px/1.55 Outfit, system-ui, sans-serif; background: #050811; }
+    a { color: #a3acd0; } a:hover { color: #eef1ff; }
+  </style>
+</helmet>
+<div style="min-height: 100vh; background: #050811">
+  <dc-import name="Main" aranjare="suprapus" hint-size="100%,900px"></dc-import>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>GMotion - meniu principal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Outfit:wght@400;500;600;700&display=swap">
+  <style>
+    body { margin: 0; font: 400 14px/1.55 Outfit, system-ui, sans-serif; background: #050811; }
+    a { color: #a3acd0; } a:hover { color: #eef1ff; }
+    .gm-alegere { all: unset; box-sizing: border-box; display: block; cursor: pointer; }
+    .gm-alegere:focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; }
+
+    /* lockup, portat din cercetare/machete/tema-spatiala/pornire-si-meniu.html */
+    .gm-lockup { --word: clamp(2.2rem, 4.6vw, 3.6rem); display: flex; flex-direction: column; align-items: center; gap: 0.55em; }
+    .gm-rand { display: inline-flex; align-items: center; gap: calc(var(--word) * 0.06); }
+    .gm-par {
+      font: 600 calc(var(--word) * 0.54)/1 'JetBrains Mono', ui-monospace, monospace;
+      color: rgba(34, 211, 238, 0.72); text-shadow: 0 0 14px rgba(34, 211, 238, 0.4);
+      transform: translateY(-0.06em);
+    }
+    .gm-glifa { display: inline-flex; align-items: center; }
+    .gm-glifa .g {
+      font: 800 calc(var(--word) * 0.98)/1 'JetBrains Mono', ui-monospace, monospace;
+      background: linear-gradient(145deg, #fff 24%, #fde68a 50%, #fbbf24 70%, #22d3ee 93%);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent; color: transparent;
+      padding: 0.16em 0.04em 0.30em; margin: -0.16em 0 -0.30em;
+    }
+    .gm-cuib {
+      position: relative; flex: none;
+      width: calc(var(--word) * 0.68); height: calc(var(--word) * 0.68);
+      top: calc(var(--word) * 0.06);
+    }
+    .gm-cuib dc-import, .gm-cuib .sc-host { display: block; width: 100%; height: 100%; }
+    .gm-mini { position: relative; width: 1440px; height: 900px; transform-origin: top left; }
+    .gm-mini > dc-import, .gm-mini > .sc-host { display: block; position: absolute; inset: 0; }
+    .gm-cuib canvas { position: absolute; top: 50%; left: 50%; width: 196%; height: 196%; transform: translate(-50%, -50%); }
+    .gm-cuvant { display: inline-flex; align-items: baseline; font: 700 var(--word)/1 Outfit, sans-serif; letter-spacing: -0.03em; }
+    .gm-cuvant span {
+      display: inline-block; padding: 0.16em 0 0.30em; margin: -0.16em 0 -0.30em;
+      background: linear-gradient(175deg, #fff 22%, #f1f5f9 60%, #bae6fd 100%);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent; color: transparent;
+    }
+    .gm-tagline {
+      font: 600 calc(var(--word) * 0.158)/1 'JetBrains Mono', ui-monospace, monospace;
+      letter-spacing: 0.26em; text-transform: uppercase; color: rgba(148, 163, 184, 0.8); white-space: nowrap;
+    }
+    .gm-tagline .a { color: #fbbf24; } .gm-tagline .c { color: #22d3ee; }
+  </style>
+</helmet>
+
+<div ref="{{ refScena }}" style="position: relative; height: 100vh; min-height: 480px; box-sizing: border-box; display: flex; flex-wrap: nowrap; align-items: stretch; background: radial-gradient(circle at 50% 46%, #0a1122 0%, #060b18 58%, #050811 100%); color: #eef1ff; overflow: hidden">
+
+  <!-- praful: campul copt, boabele animate, steaua cazatoare -->
+  <canvas ref="{{ refPraf }}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0"></canvas>
+
+  <!-- 1: alegerile -->
+  <div style="position: relative; z-index: 1; flex: 0 1 360px; min-width: 248px; max-width: 430px; box-sizing: border-box; padding: clamp(18px, 3.4vh, 34px) clamp(18px, 2vw, 28px); display: flex; flex-direction: column; gap: 26px; background: rgba(10, 15, 30, 0.42); border-right: 1px solid rgba(120, 140, 200, 0.12); backdrop-filter: blur(6px)">
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div style="font: 600 10px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.24em; text-transform: uppercase; color: #7d87ab; margin-bottom: 4px">Ce facem</div>
+
+      <sc-for list="{{optiuni}}" as="op" hint-placeholder-count="4">
+        <div style="{{ op.stil }}">
+          <button class="gm-alegere" type="button" onClick="{{ op.alege }}" aria-pressed="{{ op.ales }}" style="width: 100%">
+            <div style="display: flex; align-items: center; gap: 12px">
+              <span style="{{ op.stilTasta }}">{{ op.numar }}</span>
+              <span style="flex-grow: 1; min-width: 0; font: 600 15px/1.2 Outfit, sans-serif; color: {{ op.culoareTitlu }}">{{ op.titlu }}</span>
+              <span style="{{ op.stilInsigna }}">{{ op.eticheta }}</span>
+            </div>
+          </button>
+          <sc-if value="{{ op.ales }}" hint-placeholder-val="{{ true }}">
+            <div style="margin-top: 12px; padding-left: 36px; display: flex; flex-direction: column; gap: 12px">
+              <span style="font: 400 12px/1.5 'JetBrains Mono', ui-monospace, monospace; color: #a3acd0">{{ op.descriere }}</span>
+              <sc-if value="{{ op.activ }}" hint-placeholder-val="{{ true }}">
+                <a href="Ecran-Comparare.dc.html" style="{{ stilButonDeschide }}">Deschide <span style="font: 400 11px/1 'JetBrains Mono', ui-monospace, monospace; opacity: 0.7">Enter</span></a>
+              </sc-if>
+            </div>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="flex-grow: 1"></div>
+
+    <div style="display: flex; flex-direction: column; gap: 9px; font: 400 11.5px/1 'JetBrains Mono', ui-monospace, monospace; color: #7d87ab">
+      <div style="display: flex; align-items: center; gap: 7px"><span style="width: 6px; height: 6px; border-radius: 50%; background: #3ddc97; box-shadow: 0 0 7px rgba(61, 220, 151, 0.6)"></span>SRV-DEV, 38 ms</div>
+      <div style="display: flex; align-items: center; gap: 7px"><span style="width: 6px; height: 6px; border-radius: 50%; background: #3ddc97; box-shadow: 0 0 7px rgba(61, 220, 151, 0.6)"></span>jurnal 2,1 MB</div>
+      <div style="display: flex; align-items: center; gap: 7px"><span style="width: 6px; height: 6px; border-radius: 50%; background: #fbbf24; box-shadow: 0 0 7px rgba(251, 191, 36, 0.6)"></span>ultimul deploy: 41 / 2</div>
+      <div style="margin-top: 6px; letter-spacing: 0.16em">1-4 ALEGE &middot; ENTER DESCHIDE &middot; ESC INCHIDE</div>
+    </div>
+  </div>
+
+  <!-- aranjarea B: marca plutind peste previzualizare, fara linie de taiere -->
+  <sc-if value="{{ aranjareSuprapus }}" hint-placeholder-val="{{ false }}">
+    <div style="position: relative; z-index: 1; flex: 1 1 520px; min-width: 0; box-sizing: border-box; padding: 28px 32px 64px">
+
+      <div ref="{{ refRama }}" style="position: absolute; inset: 28px 32px 64px; border-radius: 14px; overflow: hidden; opacity: 0.5">
+        <div class="gm-mini" ref="{{ refMini }}"><dc-import name="Ecran-Comparare" hint-size="1440px,900px"></dc-import></div>
+      </div>
+
+      <canvas ref="{{ refPrafMic }}" aria-hidden="true" style="position: absolute; inset: 28px 32px 64px; width: auto; height: auto; border-radius: 14px; z-index: 2; pointer-events: none"></canvas>
+
+      <div style="position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; pointer-events: none">
+        <div class="gm-lockup" role="img" aria-label="goMotion">
+          <div class="gm-rand">
+            <span class="gm-par" aria-hidden="true">&lt;</span>
+            <span class="gm-glifa" aria-hidden="true"><span class="g">g</span></span>
+            <span class="gm-cuib" ref="{{ refCuib }}"><dc-import name="Sfera" lovitura-la="{{ lovituraLa }}" hint-size="100%,100%"></dc-import></span>
+            <span class="gm-cuvant" aria-hidden="true"><span>M</span><span>o</span><span>t</span><span>i</span><span>o</span><span>n</span></span>
+            <span class="gm-par" aria-hidden="true">/&gt;</span>
+          </div>
+          <div class="gm-tagline" aria-hidden="true"><span class="a">BEFORE</span> // <span class="c">T-SQL DIFF ENGINE</span> // <span class="c">AFTER</span></div>
+        </div>
+      </div>
+
+      <div style="position: absolute; left: 32px; right: 32px; bottom: 18px; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 16px">
+        <div style="font: 400 11px/1 'JetBrains Mono', ui-monospace, monospace; color: #7d87ab">{{ titluCurent }} &middot; {{ staredeschidere }}</div>
+        <a href="Ecran-Comparare.dc.html" style="{{ stilButonDeschide }}">Deschide</a>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ aranjareZone }}" hint-placeholder-val="{{ true }}">
+  <div style="position: relative; z-index: 1; flex: 1 1 520px; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column">
+
+    <!-- 2: marca -->
+    <div style="flex: 0 0 clamp(132px, 26%, 230px); display: flex; align-items: flex-start; justify-content: center; padding: clamp(16px, 4.4vh, 40px) 24px 18px">
+      <div class="gm-lockup" role="img" aria-label="goMotion">
+        <div class="gm-rand">
+          <span class="gm-par" aria-hidden="true">&lt;</span>
+          <span class="gm-glifa" aria-hidden="true"><span class="g">g</span></span>
+          <span class="gm-cuib" ref="{{ refCuib }}"><dc-import name="Sfera" lovitura-la="{{ lovituraLa }}" hint-size="100%,100%"></dc-import></span>
+          <span class="gm-cuvant" aria-hidden="true"><span>M</span><span>o</span><span>t</span><span>i</span><span>o</span><span>n</span></span>
+          <span class="gm-par" aria-hidden="true">/&gt;</span>
+        </div>
+        <div class="gm-tagline" aria-hidden="true"><span class="a">BEFORE</span> // <span class="c">T-SQL DIFF ENGINE</span> // <span class="c">AFTER</span></div>
+      </div>
+    </div>
+
+    <!-- 3: previzualizare -->
+    <div style="flex: 1 1 auto; min-height: 0; box-sizing: border-box; padding: 16px 44px 22px; border-top: 1px solid rgba(120, 140, 200, 0.12); display: flex; flex-direction: column; align-items: center; gap: 14px">
+
+      <div style="display: flex; align-items: center; gap: 12px; width: 100%; max-width: 720px">
+        <div style="font: 600 10px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.24em; text-transform: uppercase; color: #7d87ab">Previzualizare</div>
+        <div style="height: 1px; flex-grow: 1; background: rgba(120, 140, 200, 0.14)"></div>
+        <div style="font-size: 13px; color: #a3acd0">{{ titluCurent }}</div>
+      </div>
+
+      <div ref="{{ refRama }}" style="position: relative; flex: 1 1 auto; min-height: 0; width: 100%; max-width: 780px; aspect-ratio: 1440 / 900; border: 1px solid rgba(120, 140, 200, 0.22); border-radius: 11px; background: rgba(13, 19, 36, 0.3); overflow: hidden">
+
+        <sc-if value="{{ esteActiv }}" hint-placeholder-val="{{ true }}">
+          <div style="position: absolute; inset: 0; overflow: hidden; opacity: 0.92">
+            <div class="gm-mini" ref="{{ refMini }}"><dc-import name="Ecran-Comparare" hint-size="1440px,900px"></dc-import></div>
+          </div>
+        </sc-if>
+
+        <!-- praful trece si peste previzualizare -->
+        <canvas ref="{{ refPrafMic }}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 2; pointer-events: none"></canvas>
+
+        <sc-if value="{{ esteInCurand }}" hint-placeholder-val="{{ false }}">
+          <div style="position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 40px; text-align: center">
+            <div style="font: 600 10px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.16em; color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.45); border-radius: 4px; padding: 6px 10px">IN CURAND</div>
+            <div style="font: 600 20px/1.2 Outfit, sans-serif">{{ titluCurent }}</div>
+            <div style="max-width: 420px; font-size: 14px; line-height: 1.6; color: #a3acd0">{{ descriereCurenta }}</div>
+          </div>
+        </sc-if>
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; max-width: 720px; font: 400 11px/1 'JetBrains Mono', ui-monospace, monospace; color: #7d87ab">
+        <span>{{ staredeschidere }}</span>
+        <span>{{ titluCurent }}</span>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props='{"alesInitial":{"editor":"int","default":1,"min":1,"max":4,"section":"Meniu"},"aranjare":{"editor":"enum","options":["zone","suprapus"],"default":"zone","section":"Meniu"},"$preview":{"width":1440,"height":900}}'>
+/* Cerul si sfera sunt portate ca atare din
+   cercetare/machete/tema-spatiala/pornire-si-meniu.html (tema aprobata
+   2026-11-28): campul copt o data si tileat, boabele animate, cele doua
+   nebuloase, steaua care loveste litera "o", si sfera de 92 de celule
+   hexagonale taiata in doua emisfere. */
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { ales: props.alesInitial ?? 1, lovituraLa: -99 };
+    this.refScena = { current: null };
+    this.refPraf = { current: null };
+    this.refPrafMic = { current: null };
+    this.refRama = { current: null };
+    this.refMini = { current: null };
+    this.refCuib = { current: null };
+
+    this.TAU = Math.PI * 2;
+    this.INCLINARE = -0.112;
+    this.CULORI = [
+      [255, 198, 92], [253, 216, 84], [251, 191, 36], [255, 231, 170],
+      [255, 255, 255], [206, 246, 255], [150, 240, 252], [88, 226, 248], [34, 205, 235]
+    ];
+    this.BENZI = [
+      { y0: 0.278, amp: 0.064, lat: 0.21, p1: 0.4, p2: 2.1, p3: 4.4, c1: 1.1, c2: 3.7, c3: 0.3 },
+      { y0: 0.731, amp: 0.070, lat: 0.23, p1: 2.7, p2: 0.6, p3: 1.9, c1: 2.4, c2: 5.1, c3: 2.8 }
+    ];
+    this.samanta = 20261127;
+    this.boabe = [];
+    this.boabeMici = [];
+    this.camp = null;
+    this.campW = 0;
+    this.campH = 0;
+    this.latP = 0;
+    this.inaltP = 0;
+    this.dpr = 1;
+    this.stea = null;
+    this.urmatoarea = 3;
+    this.impactLa = -99;
+    this.t0 = 0;
+    this.cadru = 0;
+  }
+
+  // ---- praful ----------------------------------------------------------
+  rnd() { this.samanta = (this.samanta * 1664525 + 1013904223) >>> 0; return this.samanta / 4294967296; }
+
+  yBanda(b, t) {
+    return b.y0 + (Math.sin(this.TAU * t + b.p1) * 0.62 + Math.sin(this.TAU * 2 * t + b.p2) * 0.25
+      + Math.sin(this.TAU * 3 * t + b.p3) * 0.13) * b.amp;
+  }
+
+  ghem(b, t) {
+    const v = Math.sin(this.TAU * 3 * t + b.c1) * 0.46 + Math.sin(this.TAU * 7 * t + b.c2) * 0.33
+      + Math.sin(this.TAU * 13 * t + b.c3) * 0.21;
+    return Math.pow(v * 0.5 + 0.5, 1.75);
+  }
+
+  curmezis() {
+    const u = this.rnd(), g = (this.rnd() + this.rnd() + this.rnd() + this.rnd() - 2) * 0.5;
+    return u < 0.8 ? g * 0.42 : g * 1.35;
+  }
+
+  culoare(t) {
+    return Math.max(0, Math.min(this.CULORI.length - 1, Math.round(t * (this.CULORI.length - 1) + (this.rnd() - 0.5) * 2)));
+  }
+
+  rgba(ci, a) { const c = this.CULORI[ci]; return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a.toFixed(3) + ')'; }
+
+  coaceCampul(W, H) {
+    this.campW = Math.max(900, Math.round(W * 1.15));
+    this.campH = Math.max(420, Math.round(H * 1.30));
+    const c = document.createElement('canvas');
+    c.width = this.campW; c.height = this.campH;
+    const x = c.getContext('2d');
+    this.samanta = 20261127;
+    const n = Math.round(this.campW * 13);
+    for (let i = 0; i < n; i++) {
+      const b = this.BENZI[i % 2], t = this.rnd();
+      if (this.rnd() > this.ghem(b, t) * 0.92 + 0.08) continue;
+      const peste = this.curmezis();
+      const y = (this.yBanda(b, t) + peste * b.lat * 0.33) * this.campH;
+      if (y < -4 || y > this.campH + 4) continue;
+      const a = (0.05 + 0.95 * Math.pow(this.rnd(), 3.4)) * Math.exp(-peste * peste * 2.6);
+      if (a < 0.02) continue;
+      x.fillStyle = this.rgba(this.culoare(t), a);
+      const sz = this.rnd() < 0.12 ? 2 : 1;
+      x.fillRect(Math.round(this.rnd() * this.campW), Math.round(y), sz, sz);
+    }
+    const amb = Math.round(this.campW * 7.5);
+    for (let j = 0; j < amb; j++) {
+      const ux = this.rnd(), uy = this.rnd();
+      const petic = 0.34 + 0.66 * Math.pow(
+        (Math.sin(ux * this.TAU * 1.7 + 0.9) * 0.4 + Math.sin(uy * this.TAU * 1.3 + 2.2) * 0.33
+          + Math.sin((ux + uy) * this.TAU * 2.9 + 4.1) * 0.27) * 0.5 + 0.5, 1.9);
+      if (this.rnd() > petic) continue;
+      const aa = (0.04 + 0.96 * Math.pow(this.rnd(), 4.6)) * 0.72;
+      if (aa < 0.02) continue;
+      x.fillStyle = this.rgba(this.culoare(ux), aa);
+      x.fillRect(Math.round(ux * this.campW), Math.round(uy * this.campH), this.rnd() < 0.07 ? 2 : 1, 1);
+    }
+    this.camp = c;
+  }
+
+  faBoabe(cate) {
+    const lista = [];
+    for (let i = 0; i < cate; i++) {
+      lista.push({
+        x: Math.random(), y: Math.random(),
+        vx: 0.002 + Math.random() * 0.008,
+        fy: 0.05 + Math.random() * 0.3, phy: Math.random() * 6.28, ay: 0.004 + Math.random() * 0.014,
+        tw: Math.random() * 6.28, tws: 0.2 + Math.random() * 1.5,
+        baza: 0.08 + 0.62 * Math.pow(Math.random(), 2.1),
+        mare: Math.random() < 0.06, cald: Math.random() < 0.5
+      });
+    }
+    return lista;
+  }
+
+  masoaraPraf() {
+    const panza = this.refPraf.current;
+    if (!panza) return false;
+    const r = panza.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    this.latP = r.width; this.inaltP = r.height;
+    panza.width = Math.floor(this.latP * this.dpr);
+    panza.height = Math.floor(this.inaltP * this.dpr);
+    panza.getContext('2d').setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.coaceCampul(this.latP, this.inaltP);
+    const tinta = Math.round(Math.min(1800, Math.max(520, this.latP * 1.1)));
+    this.boabe = this.faBoabe(tinta);
+    return true;
+  }
+
+  deseneazaBoabe(g, w, h, lista, t) {
+    for (let i = 0; i < lista.length; i++) {
+      const p = lista[i];
+      let px = p.x + t * p.vx; px -= Math.floor(px);
+      const py = p.y + Math.sin(t * p.fy + p.phy) * p.ay;
+      const tw = 0.38 + 0.62 * Math.sin(t * p.tws + p.tw);
+      const a = p.baza * tw;
+      if (a < 0.025) continue;
+      const X = px * w, Y = py * h;
+      g.fillStyle = p.cald ? 'rgba(255,214,130,' + a.toFixed(3) + ')' : 'rgba(170,236,252,' + a.toFixed(3) + ')';
+      if (p.mare) { g.beginPath(); g.arc(X, Y, 2.4 * (0.8 + 0.4 * tw), 0, this.TAU); g.fill(); }
+      else { g.fillRect(X | 0, Y | 0, 1, 1); }
+    }
+  }
+
+  pozitiaSferei() {
+    const cuib = this.refCuib.current, panza = this.refPraf.current;
+    if (!cuib || !panza) return { x: 0, y: 0, r: 0 };
+    const r = cuib.getBoundingClientRect(), p = panza.getBoundingClientRect();
+    return { x: r.left - p.left + r.width / 2, y: r.top - p.top + r.height / 2, r: Math.max(8, r.width / 2) };
+  }
+
+  nasteStea(t, tinta) {
+    const dinStanga = Math.random() < 0.5;
+    this.stea = {
+      sx: dinStanga ? -0.16 * this.latP : 1.16 * this.latP,
+      sy: this.inaltP * (-0.15 + Math.random() * 0.42),
+      tx: tinta.x, ty: tinta.y,
+      t0: t, dur: 0.95 + Math.random() * 0.5
+    };
+  }
+
+  deseneazaStea(g, t) {
+    const tinta = this.pozitiaSferei();
+    if (!this.stea && t >= this.urmatoarea) {
+      if (tinta.r < 9) { this.urmatoarea = t + 0.5; } else { this.nasteStea(t, tinta); }
+    }
+    if (this.stea) {
+      const k = (t - this.stea.t0) / this.stea.dur;
+      if (k >= 1) {
+        this.impactLa = t;
+        this.setState({ lovituraLa: t });
+        this.stea = null; this.urmatoarea = t + 6 + Math.random() * 7;
+      } else {
+        const e = k * 0.72 + k * k * 0.28;
+        const x = this.stea.sx + (this.stea.tx - this.stea.sx) * e;
+        const y = this.stea.sy + (this.stea.ty - this.stea.sy) * e;
+        const dx = this.stea.tx - this.stea.sx, dy = this.stea.ty - this.stea.sy;
+        const L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+        const coada = L * (0.17 + 0.05 * Math.sin(t * 9));
+        const a = Math.min(1, k * 9);
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        const lg = g.createLinearGradient(x - ux * coada, y - uy * coada, x, y);
+        lg.addColorStop(0, 'rgba(255,236,190,0)');
+        lg.addColorStop(0.5, 'rgba(255,226,150,' + (0.26 * a).toFixed(3) + ')');
+        lg.addColorStop(1, 'rgba(255,255,255,' + (0.95 * a).toFixed(3) + ')');
+        g.strokeStyle = lg; g.lineCap = 'round'; g.lineWidth = 2.4;
+        g.beginPath(); g.moveTo(x - ux * coada, y - uy * coada); g.lineTo(x, y); g.stroke();
+        const cap = g.createRadialGradient(x, y, 0, x, y, 14);
+        cap.addColorStop(0, 'rgba(255,255,255,' + (0.9 * a).toFixed(3) + ')');
+        cap.addColorStop(1, 'rgba(255,220,150,0)');
+        g.fillStyle = cap; g.beginPath(); g.arc(x, y, 14, 0, this.TAU); g.fill();
+        g.restore();
+      }
+    }
+    const varsta = t - this.impactLa;
+    if (varsta >= 0 && varsta < 0.75) {
+      const kk = varsta / 0.75;
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      g.strokeStyle = 'rgba(255,238,200,' + (0.65 * (1 - kk)).toFixed(3) + ')';
+      g.lineWidth = 2.6 * (1 - kk);
+      g.beginPath(); g.arc(tinta.x, tinta.y, tinta.r * (1 + kk * 3.4), 0, this.TAU); g.stroke();
+      const fg = g.createRadialGradient(tinta.x, tinta.y, 0, tinta.x, tinta.y, tinta.r * 2.8);
+      fg.addColorStop(0, 'rgba(255,246,214,' + (0.5 * Math.pow(1 - kk, 2)).toFixed(3) + ')');
+      fg.addColorStop(1, 'rgba(255,200,120,0)');
+      g.fillStyle = fg; g.beginPath(); g.arc(tinta.x, tinta.y, tinta.r * 2.8, 0, this.TAU); g.fill();
+      g.restore();
+    }
+  }
+
+  deseneazaPraf(t) {
+    const panza = this.refPraf.current;
+    if (!panza) return;
+    const r = panza.getBoundingClientRect();
+    if (Math.abs(r.width - this.latP) > 1 || Math.abs(r.height - this.inaltP) > 1) {
+      if (!this.masoaraPraf()) return;
+    }
+    const g = panza.getContext('2d');
+    g.clearRect(0, 0, this.latP, this.inaltP);
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    const n1 = g.createRadialGradient(this.latP * 0.17, this.inaltP * 0.82, 10, this.latP * 0.17, this.inaltP * 0.82, Math.max(this.latP, this.inaltP) * 0.55);
+    n1.addColorStop(0, 'rgba(245,158,11,0.06)'); n1.addColorStop(1, 'rgba(5,8,17,0)');
+    g.fillStyle = n1; g.fillRect(0, 0, this.latP, this.inaltP);
+    const n2 = g.createRadialGradient(this.latP * 0.84, this.inaltP * 0.18, 10, this.latP * 0.84, this.inaltP * 0.18, Math.max(this.latP, this.inaltP) * 0.55);
+    n2.addColorStop(0, 'rgba(34,211,238,0.06)'); n2.addColorStop(1, 'rgba(5,8,17,0)');
+    g.fillStyle = n2; g.fillRect(0, 0, this.latP, this.inaltP);
+
+    if (this.camp) {
+      g.save();
+      g.translate(this.latP / 2, this.inaltP / 2);
+      g.rotate(this.INCLINARE);
+      g.translate(-this.campW / 2, -this.campH / 2);
+      let off = (t * 2.6) % this.campW; if (off < 0) off += this.campW;
+      g.globalAlpha = 0.95;
+      g.drawImage(this.camp, -off - this.campW, 0);
+      g.drawImage(this.camp, -off, 0);
+      g.drawImage(this.camp, this.campW - off, 0);
+      g.globalAlpha = 1;
+      g.restore();
+    }
+
+    this.deseneazaBoabe(g, this.latP, this.inaltP, this.boabe, t);
+    g.restore();
+    this.deseneazaStea(g, t);
+  }
+
+  // Miniatura e ecranul intreg (1440x900) micsorat: scara se ia din rama,
+  // la pornire si la fiecare redimensionare. Fara asta, meniul la alta
+  // rezolutie arata previzualizarea taiata.
+  potrivesteMini() {
+    const rama = this.refRama.current, mini = this.refMini.current;
+    if (!rama || !mini) return;
+    const r = rama.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const s = Math.min(r.width / 1440, r.height / 900);
+    const dx = (r.width - 1440 * s) / 2, dy = (r.height - 900 * s) / 2;
+    mini.style.transform = 'translate(' + dx.toFixed(2) + 'px, ' + dy.toFixed(2) + 'px) scale(' + s.toFixed(4) + ')';
+  }
+
+  deseneazaPrafulDePeste(t) {
+    const panza = this.refPrafMic.current;
+    if (!panza) return;
+    const r = panza.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const w = Math.floor(r.width * this.dpr), h = Math.floor(r.height * this.dpr);
+    if (panza.width !== w || panza.height !== h) { panza.width = w; panza.height = h; }
+    const g = panza.getContext('2d');
+    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    g.clearRect(0, 0, r.width, r.height);
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    this.deseneazaBoabe(g, r.width, r.height, this.boabeMici, t);
+    g.restore();
+  }
+
+  componentDidMount() {
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.t0 = performance.now() * 0.001;
+    this.urmatoarea = this.t0 + 2.5;
+    this.boabeMici = this.faBoabe(70);
+    this.masoaraPraf();
+    this.potrivesteMini();
+
+    // o singura cale de recalculare: campul de praf si scara miniaturii
+    if (typeof ResizeObserver === 'function' && this.refScena.current) {
+      this.observator = new ResizeObserver(() => { this.masoaraPraf(); this.potrivesteMini(); });
+      this.observator.observe(this.refScena.current);
+    }
+
+    const redus = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const pas = (acum) => {
+      const t = acum * 0.001;
+      this.deseneazaPraf(t);
+      this.deseneazaPrafulDePeste(t);
+      if (!redus) this.cadru = requestAnimationFrame(pas);
+    };
+    this.cadru = requestAnimationFrame(pas);
+  }
+
+  componentWillUnmount() {
+    if (this.cadru) cancelAnimationFrame(this.cadru);
+    if (this.observator) this.observator.disconnect();
+  }
+
+  date() {
+    return [
+      { numar: 1, titlu: 'Comparare obiecte', subtitlu: 'before fata de after', eticheta: 'ACUM', activ: true,
+        descriere: 'Before fata de after: proceduri, view-uri, functii, triggere, tabele. Lista, editorul alaturat, planul de deploy.' },
+      { numar: 2, titlu: 'Kit SQL pe baza', subtitlu: 'un script de livrare, pus pe baza', eticheta: 'IN CURAND', activ: false,
+        descriere: 'Aduna diferentele intr-un singur script, in ordinea dependentelor, si il ruleaza pe baza aleasa.' },
+      { numar: 3, titlu: 'Analiza initiala', subtitlu: 'ce s-a personalizat intr-o baza', eticheta: 'IN CURAND', activ: false,
+        descriere: 'Trece prin obiectele bazei si spune care au fost modificate fata de livrarea standard.' },
+      { numar: 4, titlu: 'Configurare', subtitlu: 'conexiuni, aspect, jurnal', eticheta: 'IN CURAND', activ: false,
+        descriere: 'Conexiunile salvate, limba interfetei, nivelul de jurnal si unde se scrie.' }
+    ];
+  }
+
+  renderVals() {
+    const ales = this.state.ales;
+    const toate = this.date();
+    const curent = toate.find((o) => o.numar === ales) || toate[0];
+
+    const optiuni = toate.map((o) => {
+      const esteAles = o.numar === ales;
+      return {
+        numar: o.numar,
+        titlu: o.titlu,
+        subtitlu: o.subtitlu,
+        eticheta: o.eticheta,
+        ales: esteAles,
+        culoareTitlu: esteAles || o.activ ? '#eef1ff' : '#b4bcd8',
+        alege: () => this.setState({ ales: o.numar }),
+        descriere: o.descriere,
+        activ: o.activ,
+        stil: [
+          'padding: ' + (esteAles ? '14px 16px 16px' : '12px 16px'),
+          'border-radius: 11px',
+          'border: 1px solid ' + (esteAles ? 'rgba(251, 191, 36, 0.45)' : 'rgba(120, 140, 200, 0.12)'),
+          'background: ' + (esteAles ? 'rgba(22, 32, 60, 0.62)' : 'rgba(13, 19, 36, 0.52)'),
+          'box-shadow: ' + (esteAles ? 'inset 3px 0 0 #fbbf24' : 'none')
+        ].join('; '),
+        stilTasta: [
+          'display: inline-flex',
+          'align-items: center',
+          'justify-content: center',
+          'width: 26px',
+          'height: 26px',
+          'flex-shrink: 0',
+          'border-radius: 7px',
+          'font: 600 11px/1 "JetBrains Mono", ui-monospace, monospace',
+          'border: 1px solid ' + (esteAles ? '#fbbf24' : 'rgba(120, 140, 200, 0.22)'),
+          'background: ' + (esteAles ? '#fbbf24' : 'transparent'),
+          'color: ' + (esteAles ? '#1a1200' : '#7d87ab')
+        ].join('; '),
+        stilInsigna: [
+          'flex-shrink: 0',
+          'font: 600 9px/1 "JetBrains Mono", ui-monospace, monospace',
+          'letter-spacing: 0.14em',
+          'padding: 4px 5px',
+          'border-radius: 4px',
+          'border: 1px solid ' + (o.activ ? 'rgba(251, 191, 36, 0.45)' : 'rgba(120, 140, 200, 0.22)'),
+          'color: ' + (o.activ ? '#fbbf24' : '#7d87ab')
+        ].join('; ')
+      };
+    });
+
+    const suprapus = (this.props.aranjare ?? 'zone') === 'suprapus';
+
+    return {
+      lovituraLa: this.state.lovituraLa,
+      aranjareSuprapus: suprapus,
+      aranjareZone: !suprapus,
+      refScena: this.refScena,
+      refPraf: this.refPraf,
+      refPrafMic: this.refPrafMic,
+      refRama: this.refRama,
+      refMini: this.refMini,
+      refCuib: this.refCuib,
+      optiuni: optiuni,
+      titluCurent: curent.titlu,
+      descriereCurenta: curent.descriere,
+      esteActiv: curent.activ,
+      esteInCurand: !curent.activ,
+      staredeschidere: curent.activ ? 'gata de deschidere' : 'optiune indisponibila',
+      stilButonDeschide: [
+        'display: inline-flex',
+        'align-items: center',
+        'gap: 9px',
+        'min-height: 44px',
+        'padding: 0 20px',
+        'border-radius: 9px',
+        'font: 600 14px/1 Outfit, sans-serif',
+        'text-decoration: none',
+        'border: 1px solid ' + (curent.activ ? '#fbbf24' : 'rgba(120, 140, 200, 0.22)'),
+        'background: ' + (curent.activ ? '#fbbf24' : 'transparent'),
+        'color: ' + (curent.activ ? '#1a1200' : '#7d87ab')
+      ].join('; ')
+    };
+  }
+}
+</script>
+</body>
+</html>

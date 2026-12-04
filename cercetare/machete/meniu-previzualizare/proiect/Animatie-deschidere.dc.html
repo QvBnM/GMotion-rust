@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>GMotion - animatia de deschidere</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <style>
+    body { margin: 0; font-family: Inter, system-ui, sans-serif; background: #070c16; }
+    a { color: #9fb6d6; } a:hover { color: #e8eef7; }
+    .gm-cer {
+      position: absolute; inset: 0; pointer-events: none;
+      background-image:
+        radial-gradient(1.6px 1.6px at 40px 60px, rgba(220, 234, 255, 0.9), transparent 62%),
+        radial-gradient(1.3px 1.3px at 182px 124px, rgba(255, 222, 158, 0.8), transparent 62%),
+        radial-gradient(1.1px 1.1px at 302px 38px, rgba(188, 214, 255, 0.75), transparent 62%),
+        radial-gradient(1.8px 1.8px at 92px 284px, rgba(255, 255, 255, 0.85), transparent 62%),
+        radial-gradient(1.1px 1.1px at 258px 232px, rgba(158, 198, 255, 0.7), transparent 62%),
+        radial-gradient(1px 1px at 128px 196px, rgba(255, 226, 170, 0.6), transparent 60%);
+      background-size: 360px 340px;
+    }
+    .gm-nor {
+      position: absolute; left: -20%; right: -20%; top: 18%; height: 180px;
+      transform: rotate(-11deg); filter: blur(18px); pointer-events: none;
+      background: radial-gradient(55% 50% at 45% 50%, rgba(255, 200, 61, 0.12), rgba(120, 170, 255, 0.07) 45%, transparent 72%);
+    }
+  </style>
+</helmet>
+
+<div style="width: 2960px; height: 820px; box-sizing: border-box; padding: 48px 60px; display: flex; flex-direction: column; gap: 28px; background: #070c16; color: #e8eef7">
+
+  <div style="display: flex; align-items: baseline; gap: 16px">
+    <div style="font-size: 22px; font-weight: 600">Deschiderea spre previzualizare</div>
+    <div style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #8aa3c4">320 ms &middot; cubic-bezier(0.2, 0.8, 0.2, 1) &middot; cerul ramane pornit tot drumul</div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px">
+    <sc-for list="{{cadre}}" as="cd" hint-placeholder-count="4">
+      <div style="display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 6px; background: #ffc83d; color: #141413; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px">{{ cd.numar }}</span>
+          <span style="font-size: 14px; font-weight: 600">{{ cd.titlu }}</span>
+          <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; color: #ffc83d">{{ cd.timp }}</span>
+        </div>
+
+        <div style="position: relative; height: 380px; border: 1px solid #22334f; border-radius: 10px; background: radial-gradient(120% 90% at 85% 10%, #0d1a30 0%, #070c16 60%); overflow: hidden">
+          <div class="gm-nor" aria-hidden="true"></div>
+          <div class="gm-cer" aria-hidden="true"></div>
+          <div style="{{ cd.stilBara }}">
+            <div style="height: 10px; width: 70%; border-radius: 3px; background: #22334f"></div>
+            <div style="height: 26px; border-radius: 5px; border: 1px solid #ffc83d; background: rgba(255, 200, 61, 0.08)"></div>
+            <div style="height: 26px; border-radius: 5px; background: #16213a"></div>
+            <div style="height: 26px; border-radius: 5px; background: #16213a"></div>
+            <div style="height: 26px; border-radius: 5px; background: #16213a"></div>
+          </div>
+          <div style="{{ cd.stilPreview }}">
+            <div style="height: 26px; border-bottom: 1px solid #22334f; display: flex; align-items: center; padding: 0 10px; gap: 8px">
+              <div style="width: 10px; height: 10px; border-radius: 3px; background: #2a3b59"></div>
+              <div style="height: 7px; width: 90px; border-radius: 2px; background: #2a3b59"></div>
+            </div>
+            <div style="flex-grow: 1; display: flex; gap: 8px; padding: 10px">
+              <div style="flex: 0 0 26%; border-radius: 5px; background: #0f1a2e"></div>
+              <div style="flex-grow: 1; border-radius: 5px; background: #0f1a2e; border-left: 2px solid #ffc83d"></div>
+            </div>
+          </div>
+          <sc-if value="{{ cd.cerDeasupra }}" hint-placeholder-val="{{ true }}">
+            <div class="gm-cer" aria-hidden="true" style="opacity: 0.85"></div>
+          </sc-if>
+        </div>
+
+        <div style="font-size: 13px; line-height: 1.6; color: #9fb6d6">{{ cd.descriere }}</div>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px; padding-top: 18px; border-top: 1px solid #1b2942">
+    <sc-for list="{{reguli}}" as="rg" hint-placeholder-count="4">
+      <div>
+        <div style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: #8aa3c4">{{ rg.cap }}</div>
+        <div style="margin-top: 6px; font-size: 13px; line-height: 1.6; color: #d6e1f0">{{ rg.text }}</div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":820}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const bara = (latime, opacitate, deplasare) => [
+      'position: absolute',
+      'top: 0',
+      'bottom: 0',
+      'left: ' + deplasare + 'px',
+      'width: ' + latime + 'px',
+      'box-sizing: border-box',
+      'padding: 14px 12px',
+      'display: flex',
+      'flex-direction: column',
+      'gap: 10px',
+      'background: rgba(8, 14, 27, 0.86)',
+      'border-right: 1px solid #1b2942',
+      'opacity: ' + opacitate
+    ].join('; ');
+
+    const preview = (stanga, sus, dreapta, jos, raza, contur, opacitate) => [
+      'position: absolute',
+      'left: ' + stanga + 'px',
+      'top: ' + sus + 'px',
+      'right: ' + dreapta + 'px',
+      'bottom: ' + jos + 'px',
+      'box-sizing: border-box',
+      'display: flex',
+      'flex-direction: column',
+      'border: 1px solid ' + (contur ? '#ffc83d' : 'rgba(123, 155, 199, 0.22)'),
+      'border-radius: ' + raza + 'px',
+      'background: rgba(8, 14, 27, ' + (0.2 + 0.78 * opacitate).toFixed(2) + ')',
+      'overflow: hidden',
+      'opacity: ' + (0.3 + 0.7 * opacitate).toFixed(2),
+      'box-shadow: ' + (contur ? '0 18px 40px rgba(0, 0, 0, 0.5)' : 'none')
+    ].join('; ');
+
+    const cadre = [
+      { numar: 1, titlu: 'Repaus', timp: '0 ms', cerDeasupra: true,
+        stilBara: bara(150, 1, 0), stilPreview: preview(166, 16, 16, 16, 8, false, 0),
+        descriere: 'Cerul curge in continuare peste tot ecranul. Previzualizarea sta sub el, estompata: se vede ce ecran urmeaza, nu se citeste continutul.' },
+      { numar: 2, titlu: 'Iese din cer', timp: '0-120 ms', cerDeasupra: true,
+        stilBara: bara(150, 0.75, 0), stilPreview: preview(150, 8, 8, 8, 10, true, 0.35),
+        descriere: 'La Enter sau click pe Deschide, cadrul capata contur galben, se opacizeaza si creste putin peste bara. Stelele de deasupra lui incep sa se stinga.' },
+      { numar: 3, titlu: 'Bara iese', timp: '120-240 ms', cerDeasupra: false,
+        stilBara: bara(150, 0.25, -90), stilPreview: preview(60, 4, 4, 4, 8, true, 0.8),
+        descriere: 'Bara aluneca spre stanga si se stinge. Cerul ramane doar in spatele ecranului, nu mai trece peste el.' },
+      { numar: 4, titlu: 'Ecran', timp: '240-320 ms', cerDeasupra: false,
+        stilBara: bara(150, 0, -150), stilPreview: preview(0, 0, 0, 0, 0, false, 1),
+        descriere: 'Ecranul ocupa toata fereastra, opac, si primeste focusul. Esc face acelasi drum invers in 240 ms si cerul revine peste previzualizare.' }
+    ];
+
+    const reguli = [
+      { cap: 'Ce se misca', text: 'Pozitia si dimensiunea cadrului, opacitatea lui, si opacitatea stratului de stele care trece peste el. Cerul insusi nu se opreste niciodata.' },
+      { cap: 'Ce nu se misca', text: 'Bara nu se pliaza si nu isi schimba latimea in repaus. Lista optiunilor nu se reordoneaza. Fundalul nu dispare la deschidere, doar trece in spate.' },
+      { cap: 'Optiune indisponibila', text: 'Nicio animatie: butonul Deschide e inactiv, iar in locul previzualizarii apare eticheta IN CURAND, scrisa peste cer ca sa ramana lizibila.' },
+      { cap: 'Accesibilitate', text: 'Focusul trece pe primul element al ecranului deschis. La prefers-reduced-motion stelele stau pe loc si comutarea e directa, fara tranzitie.' }
+    ];
+
+    return { cadre: cadre, reguli: reguli };
+  }
+}
+</script>
+</body>
+</html>
