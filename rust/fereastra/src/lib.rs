@@ -6161,6 +6161,35 @@ export component Ecran inherits Rectangle {
         assert!(!build_shell::shell_slint("/ui", &[], &[], &fara).contains("activ: root.ecran"));
     }
 
+    /// Bara laterala ocupa loc doar pe ecranele de lucru **si** doar daca are
+    /// categorii: fara conditia pe lista, orice harness care deschide un
+    /// ecran singur l-ar primi mutat cu 52 px la dreapta.
+    #[test]
+    fn bara_laterala_ocupa_loc_doar_cu_categorii_si_pe_ecranele_de_lucru() {
+        let fara: Vec<Vec<build_shell::Declaratie>> =
+            build_shell::ECRANE.iter().map(|_| vec![]).collect();
+        let s = build_shell::shell_slint("/ui", &[], &[], &fara);
+        assert!(
+            s.contains(&format!(
+                "bara-lat: root.categorii-bara.length > 0 && root.ecran <= {} ? 52px : 0px;",
+                build_shell::ULTIMUL_ECRAN_DE_LUCRU
+            )),
+            "{s}"
+        );
+        // meniul si „in curand" sunt dupa ultimul ecran de lucru
+        for e in build_shell::ECRANE.iter() {
+            if e.prefix == "meniu" || e.prefix == "curand" {
+                assert!(
+                    e.numar > build_shell::ULTIMUL_ECRAN_DE_LUCRU,
+                    "{}",
+                    e.prefix
+                );
+            }
+        }
+        assert!(s.contains("if root.bara-lat > 0px: BaraLaterala"));
+        assert!(s.contains("x: root.bara-lat; y: 0; width: root.width - root.bara-lat;"));
+    }
+
     /// Jurnalul din fereastra nu arata server, baza, utilizator sau cai, si
     /// nici zgomotul fiecarui clic (Mihai, 2026-11-25).
     #[test]

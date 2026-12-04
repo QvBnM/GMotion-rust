@@ -25,6 +25,7 @@ export global Texte {
     in-out property <string> cod-limba;
     in-out property <string> meniu-ce-facem;
     in-out property <string> meniu-taste;
+    in-out property <string> bara-acasa;
     in-out property <string> meniu-sari;
     in-out property <string> meniu-inapoi;
     in-out property <string> obiecte-per-fisier;
@@ -794,6 +795,17 @@ export global Sfat {
     }
 }
 
+export struct CategorieMeniuUi {
+    // „1".."4": tasta care o alege
+    tasta: string,
+    titlu: string,
+    descriere: string,
+    // „ACUM" / „IN CURAND", gata tradusa din Rust
+    insigna: string,
+    // false = inca nu exista; randul duce la ecranul „in curand"
+    acum: bool,
+}
+
 export component ZonaSfat inherits TouchArea {
     in property <string> sfat;
     changed has-hover => {
@@ -801,6 +813,85 @@ export component ZonaSfat inherits TouchArea {
             Sfat.arata(root.sfat, self.absolute-position.x, self.absolute-position.y, self.height);
         } else {
             Sfat.ascunde(root.sfat);
+        }
+    }
+}
+
+// Bara laterala ingusta cu categoriile, pe ecranele de lucru: odata intrat in
+// aplicatie, meniul nu dispare de tot, ramane aici (Mihai, 2026-12-04, „cum e
+// la Opera"). Sus, marca: duce inapoi in meniul principal.
+//
+// Se strica astfel: categoriile ajung sa fie o a doua lista, scrisa aici, si
+// difera de cea din meniu. Vin pe acelasi drum, din `Registru`.
+export component BaraLaterala inherits Rectangle {
+    in property <[CategorieMeniuUi]> categorii;
+    // care categorie e deschisa acum; -1 daca niciuna
+    in property <int> activa;
+    in property <image> sfera;
+    // inapoi in meniul principal
+    callback acasa();
+    callback alege(int);
+    background: Tema.suprafata;
+
+    Rectangle {
+        x: parent.width - 1px;
+        width: 1px;
+        height: parent.height;
+        background: Tema.linie;
+    }
+
+    VerticalLayout {
+        padding-top: 10px;
+        padding-bottom: 10px;
+        spacing: 6px;
+        alignment: start;
+
+        // marca: inapoi in meniu
+        acasa-rect := Rectangle {
+            height: 44px;
+            Rectangle {
+                width: 34px;
+                height: 34px;
+                border-radius: 9px;
+                background: za.has-hover ? Tema.strat : transparent;
+                animate background { duration: 90ms; }
+                Image {
+                    source: root.sfera;
+                    width: 30px;
+                    height: 30px;
+                    image-fit: contain;
+                }
+            }
+            za := ZonaSfat { sfat: Texte.bara-acasa; }
+            TouchArea { clicked => { root.acasa(); } }
+        }
+
+        Rectangle { height: 1px; background: Tema.linie; }
+
+        for c[i] in root.categorii: Rectangle {
+            height: 44px;
+            Rectangle {
+                width: 34px;
+                height: 34px;
+                border-radius: 9px;
+                border-width: 1px;
+                border-color: root.activa == i ? Tema.accent : transparent;
+                background: root.activa == i
+                    ? Tema.accent
+                    : zc.has-hover ? Tema.strat : transparent;
+                animate background, border-color { duration: 90ms; }
+                Text {
+                    text: c.tasta;
+                    font-family: Tema.font-mono;
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: root.activa == i ? Tema.pe-accent : Tema.text-tert;
+                    vertical-alignment: center;
+                    horizontal-alignment: center;
+                }
+            }
+            zc := ZonaSfat { sfat: c.titlu; }
+            TouchArea { clicked => { root.alege(i); } }
         }
     }
 }

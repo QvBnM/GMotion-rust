@@ -19,6 +19,11 @@ pub struct EcranShell {
     pub cu_taste: bool,
 }
 
+/// Pana la ecranul asta (inclusiv) se arata bara laterala: sunt ecranele de
+/// lucru. Meniul si „in curand" sunt dupa el si o ascund — acolo categoriile
+/// sunt chiar continutul.
+pub const ULTIMUL_ECRAN_DE_LUCRU: i32 = 3;
+
 pub const ECRANE: [EcranShell; 6] = [
     EcranShell {
         componenta: "FereastraConectare",
@@ -257,7 +262,7 @@ pub fn shell_slint(
         importate.push("Tema");
     }
     s.push_str(&format!(
-        "import {{ Sfat, SfatAfisat, Cadre, MonitorCadre }} from \"{ui}/comune.slint\";\n"
+        "import {{ Sfat, SfatAfisat, Cadre, MonitorCadre, BaraLaterala }} from \"{ui}/comune.slint\";\n"
     ));
     // si in Rust: testele il citesc
     s.push_str("export { Sfat, Cadre }\n");
@@ -278,6 +283,22 @@ pub fn shell_slint(
     s.push_str("    in-out property <int> ecran;\n");
     s.push_str("    // cat dureaza trecerea dintre ecrane; 0 la pornire si in capturi\n");
     s.push_str("    in property <duration> durata-tranzitie: 0ms;\n");
+    // Bara laterala cu categoriile, pe ecranele de lucru: meniul nu dispare
+    // dupa ce intri in aplicatie (Mihai, 2026-12-04). E in shell, nu in
+    // fiecare ecran: altfel ar fi patru copii care se iau la cearta pe cote.
+    s.push_str("    in property <[CategorieMeniuUi]> categorii-bara;\n");
+    s.push_str("    in property <int> categorie-activa: -1;\n");
+    s.push_str("    in property <image> sfera-bara;\n");
+    s.push_str("    callback acasa();\n");
+    s.push_str("    callback alege-categoria(int);\n");
+    // Fara categorii bara n-are ce arata, deci nu ocupa nimic: asa ecranele
+    // raman la toata latimea in harness-urile de test si in capturile de
+    // ecran singur, iar in aplicatie bara apare pentru ca lista vine de la
+    // `Registru` inainte de prima desenare.
+    s.push_str(&format!(
+        "    property <length> bara-lat: root.categorii-bara.length > 0 && root.ecran <= {} ? 52px : 0px;\n",
+        ULTIMUL_ECRAN_DE_LUCRU
+    ));
     for (i, e) in ECRANE.iter().enumerate() {
         // un ecran care declara `in property <bool> activ` afla de aici ca e
         // cel vizibil. Toate ecranele stau in arbore, si fara asta un ecran
@@ -288,7 +309,7 @@ pub fn shell_slint(
                 |x| matches!(x, Declaratie::Proprietate(_, t, n) if n == "activ" && t == "bool"),
             );
         s.push_str(&format!(
-            "    {p} := {c} {{\n        x: 0; y: 0; width: root.width; height: root.height;\n        opacity: root.ecran == {n} ? 1 : 0;\n        visible: self.opacity > 0;\n{a}        animate opacity {{ duration: root.durata-tranzitie; easing: ease-out; }}\n    }}\n",
+            "    {p} := {c} {{\n        x: root.bara-lat; y: 0; width: root.width - root.bara-lat; height: root.height;\n        opacity: root.ecran == {n} ? 1 : 0;\n        visible: self.opacity > 0;\n{a}        animate opacity {{ duration: root.durata-tranzitie; easing: ease-out; }}\n    }}\n",
             p = e.prefix,
             c = e.componenta,
             n = e.numar,
@@ -299,6 +320,8 @@ pub fn shell_slint(
             }
         ));
     }
+    // bara laterala, la stanga ecranelor de lucru
+    s.push_str("    if root.bara-lat > 0px: BaraLaterala {\n        x: 0; y: 0; width: root.bara-lat; height: root.height;\n        categorii: root.categorii-bara;\n        activa: root.categorie-activa;\n        sfera: root.sfera-bara;\n        acasa => { root.acasa(); }\n        alege(i) => { root.alege-categoria(i); }\n    }\n");
     // sfatul la hover, unul pentru toata fereastra, deasupra ecranelor
     s.push_str("    SfatAfisat { x: 0; y: 0; width: root.width; height: root.height; }\n");
     // monitorul de cadre (`--fps`), deasupra a tot

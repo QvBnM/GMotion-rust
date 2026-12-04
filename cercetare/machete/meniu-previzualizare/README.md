@@ -100,7 +100,21 @@ Fonturile: macheta foloseste Outfit / Inter / JetBrains Mono, fiindca Geist si
 Geist Mono (cele din aplicatie) nu sunt pe Google Fonts. Diferenta se vede la
 litere, nu la cote.
 
-## Ce e facut in aplicatie
+## ABANDONAT pe 2026-12-04, seara
+
+**Macheta asta nu mai e tinta.** Mihai, vazand-o in aplicatie: „nu mi place,
+vreau sa-l facem mic, renuntam la preview". Meniul e acum o singura coloana
+ingusta pe mijloc: marca sus cu animatia ei, categoriile dedesubt, atat.
+Previzualizarea (si PNG-ul randat, si `unelte/previzualizare-meniu.sh`) a fost
+scoasa. Fisierul ramane ca sa se vada ce s-a incercat si de ce s-a renuntat.
+
+Ce s-a pastrat din ea: lista compacta cu randul ales desfasurat, marca
+`<g(sfera)Motion/>` si cotele textelor.
+
+Ce urmeaza in loc de previzualizare: categoriile raman la indemana dupa ce
+intri in aplicatie, ca o bara laterala ingusta, ca in Opera.
+
+## Ce era facut in aplicatie (pana la abandonare)
 
 `rust/fereastra/ui/meniu.slint` e refacut dupa macheta: cele trei zone, lista
 compacta care se desfasoara pe alegerea curenta, marca ancorata sus si

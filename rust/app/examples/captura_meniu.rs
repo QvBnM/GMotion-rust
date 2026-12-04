@@ -157,6 +157,22 @@ fn main() {
         scrie(&buf, nume);
     }
 
+    // bara laterala, pe un ecran de lucru: aceleasi categorii, la indemana
+    // dupa ce ai intrat in aplicatie
+    m.aplicatie().set_categorii_bara(m.get_categorii());
+    m.aplicatie().set_categorie_activa(0);
+    m.aplicatie().set_sfera_bara(m.get_sfera());
+    m.aplicatie().set_ecran(0);
+    for _ in 0..4 {
+        slint::platform::update_timers_and_animations();
+        fereastra.request_redraw();
+        fereastra.draw_if_needed(|r| {
+            r.render(&mut buf, w as usize);
+        });
+        std::thread::sleep(std::time::Duration::from_millis(40));
+    }
+    scrie(&buf, "bara.png");
+
     // filmul: meniul, cadru la fiecare 500 ms
     if let Some(sec) = argument("--film").and_then(|s| s.parse::<u32>().ok()) {
         m.set_intrare(false);

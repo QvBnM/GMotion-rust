@@ -43,14 +43,18 @@ Decizia si limitele: `JURNAL.md`, 2026-11-28. Machetele:
 - [x] Fara diacritice nicaieri, inclusiv in textele noi.
 - [x] Se poate ajunge la orice din meniu si fara meniu: `cli` nu capata un pas
       in plus, iar aplicatia accepta o optiune care sare direct in comparare.
-- [ ] **Meniul dupa macheta din 2026-12-04**
-      (`cercetare/machete/meniu-previzualizare/`): lista compacta pe stanga,
-      marca ancorata sus, iar previzualizarea e ecranul de comparare desenat la
-      scara, nu o schita a lui. Captura la 1440x900 **si** la 1024x768, langa
-      macheta, cu „da"-ul lui Mihai pe fiecare pereche.
-      *Facut: ecranul si capturile aplicatiei
-      (`capturi/aplicatie-meniu-*.png`), langa macheta la aceeasi rezolutie.
-      Ramane „da"-ul lui Mihai.*
+- [x] ~~**Meniul dupa macheta din 2026-12-04**~~ — **anulat in aceeasi zi**:
+      macheta cu previzualizare nu i-a placut lui Mihai. Vezi criteriul de mai
+      jos si `JURNAL.md`.
+- [ ] **Meniul mic** (Mihai, 2026-12-04, seara): o singura coloana ingusta pe
+      mijloc — marca sus cu animatia ei, categoriile dedesubt, fara
+      previzualizare. Clicul pe rand alege; deschide doar butonul sau Enter;
+      trecerea cu mouse-ul nu schimba alegerea.
+      *Facut; ramane „da"-ul lui Mihai.*
+- [ ] **Bara laterala cu categoriile pe ecranele de lucru**, ca in Opera, cu
+      marca de sus care duce inapoi in meniu. O singura data, in shell, nu in
+      fiecare ecran; ascunsa pe meniu si pe „in curand".
+      *Facut; ramane „da"-ul lui Mihai.*
 - [ ] **Animatiile ambientale din macheta, in meniu**: praful care deriva,
       haloul sferei care respira, steaua cazatoare. Numai cat meniul e pe
       ecran (`activ`), ca aplicatia sa nu deseneze continuu pe ecranele de

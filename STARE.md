@@ -67,30 +67,22 @@ unelte\porneste.bat --previzualizare # instantaneul sintetic, fara server
 
 ## Urmatorul pas concret
 
-**2026-12-04, etapa 34 — meniul se reface dupa macheta noua.** Mihai, vazand
-meniul din aplicatie: nu se intelege ce se deschide. Macheta aprobata e
-`cercetare/machete/meniu-previzualizare/` (panza Design:
-<https://claude.ai/artifact/LBeYnJf8c8FmwVk2gMLG3g>), decizia in `JURNAL.md`
-la 2026-12-04, criteriile noi in `etape/34-tema-spatiala.md`.
+**2026-12-04, seara, etapa 34 — meniul s-a facut mic, iar categoriile au
+ramas la indemana.** Macheta cu previzualizare (`cercetare/machete/
+meniu-previzualizare/`) **e abandonata**; decizia noua e in `JURNAL.md`.
 
-Trei zone: lista compacta pe toata inaltimea la stanga, marca ancorata sus in
-banda din dreapta, iar dedesubt previzualizarea — **chiar ecranul de
-comparare**, desenat la scara, sub praful stelar. Nu o schita a lui: o a doua
-macheta a aceluiasi ecran divergeaza si nimeni nu observa.
+Meniul e acum o singura coloana ingusta pe mijloc: marca sus cu animatia ei,
+categoriile dedesubt, atat. Clicul pe rand **alege**; deschide doar butonul
+„Deschide" sau Enter pe randul ales — trecerea cu mouse-ul nu mai porneste
+nimic. Previzualizarea, PNG-ul randat si `unelte/previzualizare-meniu.sh` au
+fost sterse.
 
-**Meniul nou e in aplicatie** (`unelte\porneste.bat`, sau
-`cargo run -p gmotion-app`): cele trei zone, lista care se desfasoara pe
-alegerea curenta, previzualizarea cu rama in raportul 1440x900. Probat la
-1440x900 si 1024x768; capturile aplicatiei sunt langa macheta, in
-`cercetare/machete/meniu-previzualizare/capturi/aplicatie-meniu-*.png`.
-
-**Previzualizarea e un PNG randat din acelasi editor**, nu ecranul desenat viu:
-Slint nu scaleaza o componenta oarecare, iar aplicatia nu poate porni a doua
-platforma ca sa randeze singura. Imaginea se face cu
-`unelte/previzualizare-meniu.sh` si sta in
-`rust/fereastra/imagini/previzualizare-comparare.png`. **Se regenereaza in
-acelasi commit cu orice schimbare a editorului** — nimic nu verifica asta
-automat inca; e prima capcana activa de pe ecranul asta.
+Pe ecranele de lucru e o **bara laterala** ingusta cu aceleasi categorii (ca
+in Opera), cu marca sus care duce inapoi in meniu. E pusa **o singura data, in
+shell** (`rust/fereastra/build_shell.rs`), care si ingusteaza ecranele cu
+`bara-lat` si o ascunde pe meniu si pe „in curand"
+(`ULTIMUL_ECRAN_DE_LUCRU`). `BaraLaterala` e in `comune.slint`, langa
+`CategorieMeniuUi`, mutata acolo fiindca o folosesc si meniul si bara.
 
 **Animatiile ambientale sunt in meniu** (cerute de Mihai pe 2026-12-04):
 praful care deriva (un tur in 150 s), haloul sferei care respira (5,2 s),
@@ -106,19 +98,13 @@ Se probeaza cu `cargo run --release -p gmotion-app --example captura_meniu --
 despre o animatie. Steaua are perioada ca proprietate (`stea-la`), fiindca
 filmul scurt o rateaza la 17 s.
 
-**Urmatorul pas concret:** marca unica si in bara ecranelor de lucru (acolo e
-inca `g.motion`), cu culorile din tema. Apoi lucrurile mici ramase din macheta,
-listate in README-ul machetei: tagline-ul sub marca, explicatia lunga in
-randul desfasurat.
+**Urmatorul pas concret:** „da"-ul lui Mihai pe meniul mic si pe bara
+laterala (capturi noi, la 1440x900 si 1024x768). Apoi: marca unica si in
+antetul ecranelor de lucru (acolo e inca `g.motion`), cu culorile din tema.
 
-Al doilea criteriu nou: **o singura marca**. Lockup-ul `<g(sfera)Motion/>`
-intra si in bara ecranelor de lucru, in locul lui `g.motion`, si isi ia
-culorile din tema (pe „luminos" gradientul alb al numelui e invizibil).
-
-**Ce astept de la tine:** „da" pe macheta noua, la 1440x900 si la 1024x768
-(`cercetare/machete/meniu-previzualizare/capturi/`), si parerea pe intrare:
-Mihai spune ca „nu face ce trebuie" si ca nu-i prea place, dar nu stiu inca
-ce anume sa schimb la ea.
+**Ce astept de la tine:** parerea pe meniul mic si pe bara laterala, si pe
+intrare: Mihai spune ca „nu face ce trebuie" si ca nu-i prea place, dar nu
+stiu inca ce anume sa schimb la ea.
 
 **Capcana, platita o data azi:** sesiunea a pornit pe `claude/clever-cerf-hjk2qh`,
 cu trei commit-uri in urma, si am lucrat o vreme dupa o macheta veche a

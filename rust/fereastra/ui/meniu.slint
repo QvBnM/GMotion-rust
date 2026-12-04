@@ -1,27 +1,16 @@
-// Meniul principal: de aici se alege ce face aplicatia. Trei zone (macheta
-// din 2026-12-04, `cercetare/machete/meniu-previzualizare/`): lista pe toata
-// inaltimea la stanga; marca ancorata sus in banda din dreapta; dedesubt
-// previzualizarea ecranului care se deschide. Nicio data din baza pe ecranul
-// asta — de-aia isi poate permite decorul, spre deosebire de ecranele de
-// lucru (JURNAL.md, 2026-11-28).
+// Meniul principal: de aici se alege ce face aplicatia. O singura coloana
+// ingusta pe mijloc — marca sus, cu animatia ei, si categoriile dedesubt
+// (Mihai, 2026-12-04). Nicio data din baza pe ecranul asta — de-aia isi
+// poate permite decorul, spre deosebire de ecranele de lucru (JURNAL.md,
+// 2026-11-28).
 //
 // Se strica astfel: categoriile se scriu aici de mana si nu mai vin din
 // registrul de module, deci un modul nou nu apare; sau cerul se deseneaza
 // din elemente si se plateste la fiecare cadru, in loc sa fie o imagine
 // facuta o data (`fereastra::cer`).
 
-import { Texte, Tema, Spatiu } from "comune.slint";
+import { Texte, Tema, Spatiu, CategorieMeniuUi } from "comune.slint";
 
-export struct CategorieMeniuUi {
-    // „1".."4": tasta care o alege
-    tasta: string,
-    titlu: string,
-    descriere: string,
-    // „ACUM" / „IN CURAND", gata tradusa din Rust
-    insigna: string,
-    // false = inca nu exista; randul duce la ecranul „in curand"
-    acum: bool,
-}
 
 // Un rand din lista. Varianta „compacta" din macheta: un rand per directie,
 // iar cea aleasa se desfasoara cu descrierea si butonul de deschidere.
@@ -30,8 +19,10 @@ export struct CategorieMeniuUi {
 component Rand inherits Rectangle {
     in property <CategorieMeniuUi> cat;
     in property <bool> ales;
+    // butonul de deschidere (sau dublu rol: Enter pe randul ales)
     callback apasat();
-    callback intrat();
+    // clicul pe rand: doar alege. Trecerea cu mouse-ul nu face nimic.
+    callback ales-cerut();
     height: continut.preferred-height;
     border-radius: 11px;
     border-width: 1px;
@@ -40,6 +31,14 @@ component Rand inherits Rectangle {
         ? Spatiu.rand-ales
         : zona.has-hover ? Spatiu.rand-hover : Spatiu.rand;
     animate background, border-color { duration: 90ms; }
+
+    // Clicul pe rand alege; deschide numai butonul dinauntru. Zona asta e
+    // declarata **inainte** de continut, ca butonul sa ramana deasupra ei.
+    // Pana pe 2026-12-04, trecerea cu mouse-ul muta alegerea si randurile
+    // „porneau" sub cursor — Mihai a cerut explicit sa nu mai faca asta.
+    zona := TouchArea {
+        clicked => { root.ales-cerut(); }
+    }
 
     continut := VerticalLayout {
         padding: 14px;
@@ -112,7 +111,7 @@ component Rand inherits Rectangle {
                 color: Spatiu.text-secundar;
                 wrap: word-wrap;
             }
-            if root.cat.acum: Rectangle {
+            Rectangle {
                 height: 44px;
                 border-radius: 9px;
                 background: Spatiu.accent;
@@ -147,10 +146,6 @@ component Rand inherits Rectangle {
         }
     }
 
-    zona := TouchArea {
-        clicked => { root.apasat(); }
-        changed has-hover => { if (self.has-hover) { root.intrat(); } }
-    }
 }
 
 // Marca: `<g(sfera)Motion/>`. Sfera e litera „o" si vine ca imagine din
@@ -262,14 +257,6 @@ export component FereastraMeniu inherits Rectangle {
     property <float> puls: root.activ
         ? (1 + sin(root.ceas / 5200 * 360deg)) / 2
         : 0;
-    // Previzualizarea: **ecranul care se deschide**, nu un desen al lui.
-    // Vine gata randat din `fereastra::previzualizare`, din acelasi editor.
-    // Goala pentru directiile care nu exista inca: atunci se arata panoul
-    // „in curand".
-    // Imaginea e randata din acelasi editor (`unelte/previzualizare-meniu.sh`)
-    // si incorporata in binar. Daca editorul se schimba, se regenereaza in
-    // acelasi commit: altfel meniul arata un ecran care nu mai exista.
-    in property <image> previzualizare: @image-url("../imagini/previzualizare-comparare.png");
     in property <[CategorieMeniuUi]> categorii;
     in-out property <int> ales;
     // intrarea: marca in mijloc, pasii de pornire dedesubt. Cand se termina
@@ -290,16 +277,10 @@ export component FereastraMeniu inherits Rectangle {
     callback sari();
     public function intra() { taste.focus(); }
 
-    // Cotele celor trei zone. Fereastra se redimensioneaza, deci nicio
-    // latime nu e fixa: lista sta intre 320 si 430 px, banda marcii intre
-    // 132 si 230. Sub minime, lista ar taia titlurile.
-    // 320 px e minimul la care „Comparare obiecte" si insigna incap pe
-    // acelasi rand fara sa se taie titlul (probat la 1024x768).
-    property <length> latime-lista: min(430px, max(320px, root.width * 0.28));
-    property <length> latime-dreapta: root.width - root.latime-lista;
-    property <length> banda-marca: min(230px, max(132px, root.height * 0.26));
-    property <bool> acum-ales: root.categorii.length > root.ales && root.ales >= 0
-        ? root.categorii[root.ales].acum : false;
+    // Coloana e ingusta si pe mijloc; fereastra se redimensioneaza, deci
+    // latimea nu e fixa. 360 px e minimul la care titlul si insigna incap pe
+    // acelasi rand fara sa se taie (probat la 1024x768).
+    property <length> latime-coloana: min(520px, max(360px, root.width * 0.38));
 
     Image {
         x: 0; y: 0;
@@ -309,23 +290,20 @@ export component FereastraMeniu inherits Rectangle {
         image-fit: fill;
     }
 
-    // ZONA 1: lista, pe toata inaltimea, la stanga. In intrare e stinsa.
-    stanga := Rectangle {
-        x: 0; y: 0;
-        width: root.latime-lista;
-        height: root.height;
-        background: Spatiu.rand.transparentize(0.3);
+    // O singura coloana, ingusta, pe mijloc: marca sus cu animatia ei si
+    // categoriile dedesubt. Atat (Mihai, 2026-12-04: „sa l facem mic,
+    // renuntam la preview"). Previzualizarea ecranului a fost scoasa.
+    coloana := Rectangle {
+        x: (root.width - self.width) / 2;
+        y: marca.y + marca.height + 34px;
+        width: root.latime-coloana;
+        // inaltimea vine din continut: coloana sta strans sub marca, nu
+        // intinsa pana jos
+        height: continut-coloana.preferred-height;
         opacity: root.intrare ? 0 : 1;
         animate opacity { duration: 420ms; easing: ease-out; }
-        Rectangle {
-            x: parent.width - 1px;
-            width: 1px;
-            height: parent.height;
-            background: Spatiu.linie;
-        }
-        VerticalLayout {
-            padding: 28px;
-            padding-top: 34px;
+
+        continut-coloana := VerticalLayout {
             spacing: 10px;
             Text {
                 text: Texte.meniu-ce-facem;
@@ -346,10 +324,13 @@ export component FereastraMeniu inherits Rectangle {
                     duration: 260ms + i * 110ms;
                     easing: ease-out;
                 }
+                // clicul pe rand **alege**, nu deschide; deschiderea e doar
+                // butonul sau Enter (Mihai, 2026-12-04). Trecerea cu mouse-ul
+                // nu mai schimba alegerea: muta ochii, nu si starea.
+                ales-cerut => { root.mutat(i); }
                 apasat => { root.deschide(i); }
-                intrat => { root.mutat(i); }
             }
-            Rectangle { vertical-stretch: 1; }
+            Rectangle { height: 12px; }
             Text {
                 text: Texte.meniu-taste;
                 font-family: Tema.font-mono;
@@ -357,137 +338,7 @@ export component FereastraMeniu inherits Rectangle {
                 letter-spacing: 1.6px;
                 color: Spatiu.text-tert;
                 wrap: word-wrap;
-            }
-        }
-    }
-
-    // ZONA 3: previzualizarea, sub banda marcii. Desenata inainte de marca,
-    // ca marca sa ramana deasupra cat tine mutarea din intrare.
-    dreapta := Rectangle {
-        x: root.latime-lista;
-        y: root.banda-marca;
-        width: root.latime-dreapta;
-        height: root.height - root.banda-marca;
-        opacity: root.intrare ? 0 : 1;
-        animate opacity { duration: 420ms; easing: ease-out; }
-
-        Rectangle {
-            x: 0; y: 0;
-            width: parent.width;
-            height: 1px;
-            background: Spatiu.linie;
-        }
-
-        VerticalLayout {
-            padding-left: 44px;
-            padding-right: 44px;
-            padding-top: 16px;
-            padding-bottom: 22px;
-            spacing: 14px;
-
-            HorizontalLayout {
-                spacing: 12px;
-                VerticalLayout {
-                    alignment: center;
-                    Text {
-                        text: Texte.previzualizare;
-                        font-family: Tema.font-mono;
-                        font-size: 10px;
-                        font-weight: 600;
-                        letter-spacing: 2.4px;
-                        color: Spatiu.text-tert;
-                    }
-                }
-                VerticalLayout {
-                    alignment: center;
-                    horizontal-stretch: 1;
-                    Rectangle { height: 1px; background: Spatiu.linie; }
-                }
-                VerticalLayout {
-                    alignment: center;
-                    Text {
-                        text: root.categorii.length > root.ales && root.ales >= 0
-                            ? root.categorii[root.ales].titlu : "";
-                        font-family: Tema.font-ui;
-                        font-size: 13px;
-                        color: Spatiu.text-secundar;
-                    }
-                }
-            }
-
-            // rama: pastreaza raportul ecranului (1440x900), ca previzualizarea
-            // sa nu intinda imaginea
-            Rectangle {
-                vertical-stretch: 1;
-                rama := Rectangle {
-                    height: min(parent.height, (parent.width - 2px) * 900 / 1440);
-                    width: self.height * 1440 / 900;
-                    x: (parent.width - self.width) / 2;
-                    y: (parent.height - self.height) / 2;
-                    border-radius: 11px;
-                    border-width: 1px;
-                    border-color: Spatiu.linie;
-                    background: Spatiu.rand.transparentize(0.4);
-                    clip: true;
-
-                    // ecranul care se deschide. Putin transparent: cerul se
-                    // vede prin el, deci se intelege ce se deschide fara sa
-                    // invite la citit (macheta: praful trece peste).
-                    if root.acum-ales: Image {
-                        x: 0; y: 0;
-                        width: parent.width;
-                        height: parent.height;
-                        source: root.previzualizare;
-                        image-fit: contain;
-                        opacity: 0.92;
-                    }
-
-                    // directiile care nu exista inca nu au ce previzualiza
-                    if !root.acum-ales: VerticalLayout {
-                        alignment: center;
-                        spacing: 14px;
-                        padding: 40px;
-                        HorizontalLayout {
-                            alignment: center;
-                            Rectangle {
-                                border-radius: 4px;
-                                border-width: 1px;
-                                border-color: Spatiu.accent;
-                                height: 22px;
-                                width: insigna.preferred-width + 16px;
-                                insigna := Text {
-                                    text: root.categorii.length > root.ales && root.ales >= 0
-                                        ? root.categorii[root.ales].insigna : "";
-                                    font-family: Tema.font-mono;
-                                    font-size: 10px;
-                                    font-weight: 600;
-                                    letter-spacing: 1.6px;
-                                    color: Spatiu.accent;
-                                    vertical-alignment: center;
-                                    horizontal-alignment: center;
-                                }
-                            }
-                        }
-                        Text {
-                            text: root.categorii.length > root.ales && root.ales >= 0
-                                ? root.categorii[root.ales].titlu : "";
-                            font-family: Tema.font-ui;
-                            font-size: 20px;
-                            font-weight: 600;
-                            color: Spatiu.text;
-                            horizontal-alignment: center;
-                        }
-                        Text {
-                            text: root.categorii.length > root.ales && root.ales >= 0
-                                ? root.categorii[root.ales].descriere : "";
-                            font-family: Tema.font-ui;
-                            font-size: 13.5px;
-                            color: Spatiu.text-secundar;
-                            horizontal-alignment: center;
-                            wrap: word-wrap;
-                        }
-                    }
-                }
+                horizontal-alignment: center;
             }
         }
     }
@@ -521,38 +372,36 @@ export component FereastraMeniu inherits Rectangle {
     // Steaua cazatoare: o data la 17 s, o traversare de 1,1 s pe diagonala.
     // Deocamdata pe ceas; cand firul de fundal va avea lucrari (etapa 34,
     // pasul 7), steaua se leaga de o lucrare terminata, nu de cronometru.
-    // Trece **prin banda marcii**, nu peste previzualizare: peste codul din
-    // previzualizare arata ca o zgarietura, nu ca o stea (vazut in film,
-    // 2026-12-04). De-aia si dunga e intinsa, mai culcata decat la 45 de
-    // grade: in banda nu incape o diagonala adevarata.
+    // Trece **pe deasupra**, prin banda goala de sus, nu peste coloana cu
+    // categorii: peste text arata ca o zgarietura, nu ca o stea (vazut in
+    // film, 2026-12-04). De-aia si dunga e intinsa, mai culcata decat la 45
+    // de grade.
     if root.activ && !root.intrare: Image {
         property <float> faza: min(mod(root.ceas, root.stea-la / 1ms) / 1100, 1.0);
         source: root.stea;
         width: 320px;
         height: 104px;
         image-fit: fill;
-        x: root.latime-lista + root.latime-dreapta * (0.04 + 0.78 * self.faza) - self.width / 2;
-        y: root.banda-marca * (0.04 + 0.50 * self.faza);
+        x: root.width * (0.08 + 0.80 * self.faza) - self.width / 2;
+        y: marca.y * (0.10 + 0.42 * self.faza);
         // se aprinde repede, se stinge lung, si dispare intre traversari
         opacity: self.faza >= 1.0
             ? 0
             : min(self.faza / 0.10, (1.0 - self.faza) / 0.45);
     }
 
-    // ZONA 2: marca. In intrare sta in mijloc; in meniu, ancorata sus in
-    // banda din dreapta (macheta: nu centrata in banda).
+    // Marca. In intrare sta in mijlocul ecranului, mare; in meniu urca
+    // deasupra coloanei, mai mica. E acelasi obiect, de-aia se poate muta.
     marca := Marca {
         sfera: root.sfera;
         puls: root.puls;
         marime: root.intrare ? 92px : 52px;
         width: self.preferred-width;
         height: self.preferred-height;
-        x: root.intrare
-            ? (root.width - self.width) / 2
-            : root.latime-lista + (root.latime-dreapta - self.width) / 2;
+        x: (root.width - self.width) / 2;
         y: root.intrare
             ? root.height / 2 - self.height / 2 - 34px
-            : min(44px, (root.banda-marca - self.height) / 2);
+            : max(46px, root.height * 0.13);
         animate x, y, marime { duration: 620ms; easing: ease-in-out; }
     }
 

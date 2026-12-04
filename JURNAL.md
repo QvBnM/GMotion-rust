@@ -2924,3 +2924,35 @@ generala: animatie continua doar sub `activ`.
 Steaua cazatoare merge deocamdata pe ceas (o traversare la 17 s). Pasul 7 al
 etapei 34 o cerea legata de o lucrare terminata pe firul de fundal; in meniu
 nu exista lucrari, deci legatura aia ramane pentru ecranele de lucru.
+
+---
+
+## 2026-12-04 — Meniul se face mic, iar categoriile raman intr-o bara laterala
+
+**Context.** Mihai, dupa ce a vazut meniul cu previzualizare in aplicatie: „nu
+mi place, vreau sa-l facem mic, renuntam la preview". Plus: randurile nu mai
+trebuie sa se „porneasca" la trecerea mouse-ului, deschiderea doar cu butonul
+sau Enter pe randul ales, iar din ecranele de lucru sa se poata intoarce in
+meniu. „Odata intrat in aplicatie, poate sa se formeze ca un fel de toolbar
+lateral cu acele categorii. Cum e la Opera."
+
+**Alternative.** Pentru pastrarea categoriilor dupa intrare: (a) nimic, se
+intra si gata, cu un buton „Meniu" in antet; (b) bara laterala ingusta cu
+categoriile, ca in Opera; (c) meniul ca ecran peste care se revine cu o tasta.
+
+**Motiv.** (b), ceruta explicit. Previzualizarea ecranului (si PNG-ul randat,
+si `unelte/previzualizare-meniu.sh`) **se anuleaza** — anuleaza decizia de
+mai devreme din aceeasi zi, „Meniul arata ecranul care se deschide". Motivul
+practic: meniul trebuia sa fie mic, iar previzualizarea era tot ecranul.
+Riscul de PNG invechit dispare odata cu ea.
+
+**Consecinte.** `BaraLaterala` sta in `comune.slint` si e pusa **o singura
+data, in shell** (`build_shell.rs`), nu in fiecare ecran: patru copii s-ar
+certa pe cote. Shell-ul decide si cat de lat e ecranul (`bara-lat`), si o
+ascunde pe meniu si pe „in curand" (`ULTIMUL_ECRAN_DE_LUCRU`), unde
+categoriile sunt chiar continutul. `CategorieMeniuUi` s-a mutat din
+`meniu.slint` in `comune.slint`, fiindca acum o folosesc amandoua. Lista vine
+tot din `Registru`, pe acelasi drum: o a doua lista scrisa de mana ar diverge.
+
+Clicul pe rand **alege**; deschide doar butonul sau Enter. Trecerea cu
+mouse-ul nu mai schimba nimic.

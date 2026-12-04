@@ -657,6 +657,12 @@ fn ruleaza() -> Result<(), String> {
                 }
                 return;
             }
+            // bara laterala: aceeasi lista, pe orice ecran de lucru. Se pune
+            // si cand s-a pornit cu `--fara-meniu`, altfel bara ar lipsi
+            // exact la cine lucreaza zilnic pe comparare.
+            m_ui.aplicatie()
+                .set_categorii_bara(categorii_ui(&s.meniu, limba));
+            m_ui.aplicatie().set_categorie_activa(s.meniu.ales as i32);
             if s.app.is_none() {
                 // Cat ruleaza compararea, formularul e blocat si nu se schimba:
                 // bataia ceasului (8 pe secunda) pune doar progresul. Pana pe
@@ -1705,6 +1711,12 @@ fn ruleaza() -> Result<(), String> {
         }));
         pe_stare!(meniu_ui.on_mutat(|st, i| st.meniu.alege(i)));
         pe_stare!(curand_ui.on_inapoi(|st| st.meniu.inapoi()));
+        // bara laterala de pe ecranele de lucru: aceleasi categorii, plus
+        // marca de sus care duce inapoi in meniu
+        pe_stare!(aplicatie.on_acasa(|st| st.meniu.inapoi()));
+        pe_stare!(aplicatie.on_alege_categoria(|st, i| {
+            st.meniu.deschide(i.max(0) as usize);
+        }));
         // Esc in meniu inchide aplicatia: e singurul ecran de unde nu mai e
         // nimic in spate
         let a = aplicatie.as_weak();
@@ -1764,7 +1776,10 @@ fn asigura_cerul(m: &FereastraMeniu, c: &FereastraCurand, facut: &std::cell::Cel
     m.set_praf(gmotion_fereastra::cer::praf_derivant(w, h));
     if intai {
         // sfera e litera „o" din marca; nu depinde de marimea ferestrei
-        m.set_sfera(gmotion_fereastra::cer::sfera(160, 0.09));
+        let sfera = gmotion_fereastra::cer::sfera(160, 0.09);
+        m.set_sfera(sfera.clone());
+        // aceeasi sfera e si marca din bara laterala
+        m.aplicatie().set_sfera_bara(sfera);
         // steaua cazatoare: nici ea nu tine de marimea ferestrei
         m.set_stea(gmotion_fereastra::cer::stea(210));
     }
