@@ -48,6 +48,20 @@ pub enum Eroare {
 
     #[error("[GM-PLAT-011] configurarea din {cale} nu poate fi citita: {detaliu}")]
     Configurare { cale: String, detaliu: String },
+
+    #[error("[GM-PLAT-012] nu pot descarca {url}: {detaliu}")]
+    ActualizareDescarcare { url: String, detaliu: String },
+
+    #[error("[GM-PLAT-013] versiunea publicata nu poate fi citita: {detaliu}")]
+    ActualizareManifest { detaliu: String },
+
+    #[error(
+        "[GM-PLAT-014] {fisier} descarcat nu e cel publicat: {detaliu}. Nu s-a inlocuit nimic"
+    )]
+    ActualizareVerificare { fisier: String, detaliu: String },
+
+    #[error("[GM-PLAT-015] nu pot inlocui {cale}: {detaliu}")]
+    ActualizareInlocuire { cale: String, detaliu: String },
 }
 
 impl Eroare {
@@ -64,6 +78,10 @@ impl Eroare {
             Eroare::RutaInvalida(_) => "GM-PLAT-009",
             Eroare::CerinteNeindeplinite { .. } => "GM-PLAT-010",
             Eroare::Configurare { .. } => "GM-PLAT-011",
+            Eroare::ActualizareDescarcare { .. } => "GM-PLAT-012",
+            Eroare::ActualizareManifest { .. } => "GM-PLAT-013",
+            Eroare::ActualizareVerificare { .. } => "GM-PLAT-014",
+            Eroare::ActualizareInlocuire { .. } => "GM-PLAT-015",
         }
     }
 }
@@ -144,6 +162,21 @@ mod teste {
                 primit: "p".into(),
             },
             Eroare::Configurare {
+                cale: "c".into(),
+                detaliu: "d".into(),
+            },
+            Eroare::ActualizareDescarcare {
+                url: "u".into(),
+                detaliu: "d".into(),
+            },
+            Eroare::ActualizareManifest {
+                detaliu: "d".into(),
+            },
+            Eroare::ActualizareVerificare {
+                fisier: "f".into(),
+                detaliu: "d".into(),
+            },
+            Eroare::ActualizareInlocuire {
                 cale: "c".into(),
                 detaliu: "d".into(),
             },

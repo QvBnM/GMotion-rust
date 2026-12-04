@@ -1396,7 +1396,7 @@ cautabil in jurnale vechi si in rapoarte de bug.
 |---|---|
 | `GM-CORE-*` | motorul de comparare |
 | `GM-DB-*` | conexiune, driver, citire obiecte — **alocate 001-012**, vezi `rust/db/CRATE.md` |
-| `GM-PLAT-*` | configurare, sesiuni, rutare — **alocate 001-011**, vezi `rust/platforma/CRATE.md` |
+| `GM-PLAT-*` | configurare, sesiuni, rutare — **alocate 001-015** (012-015: actualizarea), vezi `rust/platforma/CRATE.md` |
 | `GM-MOD-*` | module — **diff-obiecte: 001-018**, vezi `rust/module/diff-obiecte/CRATE.md` |
 | `GM-CLI-*` | linia de comanda — **alocate 001-008**, vezi `rust/cli/CRATE.md` |
 | `GM-UI-*` | fereastra, randare |
@@ -2866,3 +2866,31 @@ gradient alb-albastru, bun pe cer, invizibil pe alb. Deci marca ia culorile din
 tema, ca orice altceva: pe luminos numele e inchis si parantezele albastre.
 Ecranele spatiale raman pe cer indiferent de tema (decizia din 2026-11-28),
 deci acolo marca e mereu varianta de intuneric.
+
+---
+
+## 2026-12-04 — Actualizarea automata: exe publicat de GitHub, adus prin curl
+
+**Context.** Mihai: „m-am plictisit sa-ti cer comenzile ca sa iau ultima
+versiune". Singura cale era compilarea din sursa pe masina lui.
+
+**Decizia** (Mihai a ales varianta si locul anuntului):
+- GitHub Actions compileaza exe-urile la fiecare versiune si le pune in
+  release-ul fix `ultima`, cu `versiune.json`. Repo-ul e public, deci
+  compilarea pe Windows si gazduirea nu costa nimic. Fara certificat de
+  semnare (200-400 USD/an): Windows avertizeaza la prima pornire.
+  Alternativa respinsa: un lansator care compileaza local — tot cere Rust.
+- Aplicatia verifica singura la pornire si anunta jos in meniu si in
+  Despre. Randul din meniu e o abatere de la macheta, ceruta si aprobata
+  inainte (2026-12-04).
+- **Descarcarea prin `curl` al sistemului**, nu printr-o biblioteca HTTP
+  (`ureq`, `reqwest`): zero dependente noi, iar pe Windows `curl.exe` (in
+  `System32` din Windows 10 1803) foloseste Schannel, deci certificatele
+  firmei din magazinul Windows. Pretul: pe Windows 7 nu exista (acolo nu se
+  actualizeaza; `construieste-win7.bat` ramane calea), si curl nu citeste
+  proxy-ul din setarile Windows, doar `HTTPS_PROXY`. Daca proxy-ul firmei
+  il opreste, se reia decizia (WinHTTP are proxy-ul sistemului).
+- **`sha2` intra in `platforma`** pentru amprenta exe-ului: e deja in arbore
+  prin `core`, aceeasi versiune, nimic nou de compilat.
+- Coduri noi: `GM-PLAT-012` (descarcare), `013` (manifest), `014` (exe
+  altul decat cel publicat), `015` (inlocuire).

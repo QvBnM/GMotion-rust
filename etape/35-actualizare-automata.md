@@ -1,0 +1,74 @@
+# Etapa 35 — Actualizarea automata: exe-ul gata facut si butonul care il aduce
+
+**Stare:** NEPORNITA
+**Branch:** claude/clever-cerf-hjk2qh
+**Deschisa:** — · **Incheiata:** —
+
+## Scop
+
+Mihai ia ultima versiune fara git, fara Rust si fara sa ceara comenzi:
+GitHub compileaza `gmotion-ui.exe` si `gmotion.exe` la fiecare versiune noua
+si le pune la un link fix, iar aplicatia afla singura ca exista o versiune
+noua, o descarca, se inlocuieste si reporneste. Azi singura cale e
+compilarea din sursa pe masina lui.
+
+Decizia (varianta, costul, unde apare anuntul): `JURNAL.md`, 2026-12-04.
+
+## Criterii de terminare
+
+- [ ] **Workflow** `.github/workflows/ultima-versiune.yml`: la push pe
+      `main` sau `claude/**` compileaza pe Windows (release, `crt-static`, ca
+      sa nu ceara Visual C++ Redistributable) si publica in release-ul
+      `ultima`: `gmotion-ui.exe`, `gmotion.exe`, `versiune.json` (commit,
+      branch, data commit-ului, marimea si SHA-256 ale fiecarui exe). Un
+      push pe un branch mai vechi decat ce e publicat **nu** inlocuieste
+      versiunea publicata (aceeasi regula ca `unelte/ultima-versiune`).
+- [ ] **Rularea vazuta verde pe GitHub**, si `versiune.json` din release
+      descarcat si citit de `gmotion actualizare --verifica` din container.
+- [ ] `platforma::actualizare`: citeste manifestul, compara cu commit-ul
+      cu care a fost compilat binarul (`GMOTION_COMMIT`, pus de workflow),
+      descarca, verifica marimea si SHA-256, inlocuieste exe-ul care ruleaza
+      (redenumire, cu revenire daca pasul al doilea cade) si curata ce a
+      ramas de la actualizarea trecuta. Teste pe fiecare ramura, fara retea.
+- [ ] Erori cu cod nou `GM-PLAT-*`, inregistrate in `JURNAL.md` si
+      `rust/platforma/CRATE.md`.
+- [ ] `cli`: `gmotion actualizare --verifica` si `gmotion actualizare`,
+      probate **pe binarul adevarat** cu o sursa locala
+      (`GMOTION_ACTUALIZARE_URL=file://...`): versiune noua, aceeasi
+      versiune, manifest stricat, exe cu SHA gresit (nu se inlocuieste
+      nimic).
+- [ ] Fereastra: verificarea porneste singura la pornire, pe alt fir, si nu
+      intarzie intrarea. Daca exista versiune noua, meniul arata jos un rand
+      discret cu tasta care actualizeaza; acelasi lucru in Despre, unde se
+      poate si cauta de mana. Dupa actualizare aplicatia reporneste singura.
+      Fara retea sau fara GitHub: nimic in meniu, motivul in jurnal si in
+      Despre.
+- [ ] Textele noi trec prin `fereastra::texte`, in romana si engleza; fara
+      diacritice.
+- [ ] **Captura meniului cu randul nou**, langa capturile etapei 34, si
+      „da"-ul lui Mihai (abaterea de la macheta a fost ceruta inainte si
+      aprobata pe 2026-12-04).
+- [ ] Proba pe Windows a lui Mihai, in `STARE.md` (nu tine etapa deschisa):
+      descarca `gmotion-ui.exe` de la link, il porneste, iar la versiunea
+      urmatoare aplicatia se actualizeaza singura.
+- [ ] poarta verde: `unelte/verifica.sh` (inclusiv windows-msvc)
+- [ ] `STARE.md` actualizat
+- [ ] `JURNAL.md` completat
+
+## Pasi
+
+1. `platforma::actualizare` cu teste.
+2. `gmotion actualizare` in `cli`, probat pe binar.
+3. Workflow-ul; push; rularea urmarita pana la verde.
+4. Fereastra: globalul `Actualizare`, Despre, randul din meniu, repornirea.
+5. Documentele, poarta, push.
+
+## Jurnal de lucru
+
+- **2026-12-04** Criteriile scrise; etapa NEPORNITA. Etapa 34 ramane
+  ACTIVA pana spune Mihai ca a terminat meniul principal. Inceput
+  `platforma::actualizare` (necommis, in lucru).
+
+## Ce a iesit altfel decat planul
+
+Se completeaza la incheiere.

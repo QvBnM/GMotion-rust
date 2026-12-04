@@ -12,10 +12,12 @@
 //! - [`sesiune`] — progres salvat, cu spatiu de nume per modul;
 //! - [`configurare`] — ce se schimba fara recompilare;
 //! - [`jurnal`] — tinte per crate, plus tampon in memorie;
-//! - [`modul`] — contractul de modul, registrul si rutarea.
+//! - [`modul`] — contractul de modul, registrul si rutarea;
+//! - [`actualizare`] — versiunea publicata, descarcarea si inlocuirea exe-ului.
 //!
 //! Contractul complet e in `CRATE.md`.
 
+pub mod actualizare;
 pub mod cai;
 pub mod configurare;
 pub mod eroare;
