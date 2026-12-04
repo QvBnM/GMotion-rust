@@ -78,10 +78,24 @@ banda din dreapta, iar dedesubt previzualizarea — **chiar ecranul de
 comparare**, desenat la scara, sub praful stelar. Nu o schita a lui: o a doua
 macheta a aceluiasi ecran divergeaza si nimeni nu observa.
 
-**Urmatorul pas concret:** `rust/fereastra/ui/meniu.slint` dupa macheta asta.
-Partea nedecisa, de masurat intai: cat costa desenul ecranului de comparare la
-scara, intr-un dreptunghi din meniu. Daca e scump, se pune o captura generata
-la build din acelasi ecran — nu un desen facut de mana.
+**Meniul nou e in aplicatie** (`unelte\porneste.bat`, sau
+`cargo run -p gmotion-app`): cele trei zone, lista care se desfasoara pe
+alegerea curenta, previzualizarea cu rama in raportul 1440x900. Probat la
+1440x900 si 1024x768; capturile aplicatiei sunt langa macheta, in
+`cercetare/machete/meniu-previzualizare/capturi/aplicatie-meniu-*.png`.
+
+**Previzualizarea e un PNG randat din acelasi editor**, nu ecranul desenat viu:
+Slint nu scaleaza o componenta oarecare, iar aplicatia nu poate porni a doua
+platforma ca sa randeze singura. Imaginea se face cu
+`unelte/previzualizare-meniu.sh` si sta in
+`rust/fereastra/imagini/previzualizare-comparare.png`. **Se regenereaza in
+acelasi commit cu orice schimbare a editorului** — nimic nu verifica asta
+automat inca; e prima capcana activa de pe ecranul asta.
+
+**Urmatorul pas concret:** marca unica si in bara ecranelor de lucru (acolo e
+inca `g.motion`), cu culorile din tema. Apoi lucrurile mici ramase din macheta,
+listate in README-ul machetei: tagline-ul sub marca, praful peste
+previzualizare, explicatia lunga in randul desfasurat.
 
 Al doilea criteriu nou: **o singura marca**. Lockup-ul `<g(sfera)Motion/>`
 intra si in bara ecranelor de lucru, in locul lui `g.motion`, si isi ia

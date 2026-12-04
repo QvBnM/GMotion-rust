@@ -1,7 +1,9 @@
-// Meniul principal: de aici se alege ce face aplicatia. Stanga, directiile;
-// dreapta, marca pe cer. Nicio data din baza pe ecranul asta — de-aia isi
-// poate permite decorul, spre deosebire de ecranele de lucru (JURNAL.md,
-// 2026-11-28).
+// Meniul principal: de aici se alege ce face aplicatia. Trei zone (macheta
+// din 2026-12-04, `cercetare/machete/meniu-previzualizare/`): lista pe toata
+// inaltimea la stanga; marca ancorata sus in banda din dreapta; dedesubt
+// previzualizarea ecranului care se deschide. Nicio data din baza pe ecranul
+// asta — de-aia isi poate permite decorul, spre deosebire de ecranele de
+// lucru (JURNAL.md, 2026-11-28).
 //
 // Se strica astfel: categoriile se scriu aici de mana si nu mai vin din
 // registrul de module, deci un modul nou nu apare; sau cerul se deseneaza
@@ -21,14 +23,16 @@ export struct CategorieMeniuUi {
     acum: bool,
 }
 
-// Un rand din meniu. Alegerea curenta are chenar chihlimbar si bara din
-// stanga; hover doar lumineaza fondul.
+// Un rand din lista. Varianta „compacta" din macheta: un rand per directie,
+// iar cea aleasa se desfasoara cu descrierea si butonul de deschidere.
+// Inaltimea vine din continut, nu dintr-o cifra fixa: altfel descrierea
+// desfasurata se taie la prima traducere mai lunga.
 component Rand inherits Rectangle {
     in property <CategorieMeniuUi> cat;
     in property <bool> ales;
     callback apasat();
     callback intrat();
-    height: 62px;
+    height: continut.preferred-height;
     border-radius: 11px;
     border-width: 1px;
     border-color: root.ales ? Spatiu.accent : Spatiu.linie;
@@ -37,73 +41,107 @@ component Rand inherits Rectangle {
         : zona.has-hover ? Spatiu.rand-hover : Spatiu.rand;
     animate background, border-color { duration: 90ms; }
 
-    // bara din stanga a alegerii curente
-    if root.ales: Rectangle {
-        x: 0; y: 0; width: 3px; height: root.height;
-        background: Spatiu.accent;
-    }
+    continut := VerticalLayout {
+        padding: 14px;
+        spacing: 12px;
 
-    HorizontalLayout {
-        padding-left: 16px;
-        padding-right: 16px;
-        spacing: 14px;
-        VerticalLayout {
-            alignment: center;
-            Rectangle {
-                width: 28px;
-                height: 28px;
-                border-radius: 7px;
-                border-width: 1px;
-                border-color: root.cat.acum ? Spatiu.accent : Spatiu.linie;
-                background: root.cat.acum ? Spatiu.accent : transparent;
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 7px;
+                    border-width: 1px;
+                    border-color: root.cat.acum ? Spatiu.accent : Spatiu.linie;
+                    background: root.cat.acum ? Spatiu.accent : transparent;
+                    Text {
+                        text: root.cat.tasta;
+                        font-family: Tema.font-mono;
+                        font-size: 12px;
+                        font-weight: 600;
+                        color: root.cat.acum ? Spatiu.pe-accent : Spatiu.text-tert;
+                        vertical-alignment: center;
+                        horizontal-alignment: center;
+                    }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
                 Text {
-                    text: root.cat.tasta;
-                    font-family: Tema.font-mono;
-                    font-size: 12px;
+                    text: root.cat.titlu;
+                    font-family: Tema.font-ui;
+                    font-size: 15px;
                     font-weight: 600;
-                    color: root.cat.acum ? Spatiu.pe-accent : Spatiu.text-tert;
-                    vertical-alignment: center;
-                    horizontal-alignment: center;
+                    color: root.cat.acum ? Spatiu.text : Spatiu.text-secundar;
+                    overflow: elide;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    border-radius: 4px;
+                    border-width: 1px;
+                    border-color: root.cat.acum ? Spatiu.accent : Spatiu.linie;
+                    height: 20px;
+                    width: eticheta.preferred-width + 12px;
+                    eticheta := Text {
+                        text: root.cat.insigna;
+                        font-family: Tema.font-mono;
+                        font-size: 9.5px;
+                        font-weight: 600;
+                        letter-spacing: 1.2px;
+                        color: root.cat.acum ? Spatiu.accent : Spatiu.text-tert;
+                        vertical-alignment: center;
+                        horizontal-alignment: center;
+                    }
                 }
             }
         }
-        VerticalLayout {
-            alignment: center;
-            spacing: 2px;
-            horizontal-stretch: 1;
-            Text {
-                text: root.cat.titlu;
-                font-family: Tema.font-ui;
-                font-size: 16px;
-                font-weight: 600;
-                color: root.cat.acum ? Spatiu.text : Spatiu.text-secundar;
-                overflow: elide;
-            }
+
+        // desfasurarea alegerii curente
+        if root.ales: VerticalLayout {
+            padding-left: 38px;
+            spacing: 12px;
             Text {
                 text: root.cat.descriere;
                 font-family: Tema.font-mono;
-                font-size: 11.5px;
-                color: Spatiu.text-tert;
-                overflow: elide;
+                font-size: 12px;
+                color: Spatiu.text-secundar;
+                wrap: word-wrap;
             }
-        }
-        VerticalLayout {
-            alignment: center;
-            Rectangle {
-                border-radius: 4px;
-                border-width: 1px;
-                border-color: root.cat.acum ? Spatiu.accent : Spatiu.linie;
-                height: 20px;
-                width: eticheta.preferred-width + 12px;
-                eticheta := Text {
-                    text: root.cat.insigna;
-                    font-family: Tema.font-mono;
-                    font-size: 9.5px;
-                    font-weight: 600;
-                    letter-spacing: 1.2px;
-                    color: root.cat.acum ? Spatiu.accent : Spatiu.text-tert;
-                    vertical-alignment: center;
-                    horizontal-alignment: center;
+            if root.cat.acum: Rectangle {
+                height: 44px;
+                border-radius: 9px;
+                background: Spatiu.accent;
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 10px;
+                    VerticalLayout {
+                        alignment: center;
+                        Text {
+                            text: Texte.deschide;
+                            font-family: Tema.font-ui;
+                            font-size: 14px;
+                            font-weight: 600;
+                            color: Spatiu.pe-accent;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Text {
+                            text: "Enter"; // text-permis: tasta
+                            font-family: Tema.font-mono;
+                            font-size: 11.5px;
+                            color: Spatiu.pe-accent;
+                            opacity: 0.7;
+                        }
+                    }
+                }
+                buton := TouchArea {
+                    clicked => { root.apasat(); }
                 }
             }
         }
@@ -191,6 +229,14 @@ export component FereastraMeniu inherits Rectangle {
     // cerul si sfera, facute in Rust (`fereastra::cer`) si puse aici
     in property <image> cer;
     in property <image> sfera;
+    // Previzualizarea: **ecranul care se deschide**, nu un desen al lui.
+    // Vine gata randat din `fereastra::previzualizare`, din acelasi editor.
+    // Goala pentru directiile care nu exista inca: atunci se arata panoul
+    // „in curand".
+    // Imaginea e randata din acelasi editor (`unelte/previzualizare-meniu.sh`)
+    // si incorporata in binar. Daca editorul se schimba, se regenereaza in
+    // acelasi commit: altfel meniul arata un ecran care nu mai exista.
+    in property <image> previzualizare: @image-url("../imagini/previzualizare-comparare.png");
     in property <[CategorieMeniuUi]> categorii;
     in-out property <int> ales;
     // intrarea: marca in mijloc, pasii de pornire dedesubt. Cand se termina
@@ -211,6 +257,17 @@ export component FereastraMeniu inherits Rectangle {
     callback sari();
     public function intra() { taste.focus(); }
 
+    // Cotele celor trei zone. Fereastra se redimensioneaza, deci nicio
+    // latime nu e fixa: lista sta intre 320 si 430 px, banda marcii intre
+    // 132 si 230. Sub minime, lista ar taia titlurile.
+    // 320 px e minimul la care „Comparare obiecte" si insigna incap pe
+    // acelasi rand fara sa se taie titlul (probat la 1024x768).
+    property <length> latime-lista: min(430px, max(320px, root.width * 0.28));
+    property <length> latime-dreapta: root.width - root.latime-lista;
+    property <length> banda-marca: min(230px, max(132px, root.height * 0.26));
+    property <bool> acum-ales: root.categorii.length > root.ales && root.ales >= 0
+        ? root.categorii[root.ales].acum : false;
+
     Image {
         x: 0; y: 0;
         width: root.width;
@@ -219,43 +276,194 @@ export component FereastraMeniu inherits Rectangle {
         image-fit: fill;
     }
 
-    // stanga: directiile. In intrare sunt stinse si putin mai jos.
-    stanga := VerticalLayout {
-        x: 56px;
-        width: min(540px, root.width * 0.42);
-        y: (root.height - self.preferred-height) / 2;
-        height: self.preferred-height;
-        spacing: 10px;
+    // ZONA 1: lista, pe toata inaltimea, la stanga. In intrare e stinsa.
+    stanga := Rectangle {
+        x: 0; y: 0;
+        width: root.latime-lista;
+        height: root.height;
+        background: Spatiu.rand.transparentize(0.3);
         opacity: root.intrare ? 0 : 1;
         animate opacity { duration: 420ms; easing: ease-out; }
-        Text {
-            text: Texte.meniu-ce-facem;
-            font-family: Tema.font-mono;
-            font-size: 10.5px;
-            font-weight: 600;
-            letter-spacing: 2.4px;
-            color: Spatiu.text-tert;
+        Rectangle {
+            x: parent.width - 1px;
+            width: 1px;
+            height: parent.height;
+            background: Spatiu.linie;
         }
-        for c[i] in root.categorii: Rand {
-            cat: c;
-            ales: root.ales == i;
-            apasat => { root.deschide(i); }
-            intrat => { root.mutat(i); }
+        VerticalLayout {
+            padding: 28px;
+            padding-top: 34px;
+            spacing: 10px;
+            Text {
+                text: Texte.meniu-ce-facem;
+                font-family: Tema.font-mono;
+                font-size: 10.5px;
+                font-weight: 600;
+                letter-spacing: 2.4px;
+                color: Spatiu.text-tert;
+            }
+            for c[i] in root.categorii: Rand {
+                cat: c;
+                ales: root.ales == i;
+                apasat => { root.deschide(i); }
+                intrat => { root.mutat(i); }
+            }
+            Rectangle { vertical-stretch: 1; }
+            Text {
+                text: Texte.meniu-taste;
+                font-family: Tema.font-mono;
+                font-size: 10.5px;
+                letter-spacing: 1.6px;
+                color: Spatiu.text-tert;
+                wrap: word-wrap;
+            }
         }
     }
 
-    // marca: in mijloc cat tine intrarea, apoi in dreapta meniului
+    // ZONA 3: previzualizarea, sub banda marcii. Desenata inainte de marca,
+    // ca marca sa ramana deasupra cat tine mutarea din intrare.
+    dreapta := Rectangle {
+        x: root.latime-lista;
+        y: root.banda-marca;
+        width: root.latime-dreapta;
+        height: root.height - root.banda-marca;
+        opacity: root.intrare ? 0 : 1;
+        animate opacity { duration: 420ms; easing: ease-out; }
+
+        Rectangle {
+            x: 0; y: 0;
+            width: parent.width;
+            height: 1px;
+            background: Spatiu.linie;
+        }
+
+        VerticalLayout {
+            padding-left: 44px;
+            padding-right: 44px;
+            padding-top: 16px;
+            padding-bottom: 22px;
+            spacing: 14px;
+
+            HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    alignment: center;
+                    Text {
+                        text: Texte.previzualizare;
+                        font-family: Tema.font-mono;
+                        font-size: 10px;
+                        font-weight: 600;
+                        letter-spacing: 2.4px;
+                        color: Spatiu.text-tert;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    Rectangle { height: 1px; background: Spatiu.linie; }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Text {
+                        text: root.categorii.length > root.ales && root.ales >= 0
+                            ? root.categorii[root.ales].titlu : "";
+                        font-family: Tema.font-ui;
+                        font-size: 13px;
+                        color: Spatiu.text-secundar;
+                    }
+                }
+            }
+
+            // rama: pastreaza raportul ecranului (1440x900), ca previzualizarea
+            // sa nu intinda imaginea
+            Rectangle {
+                vertical-stretch: 1;
+                rama := Rectangle {
+                    height: min(parent.height, (parent.width - 2px) * 900 / 1440);
+                    width: self.height * 1440 / 900;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: 11px;
+                    border-width: 1px;
+                    border-color: Spatiu.linie;
+                    background: Spatiu.rand.transparentize(0.4);
+                    clip: true;
+
+                    // ecranul care se deschide. Putin transparent: cerul se
+                    // vede prin el, deci se intelege ce se deschide fara sa
+                    // invite la citit (macheta: praful trece peste).
+                    if root.acum-ales: Image {
+                        x: 0; y: 0;
+                        width: parent.width;
+                        height: parent.height;
+                        source: root.previzualizare;
+                        image-fit: contain;
+                        opacity: 0.92;
+                    }
+
+                    // directiile care nu exista inca nu au ce previzualiza
+                    if !root.acum-ales: VerticalLayout {
+                        alignment: center;
+                        spacing: 14px;
+                        padding: 40px;
+                        HorizontalLayout {
+                            alignment: center;
+                            Rectangle {
+                                border-radius: 4px;
+                                border-width: 1px;
+                                border-color: Spatiu.accent;
+                                height: 22px;
+                                width: insigna.preferred-width + 16px;
+                                insigna := Text {
+                                    text: root.categorii.length > root.ales && root.ales >= 0
+                                        ? root.categorii[root.ales].insigna : "";
+                                    font-family: Tema.font-mono;
+                                    font-size: 10px;
+                                    font-weight: 600;
+                                    letter-spacing: 1.6px;
+                                    color: Spatiu.accent;
+                                    vertical-alignment: center;
+                                    horizontal-alignment: center;
+                                }
+                            }
+                        }
+                        Text {
+                            text: root.categorii.length > root.ales && root.ales >= 0
+                                ? root.categorii[root.ales].titlu : "";
+                            font-family: Tema.font-ui;
+                            font-size: 20px;
+                            font-weight: 600;
+                            color: Spatiu.text;
+                            horizontal-alignment: center;
+                        }
+                        Text {
+                            text: root.categorii.length > root.ales && root.ales >= 0
+                                ? root.categorii[root.ales].descriere : "";
+                            font-family: Tema.font-ui;
+                            font-size: 13.5px;
+                            color: Spatiu.text-secundar;
+                            horizontal-alignment: center;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ZONA 2: marca. In intrare sta in mijloc; in meniu, ancorata sus in
+    // banda din dreapta (macheta: nu centrata in banda).
     marca := Marca {
         sfera: root.sfera;
-        marime: root.intrare ? 92px : 64px;
+        marime: root.intrare ? 92px : 52px;
         width: self.preferred-width;
         height: self.preferred-height;
         x: root.intrare
             ? (root.width - self.width) / 2
-            : min(540px, root.width * 0.42) + 56px + (root.width - min(540px, root.width * 0.42) - 56px - self.width) / 2;
+            : root.latime-lista + (root.latime-dreapta - self.width) / 2;
         y: root.intrare
             ? root.height / 2 - self.height / 2 - 34px
-            : (root.height - self.height) / 2;
+            : min(44px, (root.banda-marca - self.height) / 2);
         animate x, y, marime { duration: 620ms; easing: ease-in-out; }
     }
 
@@ -289,16 +497,19 @@ export component FereastraMeniu inherits Rectangle {
         }
     }
 
+    // in intrare, indicatia „orice tasta sare peste", jos pe mijloc
     Text {
         x: 0;
         y: root.height - self.preferred-height - 22px;
         width: root.width;
         horizontal-alignment: center;
-        text: root.intrare ? Texte.meniu-sari : Texte.meniu-taste;
+        text: Texte.meniu-sari;
         font-family: Tema.font-mono;
         font-size: 10.5px;
         letter-spacing: 1.6px;
         color: Spatiu.text-tert;
+        opacity: root.intrare ? 1 : 0;
+        animate opacity { duration: 260ms; }
     }
 
     // in intrare, un clic oriunde sare peste

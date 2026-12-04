@@ -67,12 +67,21 @@ Probat la 1440x900 si la 1024x768 (minimul din auditul 2026-11-23).
 
 ## Capturi
 
-| Fisier | Ce arata |
-|---|---|
-| `capturi/meniu-1440x900.png` | meniul intreg |
-| `capturi/meniu-1024x768.png` | acelasi meniu la rezolutia minima |
-| `capturi/comparare-intunecat-1440x900.png` | ecranul de comparare, tema intunecata |
-| `capturi/comparare-luminos-1440x900.png` | acelasi ecran, tema luminoasa |
+| Fisier | Ce arata | Pereche |
+|---|---|---|
+| `capturi/meniu-1440x900.png` | macheta, meniul intreg | `aplicatie-meniu-1440x900.png` |
+| `capturi/meniu-1024x768.png` | macheta la rezolutia minima | `aplicatie-meniu-1024x768.png` |
+| `capturi/aplicatie-meniu-1440x900.png` | **aplicatia**, acelasi meniu | |
+| `capturi/aplicatie-meniu-1024x768.png` | **aplicatia** la 1024x768 | |
+| `capturi/comparare-intunecat-1440x900.png` | ecranul de comparare, tema intunecata | |
+| `capturi/comparare-luminos-1440x900.png` | acelasi ecran, tema luminoasa | |
+
+Capturile aplicatiei se refac din `rust/`:
+
+```
+cargo run --profile proba -p gmotion-app --example captura_meniu -- <director> \
+    [--latime 1024 --inaltime 768]
+```
 
 ## Cum se deschide
 
@@ -91,8 +100,25 @@ Fonturile: macheta foloseste Outfit / Inter / JetBrains Mono, fiindca Geist si
 Geist Mono (cele din aplicatie) nu sunt pe Google Fonts. Diferenta se vede la
 litere, nu la cote.
 
+## Ce e facut in aplicatie
+
+`rust/fereastra/ui/meniu.slint` e refacut dupa macheta: cele trei zone, lista
+compacta care se desfasoara pe alegerea curenta, marca ancorata sus si
+previzualizarea cu rama in raportul 1440x900. Latimile sunt in `min`/`max`,
+deci meniul tine si la 1024x768.
+
+**Previzualizarea e un PNG randat din acelasi editor**, nu ecranul desenat
+viu. Slint nu poate desena o componenta la scara intr-un dreptunghi, iar
+aplicatia nu poate porni a doua platforma ca sa randeze singura (vezi
+`unelte/previzualizare-meniu.sh`). Imaginea sta in
+`rust/fereastra/imagini/previzualizare-comparare.png` si **se regenereaza in
+acelasi commit cu orice schimbare a editorului** — altfel meniul arata un
+ecran care nu mai exista. Deocamdata nimic nu verifica asta automat.
+
 ## Ce nu e inca facut
 
-Nimic din asta nu e in `rust/`. Urmatorul pas e `rust/fereastra/ui/meniu.slint`
-dupa macheta asta, si marca unica in bara ecranelor de lucru, in locul lui
-`g.motion` de azi. Criteriile intra in `etape/34-tema-spatiala.md`.
+- marca din bara ecranelor de lucru (acolo e inca `g.motion`);
+- tagline-ul de sub marca in meniu (`BEFORE // T-SQL DIFF ENGINE // AFTER`);
+- praful stelar nu trece peste previzualizare, doar se vede prin ea
+  (previzualizarea e la 92% opacitate);
+- randul desfasurat arata descrierea scurta, nu explicatia lunga din macheta.

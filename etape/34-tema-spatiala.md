@@ -48,6 +48,9 @@ Decizia si limitele: `JURNAL.md`, 2026-11-28. Machetele:
       marca ancorata sus, iar previzualizarea e ecranul de comparare desenat la
       scara, nu o schita a lui. Captura la 1440x900 **si** la 1024x768, langa
       macheta, cu „da"-ul lui Mihai pe fiecare pereche.
+      *Facut: ecranul si capturile aplicatiei
+      (`capturi/aplicatie-meniu-*.png`), langa macheta la aceeasi rezolutie.
+      Ramane „da"-ul lui Mihai.*
 - [ ] **O singura marca**: lockup-ul din meniu si in bara ecranelor de lucru,
       in locul lui `g.motion`, cu culorile din tema (pe „luminos" numele nu mai
       e gradient alb). Captura in ambele teme.
@@ -76,6 +79,28 @@ Decizia si limitele: `JURNAL.md`, 2026-11-28. Machetele:
 8. Capturile, langa machete, pentru „da"-ul lui Mihai.
 
 ## Jurnal de lucru
+
+- **2026-12-04, dupa-amiaza — meniul nou e in aplicatie.** `meniu.slint`
+  refacut pe cele trei zone: lista compacta la stanga (randul ales se
+  desfasoara cu descrierea si butonul `Deschide`), marca ancorata sus in banda
+  din dreapta, previzualizarea dedesubt intr-o rama in raportul 1440x900.
+  Latimile in `min`/`max`, probat la 1440x900 si 1024x768 (`captura_meniu`).
+
+  **Previzualizarea e un PNG randat din acelasi editor**, nu ecranul desenat
+  viu, si asta a fost singura decizie de implementare: Slint nu are scalare
+  pentru o componenta oarecare, iar aplicatia nu poate porni a doua platforma
+  (`MinimalSoftwareWindow` cere `set_platform`, care se cheama o data) ca sa
+  randeze singura ecranul intr-un `SharedPixelBuffer`. Deci imaginea se face
+  cu `unelte/previzualizare-meniu.sh`, din acelasi `captura`, si se
+  commiteaza — exact varianta de rezerva scrisa in decizie.
+
+  **Pretul, scris aici ca sa nu se uite:** imaginea se invecheste. Se
+  regenereaza in acelasi commit cu orice schimbare a editorului; nimic nu
+  verifica asta automat inca. O verificare in poarta ar insemna randarea
+  editorului la fiecare rulare.
+
+  **Ce a iesit altfel:** la 1024x768 lista de 248 px taia titlurile
+  („Comparare…"). Minimul a urcat la 320 px, cifra probata, nu ghicita.
 
 - **2026-12-04 — meniul se regandeste: lista pe stanga, ecranul pe dreapta.**
   Mihai, dupa ce a vazut meniul aprobat: nu se vede ce se deschide. Macheta
