@@ -1074,6 +1074,13 @@ export component Marca inherits Rectangle {
     in property <bool> la-stanga;
     // 0..1, respiratia haloului. 0 = fara halou, deci fara animatie.
     in property <float> puls;
+    // 0..1, cat s-a asamblat marca in jurul sferei: parantezele se aprind
+    // intai, apoi „g" vine din dreapta, apoi „Motion" se ridica. Sfera e
+    // facuta in Rust si vine gata asamblata (`cer::sfera_asamblare`).
+    in property <float> aparitie: 1.0;
+    property <float> p-paranteze: min(1.0, max(0.0, (root.aparitie - 0.05) / 0.35));
+    property <float> p-glifa: min(1.0, max(0.0, (root.aparitie - 0.30) / 0.45));
+    property <float> p-cuvant: min(1.0, max(0.0, (root.aparitie - 0.45) / 0.50));
     // Marca e un dreptunghi cu un rand inauntru, nu un rand: un `if` nu se
     // vede intr-o componenta care **mosteneste** `HorizontalLayout` (partile
     // `<`, `g`, `Motion`, `/>` lipseau cu totul din capul barii, 2026-12-05),
@@ -1088,16 +1095,21 @@ export component Marca inherits Rectangle {
                 font-family: Tema.font-mono;
                 font-size: root.marime * 0.5;
                 color: Spatiu.text-tert;
+                opacity: root.p-paranteze;
             }
         }
         if !root.doar-sfera: VerticalLayout {
             alignment: center;
+            // vine din dreapta, spre locul ei. Mutarea se face din marginea
+            // coloanei: intr-un layout, `x` si `y` sunt ale layout-ului.
+            padding-left: (1.0 - root.p-glifa) * root.marime * 0.30;
             Text {
                 text: "g"; // text-permis: marca
                 font-family: Tema.font-mono;
                 font-size: root.marime;
                 font-weight: 800;
                 color: Spatiu.accent;
+                opacity: root.p-glifa;
             }
         }
         VerticalLayout {
@@ -1129,6 +1141,8 @@ export component Marca inherits Rectangle {
         }
         if !root.doar-sfera: VerticalLayout {
             alignment: center;
+            // se ridica la locul ei, din aceeasi pricina prin padding
+            padding-top: (1.0 - root.p-cuvant) * root.marime * 0.16;
             Text {
                 text: "Motion"; // text-permis: marca
                 font-family: Tema.font-ui;
@@ -1136,6 +1150,7 @@ export component Marca inherits Rectangle {
                 font-weight: 700;
                 letter-spacing: -1.6px;
                 color: Spatiu.text;
+                opacity: root.p-cuvant;
             }
         }
         if !root.doar-sfera: VerticalLayout {
@@ -1145,6 +1160,7 @@ export component Marca inherits Rectangle {
                 font-family: Tema.font-mono;
                 font-size: root.marime * 0.5;
                 color: Spatiu.text-tert;
+                opacity: root.p-paranteze;
             }
         }
     }

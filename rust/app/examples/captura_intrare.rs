@@ -74,7 +74,7 @@ fn main() {
     m.set_cer(cer.clone());
     c.set_cer(cer);
     m.set_sfera(gmotion_fereastra::cer::sfera(160, 0.09));
-    m.set_praf(gmotion_fereastra::cer::praf_derivant(w, h));
+    m.set_panglici(gmotion_fereastra::cer::panglici(w, h));
     m.set_stea(gmotion_fereastra::cer::stea(210));
     // capturile arata intrarea asa cum o vede cineva care se uita la ea:
     // straturile care se misca exista doar cat ecranul e activ
@@ -148,6 +148,26 @@ fn main() {
             std::thread::sleep(std::time::Duration::from_millis(60));
         }
     };
+
+    // intrarea, in cei trei timpi ai machetei (`?faza=0,1,2`): nucleul
+    // singur, celulele care vin, marca intreaga
+    for (nume, asamblare, progres) in [
+        ("intrare-faza0.png", 0.30f32, 0.0f32),
+        ("intrare-faza1.png", 0.74, 0.6),
+        ("intrare-faza2.png", 1.0, 1.0),
+    ] {
+        m.aplicatie().set_ecran(FereastraIntrare::ECRAN);
+        m.set_aparitie(asamblare);
+        m.set_progres(progres);
+        m.set_sfera(gmotion_fereastra::cer::sfera_asamblare(
+            160, 0.09, true, true, asamblare,
+        ));
+        desen(&mut buf, 6);
+        scrie(&buf, nume);
+    }
+    m.set_aparitie(1.0);
+    m.set_sfera(gmotion_fereastra::cer::sfera(160, 0.09));
+    m.set_progres(0.6);
 
     // intrarea, apoi fiecare stare a barii pe un ecran de lucru
     for (nume, ecran, lata, deschisa) in [

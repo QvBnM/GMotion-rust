@@ -9,24 +9,6 @@ si unde e relevant **Consecinte**.
 
 ---
 
-## 2026-11-17 — Codul Python se inghetata in `mostenire/`, nu se sterge
-
-**Context.** GMotion v3.4 e in productie in Python. Rescrierea in Rust porneste
-de la aceleasi commit-uri.
-
-**Alternative.** (a) Python-ul ramane in dezvoltare paralela; (b) se sterge
-acum, raman doar in istoricul git; (c) se inghetata in repo.
-
-**Motiv.** (c). Harness-ul de conformitate are nevoie de `motor.py` si `ui.py`
-ca sa poata regenera fixture-urile, si etapa de paritate are nevoie de o
-versiune care nu se misca. Dezvoltarea paralela ar face tinta de paritate
-mobila; stergerea ar scoate plasa de siguranta.
-
-**Consecinte.** `mostenire/` nu se modifica niciodata. Se sterge abia dupa ce
-Rust-ul trece paritatea pe baze reale.
-
----
-
 ## 2026-11-17 — CLI headless inainte de interfata
 
 **Context.** Planul initial trecea de la `db` si `platforma` direct la
@@ -3075,3 +3057,77 @@ face fiecare apel propriul lui fisier.
 Regula din `CLAUDE.md` 6 despre lacat la variabile de mediu are acum o sora:
 orice stare partajata intre teste din acelasi proces — si un fisier temporar cu
 nume previzibil e stare partajata — trebuie sa fie unica pe apel.
+
+---
+
+## 2026-12-05 — Intrarea in trei timpi se deseneaza pe cadru, nu se coace
+
+**Context.** `cer::sfera_asamblare` adauga cei trei timpi ai machetei:
+nucleul se aprinde, celulele vin din departare, carcasa se inchide peste ele.
+
+**Alternative.** (a) se coc cateva zeci de cadre la pornire si ecranul le
+arata pe rand; (b) fiecare cadru se deseneaza la bataia ceasului.
+
+**Motiv.** (b), si cifra decide, nu parerea: `masura_cer` spune 0,8 ms pentru
+o sfera de 160 px. La 25 de cadre pe secunda inseamna 2% dintr-un nucleu,
+numai cat tine intrarea, si niciun octet tinut minte — fata de ~5 MB de cadre
+coapte si o pornire mai lunga cu un sfert de secunda.
+
+**Consecinte.** Un `Timer` de 40 ms, pornit doar cand sesiunea incepe cu
+intrarea, se opreste singur cand asamblarea ajunge la 1; `sari` il opreste si
+lasa marca intreaga.
+
+---
+
+## 2026-12-05 — Fundalul intrarii: panglici in locul prafului care deriva
+
+**Context.** Macheta zonelor cere panglici — doua manunchiuri de fire, de la
+chihlimbar (Before) la turcoaz (After) — nu praful care deriva de pana acum.
+
+**Alternative.** (a) stratul deriva pe orizontala, ca praful; (b) sta pe loc
+si se leagana cativa pixeli.
+
+**Motiv.** (b). Degradeul pe latime spune care capat e Before si care After;
+plimbarea lui ar sterge tocmai asta. Imaginea se face cu o margine de 9 px,
+iar ecranul o misca pe doua perioade lungi, deci costul ramane o compunere,
+nu un desen.
+
+**Consecinte.** `cer::praf_derivant` s-a scos (nu mai avea cine sa-l ceara),
+si cu el `Panza::aduna_ciclic`. Firele sunt cu 60% mai aprinse decat in
+macheta: acolo cad pe un fond curat, aici peste cerul cu praf, si se pierdeau
+in el.
+
+---
+
+## 2026-12-05 — Un `if` nu se vede intr-o componenta care mosteneste un layout
+
+**Context.** `Marca` mostenea `HorizontalLayout` si tinea partile `<`, `g`,
+`Motion`, `/>` sub `if !doar-sfera`. In capul barii late nu aparea niciuna:
+se vedea sfera singura, restul lipsea cu totul, desi conditia era falsa.
+
+**Motiv.** Acelasi `if` pus intr-un `HorizontalLayout` folosit **ca element**
+merge. Deci `Marca` e un `Rectangle` cu un rand inauntru.
+
+**Consecinte.** Regula de retinut pentru orice componenta viitoare care
+mosteneste un layout: copiii conditionati se pun in layout-ul dinauntru.
+
+---
+
+
+## 2026-11-17 — Codul Python se inghetata in `mostenire/`, nu se sterge
+
+**Context.** GMotion v3.4 e in productie in Python. Rescrierea in Rust porneste
+de la aceleasi commit-uri.
+
+**Alternative.** (a) Python-ul ramane in dezvoltare paralela; (b) se sterge
+acum, raman doar in istoricul git; (c) se inghetata in repo.
+
+**Motiv.** (c). Harness-ul de conformitate are nevoie de `motor.py` si `ui.py`
+ca sa poata regenera fixture-urile, si etapa de paritate are nevoie de o
+versiune care nu se misca. Dezvoltarea paralela ar face tinta de paritate
+mobila; stergerea ar scoate plasa de siguranta.
+
+**Consecinte.** `mostenire/` nu se modifica niciodata. Se sterge abia dupa ce
+Rust-ul trece paritatea pe baze reale.
+
+---

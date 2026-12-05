@@ -1704,14 +1704,54 @@ fn ruleaza() -> Result<(), String> {
             },
         );
     }
+    // Asamblarea marcii, in trei timpi, cat tin pasii de pornire: nucleul se
+    // aprinde, celulele vin din departare, carcasa se inchide peste ele
+    // (`cer::sfera_asamblare`). Sfera se deseneaza la fiecare bataie, nu se
+    // coc zeci de cadre inainte: una de 160 px tine sub o milisecunda
+    // (`masura_cer`), iar intrarea n-are altceva de desenat. La capat,
+    // ceasul se opreste si ramane sfera intreaga.
+    let ceas_marca = Rc::new(slint::Timer::default());
+    if stare.borrow().meniu.unde == gmotion_app::meniu::Pornire::Intrare {
+        let m = meniu_ui.as_weak();
+        let ceas = ceas_marca.clone();
+        let c = ceas_marca.clone();
+        let inceput = std::time::Instant::now();
+        let durata = 0.190 * pasi_pornire.len().max(1) as f32;
+        c.start(
+            slint::TimerMode::Repeated,
+            std::time::Duration::from_millis(40),
+            move || {
+                let Some(m) = m.upgrade() else {
+                    ceas.stop();
+                    return;
+                };
+                let asamblare = (inceput.elapsed().as_secs_f32() / durata).min(1.0);
+                m.set_aparitie(asamblare);
+                m.set_sfera(gmotion_fereastra::cer::sfera_asamblare(
+                    160, 0.09, true, true, asamblare,
+                ));
+                if asamblare >= 1.0 {
+                    ceas.stop();
+                }
+            },
+        );
+    }
     {
         let s = stare.clone();
         let d = deseneaza.clone();
         let ceas = ceas_intrare.clone();
+        let ceas_m = ceas_marca.clone();
+        let m = meniu_ui.as_weak();
         meniu_ui.on_sari(move || {
             if s.borrow_mut().meniu.sari_intrarea() {
                 actiune("meniu", "sari_intrarea", "", false);
                 ceas.stop();
+                // marca ramane intreaga: bara laterala o ia de aici
+                ceas_m.stop();
+                if let Some(m) = m.upgrade() {
+                    m.set_aparitie(1.0);
+                    m.set_sfera(gmotion_fereastra::cer::sfera(160, 0.09));
+                }
                 d();
             }
         });
@@ -1793,8 +1833,8 @@ fn asigura_cerul(m: &FereastraIntrare, c: &FereastraCurand, facut: &std::cell::C
     let imagine = gmotion_fereastra::cer::cer(w, h);
     m.set_cer(imagine.clone());
     c.set_cer(imagine);
-    // stratul care deriva peste cer, in meniu: tot o imagine facuta o data
-    m.set_praf(gmotion_fereastra::cer::praf_derivant(w, h));
+    // panglicile peste cer, in intrare: tot o imagine facuta o data
+    m.set_panglici(gmotion_fereastra::cer::panglici(w, h));
     if intai {
         // sfera e litera „o" din marca; nu depinde de marimea ferestrei
         m.set_sfera(gmotion_fereastra::cer::sfera(160, 0.09));

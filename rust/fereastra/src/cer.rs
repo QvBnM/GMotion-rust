@@ -145,14 +145,6 @@ impl Panza {
         self.p[i + 3] = (vechi_a + 255.0 * a).min(255.0) as u8;
     }
 
-    /// Ca `aduna`, dar inchide marginea stanga-dreapta: boabele de la capat
-    /// se adauga si la celalalt capat, deci stratul se poate pune de doua ori
-    /// cap la cap fara cusatura. Doar pentru straturile care deriva.
-    fn aduna_ciclic(&mut self, x: i32, y: i32, c: [f32; 3], a: f32) {
-        let lat = self.lat as i32;
-        self.aduna(x.rem_euclid(lat), y, c, a);
-    }
-
     fn pune(&mut self, x: u32, y: u32, c: [f32; 3], a: f32) {
         let i = ((y as usize) * (self.lat as usize) + x as usize) * 4;
         for (k, canal) in c.iter().enumerate() {
@@ -356,6 +348,41 @@ pub fn sfera(latura: u32, fisura: f32) -> Image {
 /// **Un singur motor**: `sfera` e asta cu amandoua aprinse. O a doua functie
 /// care ar desena sfera ar fi bug-ul din v3.4 mutat in desen.
 pub fn sfera_stare(latura: u32, fisura: f32, before: bool, after: bool) -> Image {
+    sfera_asamblare(latura, fisura, before, after, 1.0)
+}
+
+/// Cat de mult a trecut dintr-un prag: 0 inainte de `a`, 1 dupa `b`.
+fn prag(x: f32, a: f32, b: f32) -> f32 {
+    ((x - a) / (b - a)).clamp(0.0, 1.0)
+}
+
+/// Aceeasi sfera, in timpul asamblarii: `asamblare` merge de la 0 la 1 si
+/// trece prin cei trei timpi ai intrarii, ca in macheta.
+///
+///   1. **nucleul** se aprinde singur, in gol (pana la 0,30);
+///   2. **celulele** vin din departare, una dupa alta, in timp ce sfera se
+///      mai roteste (0,22 - 0,88);
+///   3. **carcasa**: conturul literei „o" se inchide peste ele (de la 0,80).
+///
+/// **Un singur motor**: [`sfera_stare`] e asta cu `asamblare` 1. Desenul
+/// asamblarii facut separat ar fi a doua sfera, adica bug-ul din v3.4.
+///
+/// Costa cat o sfera intreaga de fiecare data, deci nu se cheama pe cadru:
+/// aplicatia coace cateva zeci de cadre o data si apoi doar le arata
+/// (`masura_cer` spune cat tine unul).
+pub fn sfera_asamblare(
+    latura: u32,
+    fisura: f32,
+    before: bool,
+    after: bool,
+    asamblare: f32,
+) -> Image {
+    let asm = asamblare.clamp(0.0, 1.0);
+    // cat se vede din fiecare timp
+    let a_nucleu = prag(asm, 0.01, 0.30);
+    let a_contur = prag(asm, 0.80, 1.0);
+    // sfera inca se mai roteste cat vin celulele: la 1 sta exact ca in marca
+    let rotatie = (1.0 - prag(asm, 0.10, 0.95)).powi(2) * -1.15;
     // se deseneaza la dublu si se micsoreaza: marginile celulelor sunt
     // subtiri, iar fara asta ies zimtate
     let l = latura.max(16);
@@ -364,10 +391,27 @@ pub fn sfera_stare(latura: u32, fisura: f32, before: bool, after: bool) -> Image
     let fl = mare as f32;
     let (cx, cy) = (fl * 0.5, fl * 0.5);
     let raza = fl * 0.255;
-    let (ry, rx, rz) = (0.0f32, 0.17f32, -0.366f32);
+    let (ry, rx, rz) = (rotatie, 0.17f32, -0.366f32);
 
-    // nucleul: magma vazuta prin carcasa
-    let raza_nucleu = raza * 0.47;
+    // nucleul: magma vazuta prin carcasa. Cat timp celulele n-au venit, el
+    // e singurul lucru de pe ecran, deci isi poarta si haloul: altfel, la
+    // primul timp al intrarii se vede un punct, nu o nastere.
+    let gol = 1.0 - prag(asm, 0.18, 0.62);
+    if gol > 0.0 {
+        let r_h = raza * 1.05;
+        let ri = r_h.ceil() as i32;
+        for dy in -ri..=ri {
+            for dx in -ri..=ri {
+                let d = (dx as f32).hypot(dy as f32) / r_h;
+                if d > 1.0 {
+                    continue;
+                }
+                let a = (1.0 - d).powf(2.4) * 0.30 * gol * a_nucleu;
+                panza.aduna(cx as i32 + dx, cy as i32 + dy, [255.0, 186.0, 92.0], a);
+            }
+        }
+    }
+    let raza_nucleu = raza * (0.47 + 0.16 * gol);
     let r_i = raza_nucleu.ceil() as i32;
     for dy in -r_i..=r_i {
         for dx in -r_i..=r_i {
@@ -383,31 +427,43 @@ pub fn sfera_stare(latura: u32, fisura: f32, before: bool, after: bool) -> Image
             } else {
                 [249.0, 134.0, 26.0]
             };
-            panza.aduna(cx as i32 + dx, cy as i32 + dy, c, a * 0.85);
+            panza.aduna(cx as i32 + dx, cy as i32 + dy, c, a * 0.85 * a_nucleu);
         }
     }
 
-    // celulele, din spate in fata, ca cele din fata sa se adune peste
-    let mut proiectate: Vec<(f32, f32, f32, bool, f32)> = celule()
+    // celulele, din spate in fata, ca cele din fata sa se adune peste.
+    // Cat tine asamblarea, fiecare vine din departare, la randul ei: ordinea
+    // e imprastiata (`i * 37 % 92`), altfel s-ar vedea o matura de la un pol
+    // la celalalt, nu o sfera care se aduna.
+    let mut proiectate: Vec<(f32, f32, f32, bool, f32, f32)> = celule()
         .iter()
-        .map(|c| {
+        .enumerate()
+        .map(|(i, c)| {
             let sus = c.y <= 0.0;
             let dy = if sus { -fisura } else { fisura };
             let p = roteste((c.x, c.y + dy, c.z), ry, rx, rz);
             let persp = 1.0 / (1.0 - p.2 * 0.24);
+            let rand = ((i * 37) % 92) as f32 / 91.0;
+            let venita = prag(asm, 0.20 + 0.40 * rand, 0.48 + 0.40 * rand);
+            // departe la inceput, la locul ei la capat
+            let departe = 1.0 + 2.4 * (1.0 - venita) * (1.0 - venita);
             (
-                cx + p.0 * raza * persp,
-                cy + p.1 * raza * persp,
+                cx + p.0 * raza * persp * departe,
+                cy + p.1 * raza * persp * departe,
                 p.2,
                 sus,
                 c.greutate * persp,
+                venita,
             )
         })
         .collect();
     proiectate.sort_by(|a, b| a.2.total_cmp(&b.2));
 
     let apotema_k = (std::f32::consts::PI / 6.0).cos();
-    for (x, y, z, sus, greutate) in proiectate {
+    for (x, y, z, sus, greutate, venita) in proiectate {
+        if venita <= 0.0 {
+            continue;
+        }
         let fata = z >= 0.0;
         let adanc = if fata {
             0.45 + z * 0.55
@@ -433,7 +489,7 @@ pub fn sfera_stare(latura: u32, fisura: f32, before: bool, after: bool) -> Image
             },
             aprinsa,
         );
-        let a_fond = (greutate * 1.3 * adanc).min(0.95) * if aprinsa { 1.0 } else { 0.55 };
+        let a_fond = (greutate * 1.3 * adanc).min(0.95) * if aprinsa { 1.0 } else { 0.55 } * venita;
         let r_c = rc.ceil() as i32 + 2;
         for dy in -r_c..=r_c {
             for dx in -r_c..=r_c {
@@ -451,7 +507,7 @@ pub fn sfera_stare(latura: u32, fisura: f32, before: bool, after: bool) -> Image
                 // marginea celulei, mai aprinsa decat fondul
                 let pe_margine = d_max > apotema - 1.2;
                 let (c, a) = if pe_margine {
-                    (margine, (a_fond + 0.3).min(1.0))
+                    (margine, (a_fond + 0.3 * venita).min(1.0))
                 } else {
                     (baza, a_fond * 0.8)
                 };
@@ -493,7 +549,12 @@ pub fn sfera_stare(latura: u32, fisura: f32, before: bool, after: bool) -> Image
                     if d > 1.4 {
                         continue;
                     }
-                    panza.aduna(sx as i32 + dx, sy as i32 + dy, cul, 0.16 * (1.4 - d));
+                    panza.aduna(
+                        sx as i32 + dx,
+                        sy as i32 + dy,
+                        cul,
+                        0.16 * (1.4 - d) * a_contur,
+                    );
                 }
             }
         }
@@ -526,66 +587,84 @@ fn micsoreaza(mare: Panza, l: u32) -> Panza {
     mic
 }
 
-/// Stratul de praf care deriva peste cer, in meniu. Transparent, deci se pune
-/// peste [`cer`]; **periodic pe orizontala**, ca sa poata fi pus de doua ori
-/// cap la cap si translatat fara sa se vada cusatura.
+/// Panglicile: fundalul intrarii, cerut de macheta. Doua manunchiuri de
+/// fire parametrice care curg peste tot ecranul, cu degradeul de la
+/// chihlimbar (`Before`), prin verde, spre turcoaz (`After`). Transparent,
+/// deci se pune peste [`cer`].
 ///
-/// Mai rar si mai stins decat cerul: e al doilea strat peste el, nu o a doua
-/// banda de praf. Se face o singura data per marime, ca cerul; ce se misca e
-/// doar pozitia celor doua copii, deci costul mersului e o compunere, nu un
-/// desen.
-pub fn praf_derivant(latime: u32, inaltime: u32) -> Image {
+/// Imagine facuta o data, nu fire desenate din elemente: 22 de curbe
+/// redesenate la fiecare cadru s-ar plati pe orice ecran, in randare
+/// software. Ecranul o misca abia simtit (cativa pixeli), ca sa nu stea
+/// moarta; de-aia se deseneaza cu o margine, altfel s-ar vedea muchia.
+///
+/// Degradeul merge pe latime si e fix: el spune care capat e Before si care
+/// After. De-aia stratul **nu deriva** ca praful de dinainte — ar plimba
+/// culorile dintr-o parte in alta si rolul s-ar pierde.
+pub fn panglici(latime: u32, inaltime: u32) -> Image {
     let (lat, inalt) = (latime.max(16), inaltime.max(16));
     let mut panza = Panza::noua(lat, inalt);
     let (fl, fi) = (lat as f32, inalt as f32);
-    let mut s = Samanta::nou(20_261_204);
 
-    // boabe mici, imprastiate, cu petice de densitate
-    let boabe = (fl * 1.6) as u32;
-    for _ in 0..boabe {
-        let ux = s.urmator();
-        let uy = s.urmator();
-        let petic = 0.30
-            + 0.70
-                * ((f32::sin(ux * TAU * 2.0 + 1.7) * 0.44 + f32::sin(uy * TAU * 1.1 + 0.4) * 0.56)
-                    * 0.5
-                    + 0.5)
-                    .powf(1.6);
-        if s.urmator() > petic {
-            continue;
-        }
-        let a = (0.05 + 0.95 * s.urmator().powf(3.0)) * 0.55;
-        if a < 0.02 {
-            continue;
-        }
-        let c = PRAF[indice_culoare(ux, &mut s)];
-        panza.aduna_ciclic((ux * fl) as i32, (uy * fi) as i32, c, a);
-    }
-
-    // cateva boabe apropiate, cu halou: ele dau senzatia de mers, boabele de
-    // un pixel sunt prea mici ca sa se vada cum trec
-    let aproape = (fl * 0.018) as u32;
-    for _ in 0..aproape {
-        let ux = s.urmator();
-        let uy = s.urmator();
-        let c = PRAF[indice_culoare(ux, &mut s)];
-        let r = 1.4 + s.urmator() * 2.2;
-        let tare = 0.22 + s.urmator() * 0.34;
-        let (cx, cy) = (ux * fl, uy * fi);
-        let raza_i = r.ceil() as i32 + 2;
-        for dy in -raza_i..=raza_i {
-            for dx in -raza_i..=raza_i {
-                let d = (dx as f32).hypot(dy as f32) / r;
-                if d > 1.6 {
+    // (y0, amplitudine, sens, faza): manunchiul de sus merge intr-un sens,
+    // cel de jos in celalalt, ca intre ele sa ramana banda in care sta marca
+    for (y0, amp, sens, faza) in [
+        (0.22f32, 0.075f32, -1.0f32, 0.0f32),
+        (0.80, 0.082, 1.0, 2.1),
+    ] {
+        let fire = 11;
+        for k in 0..fire {
+            let u = k as f32 / (fire - 1) as f32;
+            let pasi = (fl * 1.5) as i32;
+            for i in 0..=pasi {
+                let q = i as f32 / pasi as f32;
+                let x = q * fl;
+                let w1 = f32::sin(q * 5.2 + faza * sens + u * 1.15);
+                let w2 = f32::cos(q * 2.8 + u * 0.8);
+                let y = fi * (y0 + (w1 * 0.65 + w2 * 0.35) * amp + (u - 0.5) * 0.045);
+                let (c, a) = culoare_panglica(q, u);
+                if a <= 0.0 {
                     continue;
                 }
-                let a = tare * (-d * d * 2.2).exp();
-                panza.aduna_ciclic(cx as i32 + dx, cy as i32 + dy, c, a);
+                // firul e subtire (~1 px): se imparte intre cei doi pixeli
+                // de deasupra si de dedesubt, altfel iese in trepte
+                let jos = y.floor();
+                let f = y - jos;
+                // de doua ori mai dese decat pixelii, deci jumatate de lumina
+                panza.aduna(x as i32, jos as i32, c, a * (1.0 - f));
+                panza.aduna(x as i32, jos as i32 + 1, c, a * f);
             }
         }
     }
 
     imagine(panza)
+}
+
+/// Culoarea unui fir la `q` (0 = stanga, 1 = dreapta) si transparenta lui.
+/// `u` e al catelea fir din manunchi: firele de la margine sunt mai stinse.
+fn culoare_panglica(q: f32, u: f32) -> ([f32; 3], f32) {
+    const OPRIRI: [(f32, [f32; 3], f32, f32); 5] = [
+        (0.00, [245.0, 158.0, 11.0], 0.0, 0.0),
+        (0.28, [251.0, 191.0, 36.0], 0.14, 0.12),
+        (0.55, [110.0, 231.0, 183.0], 0.16, 0.10),
+        (0.82, [34.0, 211.0, 238.0], 0.16, 0.14),
+        (1.00, [6.0, 182.0, 212.0], 0.0, 0.0),
+    ];
+    let mut k = 0;
+    while k + 2 < OPRIRI.len() && q > OPRIRI[k + 1].0 {
+        k += 1;
+    }
+    let (q0, c0, a0, b0) = OPRIRI[k];
+    let (q1, c1, a1, b1) = OPRIRI[k + 1];
+    let t = ((q - q0) / (q1 - q0)).clamp(0.0, 1.0);
+    let c = [
+        c0[0] + (c1[0] - c0[0]) * t,
+        c0[1] + (c1[1] - c0[1]) * t,
+        c0[2] + (c1[2] - c0[2]) * t,
+    ];
+    let a = (a0 + u * b0) + ((a1 + u * b1) - (a0 + u * b0)) * t;
+    // de 1,6 ori peste macheta: acolo firele se deseneaza cu „lighter" peste
+    // un fond curat, aici cad peste cerul cu praf si se pierdeau in el
+    (c, a * 1.6)
 }
 
 /// Steaua cazatoare: o dunga oblica, cu capul aprins si coada stinsa spre
@@ -672,38 +751,83 @@ mod teste {
     }
 
     #[test]
-    fn praful_derivant_e_transparent_si_cu_boabe() {
-        let i = praf_derivant(320, 200);
-        assert_eq!(pixeli(&i), (320, 200));
-        let r = i.to_rgba8().unwrap();
+    fn asamblarea_are_trei_timpi() {
+        let l = 96;
+        let plin = |i: &Image| {
+            let r = i.to_rgba8().unwrap();
+            r.as_bytes().chunks(4).filter(|p| p[3] > 24).count()
+        };
+        // 1. nucleul singur: ceva in mijloc, nimic la marginea sferei
+        let nucleu = sfera_asamblare(l, 0.09, true, true, 0.18);
+        let r = nucleu.to_rgba8().unwrap();
         let b = r.as_bytes();
-        let opace = b.chunks(4).filter(|p| p[3] > 8).count();
-        // transparent in cea mai mare parte: se pune PESTE cer
-        assert!(opace < b.len() / 4 / 20, "praful acopera cerul: {opace}");
-        assert!(opace > 40, "prea putine boabe: {opace}");
+        let alfa = |x: u32, y: u32| b[((y * l + x) * 4 + 3) as usize];
+        assert!(alfa(l / 2, l / 2) > 40, "nucleul nu e aprins");
+        // 2. celulele vin: mai multi pixeli acoperiti la fiecare pas
+        let la_rotatie = sfera_asamblare(l, 0.09, true, true, 0.60);
+        let intreaga = sfera_asamblare(l, 0.09, true, true, 1.0);
+        let (n, c, i) = (plin(&nucleu), plin(&la_rotatie), plin(&intreaga));
+        assert!(c > n * 2, "celulele nu vin: {n} -> {c}");
+        assert!(i > c, "sfera nu se umple pana la capat: {c} -> {i}");
+        // 3. carcasa: conturul exista numai la capat. Se citeste imediat in
+        // afara sferei, unde arcele trec si celulele nu ajung
+        let pe_contur = |im: &Image| {
+            let r = im.to_rgba8().unwrap();
+            let b = r.as_bytes();
+            let mut s = 0u32;
+            for k in 0..b.len() / 4 {
+                let (x, y) = ((k as u32) % l, (k as u32) / l);
+                let d = ((x as f32 - 47.5).powi(2) + (y as f32 - 47.5).powi(2)).sqrt();
+                if (24.0..27.0).contains(&d) {
+                    s += b[k * 4 + 3] as u32;
+                }
+            }
+            s
+        };
+        assert!(
+            pe_contur(&intreaga) > pe_contur(&la_rotatie) * 2,
+            "carcasa nu se inchide la urma"
+        );
     }
 
     #[test]
-    fn adunarea_ciclica_trece_de_la_o_margine_la_cealalta() {
-        // boabele cu halou de langa margine trebuie sa apara si pe partea
-        // cealalta: altfel stratul pus de doua ori cap la cap are o cusatura
-        let c = [200.0, 200.0, 200.0];
-        let mut p = Panza::noua(8, 4);
-        p.aduna_ciclic(-1, 2, c, 0.5);
-        assert!(
-            p.p[(2 * 8 + 7) * 4 + 3] > 0,
-            "stanga nu se intoarce la dreapta"
+    fn sfera_stare_e_asamblarea_terminata() {
+        let a = sfera_stare(64, 0.09, true, false);
+        let b = sfera_asamblare(64, 0.09, true, false, 1.0);
+        assert_eq!(
+            a.to_rgba8().unwrap().as_bytes(),
+            b.to_rgba8().unwrap().as_bytes(),
+            "doua sfere, nu una"
         );
-        let mut q = Panza::noua(8, 4);
-        q.aduna_ciclic(8, 1, c, 0.5);
-        assert!(q.p[8 * 4 + 3] > 0, "dreapta nu se intoarce la stanga");
-        // adunarea obisnuita taie, si tocmai de-aia exista varianta ciclica
-        let mut r = Panza::noua(8, 4);
-        r.aduna(-1, 2, c, 0.5);
-        assert!(
-            r.p.iter().all(|&v| v == 0),
-            "aduna nu trebuie sa inchida marginea"
-        );
+    }
+
+    #[test]
+    fn panglicile_curg_de_la_chihlimbar_la_turcoaz() {
+        let i = panglici(320, 200);
+        assert_eq!(pixeli(&i), (320, 200));
+        let r = i.to_rgba8().unwrap();
+        let b = r.as_bytes();
+        let opac = b.chunks(4).filter(|p| p[3] > 8).count();
+        // transparente in cea mai mare parte: se pun PESTE cer
+        assert!(opac < b.len() / 4 / 4, "panglicile acopera cerul: {opac}");
+        assert!(opac > 300, "prea putine fire: {opac}");
+        // degradeul spune care capat e Before si care After: in stanga
+        // firele trag spre rosu, in dreapta spre albastru
+        let mut stanga = (0u32, 0u32);
+        let mut dreapta = (0u32, 0u32);
+        for (k, p) in b.chunks(4).enumerate() {
+            if p[3] < 24 {
+                continue;
+            }
+            let x = (k as u32) % 320;
+            if (40..90).contains(&x) {
+                stanga = (stanga.0 + p[0] as u32, stanga.1 + p[2] as u32);
+            } else if (230..280).contains(&x) {
+                dreapta = (dreapta.0 + p[0] as u32, dreapta.1 + p[2] as u32);
+            }
+        }
+        assert!(stanga.0 > stanga.1, "stanga nu e chihlimbar: {stanga:?}");
+        assert!(dreapta.1 > dreapta.0, "dreapta nu e turcoaz: {dreapta:?}");
     }
 
     #[test]
@@ -727,7 +851,7 @@ mod teste {
         for (l, i) in [(1, 1), (3, 40), (16, 9)] {
             let im = cer(l, i);
             assert!(im.size().width >= 16 && im.size().height >= 16);
-            let pr = praf_derivant(l, i);
+            let pr = panglici(l, i);
             assert!(pr.size().width >= 16 && pr.size().height >= 16);
         }
         for l in [0, 1, 8] {

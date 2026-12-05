@@ -23,10 +23,10 @@ export component FereastraIntrare inherits Rectangle {
     // cerul si sfera, facute in Rust (`fereastra::cer`) si puse aici
     in property <image> cer;
     in property <image> sfera;
-    // straturile care se misca: praful care deriva (periodic pe orizontala,
-    // pus de doua ori cap la cap) si steaua cazatoare. Tot imagini facute o
-    // data in Rust: ce se schimba pe cadru e doar pozitia lor.
-    in property <image> praf;
+    // straturile de deasupra cerului: panglicile (fundalul cerut de macheta)
+    // si steaua cazatoare. Tot imagini facute o data in Rust: ce se schimba
+    // pe cadru e doar pozitia lor.
+    in property <image> panglici;
     in property <image> stea;
     // cat de rar trece steaua. Capturile o cer mai des, ca sa o prinda intr-un
     // film scurt: cu 17 s, un film de 20 s o rateaza intre cadre.
@@ -46,6 +46,9 @@ export component FereastraIntrare inherits Rectangle {
         : 0;
     // 0..1, cat din pasii de pornire s-au aratat
     in property <float> progres;
+    // 0..1, cat s-a asamblat marca. Sfera vine gata asamblata din Rust
+    // (`cer::sfera_asamblare`); aici se aprind in jurul ei celelalte parti.
+    in property <float> aparitie: 1.0;
     // ce pas s-a facut ultima data, cu durata lui adevarata
     in property <string> pas;
     // orice tasta sau clic in timpul intrarii
@@ -60,30 +63,21 @@ export component FereastraIntrare inherits Rectangle {
         image-fit: fill;
     }
 
-    // Praful care deriva, peste tot ecranul (si peste previzualizare, ca in
-    // macheta): acelasi strat pus de doua ori cap la cap, mutat incet spre
-    // stanga. Stratul e periodic pe orizontala, deci cusatura nu se vede.
-    // Un tur dureaza 150 s — la 1440 px inseamna ~10 px pe secunda: se vede
-    // ca se misca, nu distrage de la lista.
-    if root.activ: Rectangle {
-        x: 0; y: 0;
-        width: root.width;
-        height: root.height;
-        clip: true;
-        opacity: 0.62;
-        property <length> dus: root.width * mod(root.ceas, 150000) / 150000;
-        Image {
-            x: -parent.dus; y: 0;
-            width: root.width; height: root.height;
-            source: root.praf;
-            image-fit: fill;
-        }
-        Image {
-            x: root.width - parent.dus; y: 0;
-            width: root.width; height: root.height;
-            source: root.praf;
-            image-fit: fill;
-        }
+    // Panglicile: fundalul machetei, doua manunchiuri de fire care curg de
+    // la chihlimbar (Before) spre turcoaz (After). Imaginea e facuta o data
+    // in Rust; aici se leagana abia simtit, cativa pixeli, ca sa nu stea
+    // moarta. **Nu deriva**: degradeul spune care capat e Before si care
+    // After, iar plimbarea lui ar sterge tocmai asta.
+    if root.activ: Image {
+        source: root.panglici;
+        // desenata cu o margine de 9 px de jur imprejur, ca leganarea sa nu
+        // scoata la iveala muchia imaginii
+        x: -9px + 6px * sin(root.ceas / 21000 * 360deg);
+        y: -9px + 5px * sin(root.ceas / 34000 * 360deg);
+        width: root.width + 18px;
+        height: root.height + 18px;
+        image-fit: fill;
+        opacity: 0.9;
     }
 
     // Steaua cazatoare: o data la 17 s, o traversare de 1,1 s pe diagonala.
@@ -112,6 +106,7 @@ export component FereastraIntrare inherits Rectangle {
     marca := Marca {
         sfera: root.sfera;
         puls: root.puls;
+        aparitie: root.aparitie;
         marime: 88px;
         width: self.preferred-width;
         height: self.preferred-height;

@@ -62,8 +62,26 @@ fn main() {
     let imaginea = gmotion_fereastra::cer::cer(w, h);
     let facerea = t.elapsed().as_secs_f64() * 1000.0;
 
+    // cat tine o sfera in timpul asamblarii: ea decide daca intrarea coace
+    // cadrele dinainte sau le deseneaza pe loc (etapa 34, pasul 3)
+    let mut sf = Vec::new();
+    for k in 0..20 {
+        let t = Instant::now();
+        let im = gmotion_fereastra::cer::sfera_asamblare(160, 0.09, true, true, k as f32 / 19.0);
+        sf.push(t.elapsed().as_secs_f64() * 1000.0);
+        std::hint::black_box(im);
+    }
+    let sfera_medie = sf.iter().sum::<f64>() / sf.len() as f64;
+
+    // si panglicile, care tin locul vechiului praf
+    let t = Instant::now();
+    std::hint::black_box(gmotion_fereastra::cer::panglici(w, h));
+    let panglici = t.elapsed().as_secs_f64() * 1000.0;
+
     println!("intrare {w}x{h}, randare software, profilul de compilare curent");
     println!("facerea cerului (o data, la pornire si la redimensionare): {facerea:.1} ms");
+    println!("facerea panglicilor (o data, la fel): {panglici:.1} ms");
+    println!("o sfera de 160 px in asamblare (daca se deseneaza pe cadru): {sfera_medie:.1} ms");
     println!();
     println!(
         "{:<22} {:>9} {:>9} {:>9}",
