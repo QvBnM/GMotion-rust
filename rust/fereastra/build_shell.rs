@@ -19,10 +19,12 @@ pub struct EcranShell {
     pub cu_taste: bool,
 }
 
-/// Pana la ecranul asta (inclusiv) se arata bara laterala: sunt ecranele de
-/// lucru. Meniul si „in curand" sunt dupa el si o ascund — acolo categoriile
-/// sunt chiar continutul.
-pub const ULTIMUL_ECRAN_DE_LUCRU: i32 = 3;
+/// Pana la ecranul asta (inclusiv) se arata bara laterala. Singurul ecran
+/// care o ascunde e intrarea, ultimul: acolo marca e in mijloc si nu exista
+/// inca nicio zona deschisa. „In curand" e si el o zona, deci pastreaza bara
+/// (2026-12-05: altfel, deschizand o directie viitoare, nu mai aveai cum sa
+/// te intorci decat cu Esc).
+pub const ULTIMUL_ECRAN_DE_LUCRU: i32 = 4;
 
 pub const ECRANE: [EcranShell; 6] = [
     EcranShell {
@@ -54,16 +56,16 @@ pub const ECRANE: [EcranShell; 6] = [
         cu_taste: false,
     },
     EcranShell {
-        componenta: "FereastraIntrare",
-        prefix: "intrare",
-        fisier: "intrare.slint",
+        componenta: "FereastraCurand",
+        prefix: "curand",
+        fisier: "curand.slint",
         numar: 4,
         cu_taste: true,
     },
     EcranShell {
-        componenta: "FereastraCurand",
-        prefix: "curand",
-        fisier: "curand.slint",
+        componenta: "FereastraIntrare",
+        prefix: "intrare",
+        fisier: "intrare.slint",
         numar: 5,
         cu_taste: true,
     },
@@ -262,10 +264,10 @@ pub fn shell_slint(
         importate.push("Tema");
     }
     s.push_str(&format!(
-        "import {{ Sfat, SfatAfisat, Cadre, MonitorCadre, BaraLaterala }} from \"{ui}/comune.slint\";\n"
+        "import {{ Sfat, SfatAfisat, Cadre, MonitorCadre, BaraLaterala, ZonaUi }} from \"{ui}/comune.slint\";\n"
     ));
     // si in Rust: testele il citesc
-    s.push_str("export { Sfat, Cadre }\n");
+    s.push_str("export { Sfat, Cadre, ZonaUi }\n");
     s.push_str(&format!(
         "import {{ {} }} from \"{ui}/fereastra.slint\";\n",
         importate.join(", ")
@@ -286,19 +288,32 @@ pub fn shell_slint(
     // Bara laterala cu categoriile, pe ecranele de lucru: meniul nu dispare
     // dupa ce intri in aplicatie (Mihai, 2026-12-04). E in shell, nu in
     // fiecare ecran: altfel ar fi patru copii care se iau la cearta pe cote.
-    s.push_str("    in property <[CategorieMeniuUi]> categorii-bara;\n");
-    s.push_str("    in property <int> categorie-activa: -1;\n");
+    s.push_str("    in property <[ZonaUi]> zone-bara;\n");
+    s.push_str("    in property <[ZonaUi]> zone-bara-jos;\n");
+    s.push_str("    in property <string> zona-activa;\n");
     s.push_str("    in property <image> sfera-bara;\n");
-    s.push_str("    callback acasa();\n");
-    s.push_str("    callback alege-categoria(int);\n");
+    s.push_str("    in property <bool> bara-lata: true;\n");
+    s.push_str("    in property <bool> bara-deschisa;\n");
+    s.push_str("    in property <string> before-nume;\n");
+    s.push_str("    in property <string> after-nume;\n");
+    s.push_str("    in property <bool> before-ok;\n");
+    s.push_str("    in property <bool> after-ok;\n");
+    s.push_str("    callback alege-zona(string);\n");
+    s.push_str("    callback deschide-bara();\n");
+    s.push_str("    callback inchide-bara();\n");
+    s.push_str("    callback comuta-latimea-barii();\n");
     // Fara categorii bara n-are ce arata, deci nu ocupa nimic: asa ecranele
     // raman la toata latimea in harness-urile de test si in capturile de
     // ecran singur, iar in aplicatie bara apare pentru ca lista vine de la
     // `Registru` inainte de prima desenare.
+    // Latimea pe care o ia bara din ecran: lata 252 px, stransa 64 px (ca in
+    // macheta). Deschisa peste continut, continutul nu se muta — de-aia
+    // `bara-lat` rama ne 64 si bara se deseneaza mai lata peste el.
     s.push_str(&format!(
-        "    property <length> bara-lat: root.categorii-bara.length > 0 && root.ecran <= {} ? 52px : 0px;\n",
+        "    property <length> bara-lat: root.zone-bara.length > 0 && root.ecran <= {} ? (root.bara-lata ? 252px : 64px) : 0px;\n",
         ULTIMUL_ECRAN_DE_LUCRU
     ));
+    s.push_str("    property <length> bara-desen: root.bara-deschisa && !root.bara-lata ? 252px : root.bara-lat;\n");
     for (i, e) in ECRANE.iter().enumerate() {
         // un ecran care declara `in property <bool> activ` afla de aici ca e
         // cel vizibil. Toate ecranele stau in arbore, si fara asta un ecran
@@ -321,7 +336,10 @@ pub fn shell_slint(
         ));
     }
     // bara laterala, la stanga ecranelor de lucru
-    s.push_str("    if root.bara-lat > 0px: BaraLaterala {\n        x: 0; y: 0; width: root.bara-lat; height: root.height;\n        categorii: root.categorii-bara;\n        activa: root.categorie-activa;\n        sfera: root.sfera-bara;\n        acasa => { root.acasa(); }\n        alege(i) => { root.alege-categoria(i); }\n    }\n");
+    // umbra peste continut, cat bara stransa e deschisa: un clic pe ea o
+    // inchide, ca in macheta
+    s.push_str("    if root.bara-deschisa && !root.bara-lata: Rectangle {\n        x: root.bara-lat; y: 0; width: root.width - root.bara-lat; height: root.height;\n        background: #0508119e;\n        TouchArea { clicked => { root.inchide-bara(); } }\n    }\n");
+    s.push_str("    if root.bara-lat > 0px: BaraLaterala {\n        x: 0; y: 0; width: root.bara-desen; height: root.height;\n        zone: root.zone-bara;\n        jos: root.zone-bara-jos;\n        activa: root.zona-activa;\n        sfera: root.sfera-bara;\n        lata: root.bara-lata;\n        deschisa: root.bara-deschisa;\n        before-nume: root.before-nume;\n        after-nume: root.after-nume;\n        before-ok: root.before-ok;\n        after-ok: root.after-ok;\n        alege(id) => { root.alege-zona(id); }\n        deschide => { root.deschide-bara(); }\n        comuta-latimea => { root.comuta-latimea-barii(); }\n    }\n");
     // sfatul la hover, unul pentru toata fereastra, deasupra ecranelor
     s.push_str("    SfatAfisat { x: 0; y: 0; width: root.width; height: root.height; }\n");
     // monitorul de cadre (`--fps`), deasupra a tot

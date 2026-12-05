@@ -247,6 +247,9 @@ macro_rules! cu_jetoanele {
         del_inlinie set_del_inlinie get_del_inlinie,
         set_bara set_set_bara get_set_bara,
         ident set_ident get_ident,
+        before set_before get_before,
+        after set_after get_after,
+        ok set_ok get_ok,
         harta_mod set_harta_mod get_harta_mod,
         harta_add set_harta_add get_harta_add,
         harta_del set_harta_del get_harta_del,
@@ -2910,80 +2913,33 @@ mod teste {
         let _ = ui.hide();
     }
 
-    /// Tastele meniului. Sub Xvfb, tastele trimise cu XTest nu ajung in
-    /// aplicatie (capcana din `STARE.md`), deci singurul loc in care se pot
-    /// proba e aici.
+    /// Intrarea nu are decat o tasta: oricare o sare. Sub Xvfb, tastele
+    /// trimise cu XTest nu ajung in aplicatie (capcana din `STARE.md`), deci
+    /// singurul loc in care se pot proba e aici.
     #[test]
-    fn tastele_meniului_aleg_si_deschid() {
-        use std::cell::RefCell;
+    fn orice_tasta_sare_intrarea() {
         let w = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
         let _ = slint::platform::set_platform(Box::new(Platforma(w)));
-        let ui = FereastraIntrare::new().expect("meniul de test");
+        let ui = FereastraIntrare::new().expect("intrarea de test");
         aplica_tema(&ui, Mod::Intunecat);
         aplica_limba(&ui, texte::Limba::default());
-        ui.set_categorii(slint::ModelRc::new(slint::VecModel::from(
-            (0..4)
-                .map(|i| CategorieMeniuUi {
-                    tasta: (i + 1).to_string().into(),
-                    titlu: "x".into(),
-                    descriere: "y".into(),
-                    insigna: "z".into(),
-                    acum: i == 0,
-                })
-                .collect::<Vec<_>>(),
-        )));
-        ui.show().expect("meniul se arata");
+        ui.show().expect("intrarea se arata");
         ui.invoke_intra();
 
-        let mutari = Rc::new(RefCell::new(Vec::<i32>::new()));
-        let deschise = Rc::new(RefCell::new(Vec::<i32>::new()));
-        let inchideri = Rc::new(std::cell::Cell::new(0));
-        {
-            let m = mutari.clone();
-            ui.on_mutat(move |i| m.borrow_mut().push(i));
-            let d = deschise.clone();
-            ui.on_deschide(move |i| d.borrow_mut().push(i));
-            let c = inchideri.clone();
-            ui.on_inchide(move || c.set(c.get() + 1));
-        }
-
-        // cat tine intrarea, orice tasta o sare si nu alege nimic
         let sarituri = Rc::new(std::cell::Cell::new(0));
         {
             let s = sarituri.clone();
             ui.on_sari(move || s.set(s.get() + 1));
         }
-        ui.set_intrare(true);
-        apasa(&ui, "3");
-        assert_eq!(sarituri.get(), 1, "tasta sare intrarea");
-        assert!(mutari.borrow().is_empty(), "si nu alege nimic");
-        ui.set_intrare(false);
-
-        for (tasta, asteptat) in [("3", 2), ("1", 0)] {
-            apasa(&ui, tasta);
-            assert_eq!(
-                mutari.borrow().last().copied(),
-                Some(asteptat),
-                "tasta {tasta} muta alegerea"
-            );
+        for tasta in [
+            SharedString::from("3"),
+            SharedString::from("x"),
+            SharedString::from(slint::platform::Key::Return),
+            SharedString::from(slint::platform::Key::Escape),
+        ] {
+            apasa(&ui, &tasta);
         }
-        // sagetile merg relativ la alegerea de acum; marginile le taie in Rust
-        ui.set_ales(1);
-        apasa(&ui, &SharedString::from(slint::platform::Key::DownArrow));
-        assert_eq!(mutari.borrow().last().copied(), Some(2), "sageata jos");
-        apasa(&ui, &SharedString::from(slint::platform::Key::UpArrow));
-        assert_eq!(mutari.borrow().last().copied(), Some(0), "sageata sus");
-
-        ui.set_ales(2);
-        apasa(&ui, &SharedString::from(slint::platform::Key::Return));
-        assert_eq!(
-            deschise.borrow().as_slice(),
-            &[2],
-            "Enter deschide alegerea"
-        );
-
-        apasa(&ui, &SharedString::from(slint::platform::Key::Escape));
-        assert_eq!(inchideri.get(), 1, "Esc inchide");
+        assert_eq!(sarituri.get(), 4, "fiecare tasta sare intrarea");
         let _ = ui.hide();
     }
 
@@ -6126,14 +6082,14 @@ export component Ecran inherits Rectangle {
     }
 
     /// Un ecran care declara `activ` il primeste legat de ecranul vizibil, si
-    /// unul care nu-l declara nu primeste nimic. Fara legatura asta, meniul
-    /// si-ar cere cadre pentru animatiile ambientale si cand e stins.
+    /// unul care nu-l declara nu primeste nimic. Fara legatura asta, intrarea
+    /// si-ar cere cadre pentru animatiile ambientale si cand e stinsa.
     #[test]
     fn ecranul_care_cere_activ_il_primeste_de_la_shell() {
         let cu: Vec<Vec<build_shell::Declaratie>> = build_shell::ECRANE
             .iter()
             .map(|e| {
-                if e.prefix == "meniu" {
+                if e.prefix == "intrare" {
                     vec![build_shell::Declaratie::Proprietate(
                         "in".into(),
                         "bool".into(),
@@ -6147,12 +6103,12 @@ export component Ecran inherits Rectangle {
         let s = build_shell::shell_slint("/ui", &[], &[], &cu);
         let numar = build_shell::ECRANE
             .iter()
-            .find(|e| e.prefix == "meniu")
-            .expect("meniul e un ecran")
+            .find(|e| e.prefix == "intrare")
+            .expect("intrarea e un ecran")
             .numar;
         assert!(
             s.contains(&format!("activ: root.ecran == {numar};")),
-            "meniul nu primeste `activ`:\n{s}"
+            "intrarea nu primeste `activ`:\n{s}"
         );
         assert_eq!(s.matches("activ: root.ecran").count(), 1);
         // acelasi generator, fara declaratie: nicio legatura
@@ -6162,32 +6118,37 @@ export component Ecran inherits Rectangle {
     }
 
     /// Bara laterala ocupa loc doar pe ecranele de lucru **si** doar daca are
-    /// categorii: fara conditia pe lista, orice harness care deschide un
-    /// ecran singur l-ar primi mutat cu 52 px la dreapta.
+    /// zone: fara conditia pe lista, orice harness care deschide un ecran
+    /// singur l-ar primi mutat cu 64 px la dreapta. Latimea vine din starea
+    /// barii: 252 px lata, 64 px stransa.
     #[test]
-    fn bara_laterala_ocupa_loc_doar_cu_categorii_si_pe_ecranele_de_lucru() {
+    fn bara_laterala_ocupa_loc_doar_cu_zone_si_pe_ecranele_de_lucru() {
         let fara: Vec<Vec<build_shell::Declaratie>> =
             build_shell::ECRANE.iter().map(|_| vec![]).collect();
         let s = build_shell::shell_slint("/ui", &[], &[], &fara);
         assert!(
             s.contains(&format!(
-                "bara-lat: root.categorii-bara.length > 0 && root.ecran <= {} ? 52px : 0px;",
+                "bara-lat: root.zone-bara.length > 0 && root.ecran <= {} ? (root.bara-lata ? 252px : 64px) : 0px;",
                 build_shell::ULTIMUL_ECRAN_DE_LUCRU
             )),
             "{s}"
         );
-        // meniul si „in curand" sunt dupa ultimul ecran de lucru
+        // numai intrarea e dupa ultimul ecran de lucru: „in curand" e o zona
+        // ca oricare alta si pastreaza bara
         for e in build_shell::ECRANE.iter() {
-            if e.prefix == "meniu" || e.prefix == "curand" {
-                assert!(
-                    e.numar > build_shell::ULTIMUL_ECRAN_DE_LUCRU,
-                    "{}",
-                    e.prefix
-                );
-            }
+            assert_eq!(
+                e.numar > build_shell::ULTIMUL_ECRAN_DE_LUCRU,
+                e.prefix == "intrare",
+                "{}",
+                e.prefix
+            );
         }
         assert!(s.contains("if root.bara-lat > 0px: BaraLaterala"));
         assert!(s.contains("x: root.bara-lat; y: 0; width: root.width - root.bara-lat;"));
+        // deschisa peste continut, bara se deseneaza mai lata decat locul pe
+        // care-l ia din ecran — altfel continutul ar sari la fiecare apasare
+        assert!(s.contains("property <length> bara-desen: root.bara-deschisa && !root.bara-lata ? 252px : root.bara-lat;"));
+        assert!(s.contains("width: root.bara-desen;"));
     }
 
     /// Jurnalul din fereastra nu arata server, baza, utilizator sau cai, si

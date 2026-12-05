@@ -1,7 +1,7 @@
 //! Cat costa cerul pe fiecare cadru, in randare software.
 //!
 //! Primul criteriu al etapei 34: cifra decide varianta, nu invers. Masoara
-//! acelasi ecran de meniu in trei feluri:
+//! acelasi ecran de intrare in trei feluri:
 //!
 //!   1. fara cer        — doar fondul plin, ca pe ecranele de lucru
 //!   2. cer ca imagine  — o imagine facuta o data si desenata la fiecare cadru
@@ -14,7 +14,7 @@
 use std::rc::Rc;
 use std::time::Instant;
 
-use gmotion_fereastra::{aplica_tema, CategorieMeniuUi, FereastraIntrare};
+use gmotion_fereastra::{aplica_tema, FereastraIntrare};
 use slint::platform::software_renderer::{
     MinimalSoftwareWindow, PremultipliedRgbaColor, RepaintBufferType, TargetPixel,
 };
@@ -26,23 +26,6 @@ impl slint::platform::Platform for Platforma {
     ) -> Result<Rc<dyn slint::platform::WindowAdapter>, slint::PlatformError> {
         Ok(self.0.clone())
     }
-}
-
-fn categorii() -> slint::ModelRc<CategorieMeniuUi> {
-    let v: Vec<CategorieMeniuUi> = (1..=4)
-        .map(|i| CategorieMeniuUi {
-            tasta: i.to_string().into(),
-            titlu: "Categorie de proba".into(),
-            descriere: "o descriere de aceeasi lungime".into(),
-            insigna: if i == 1 {
-                "ACUM".into()
-            } else {
-                "IN CURAND".into()
-            },
-            acum: i == 1,
-        })
-        .collect();
-    slint::ModelRc::new(slint::VecModel::from(v))
 }
 
 fn main() {
@@ -60,7 +43,6 @@ fn main() {
     let ui = FereastraIntrare::new().expect("ecranul nu se creeaza");
     aplica_tema(&ui, gmotion_fereastra::Mod::default());
     gmotion_fereastra::aplica_limba(&ui, Default::default());
-    ui.set_categorii(categorii());
     ui.set_sfera(gmotion_fereastra::cer::sfera(120, 0.09));
     ui.show().expect("ecranul nu se arata");
     fereastra.set_size(slint::PhysicalSize::new(w, h));
@@ -80,7 +62,7 @@ fn main() {
     let imaginea = gmotion_fereastra::cer::cer(w, h);
     let facerea = t.elapsed().as_secs_f64() * 1000.0;
 
-    println!("meniu {w}x{h}, randare software, profilul de compilare curent");
+    println!("intrare {w}x{h}, randare software, profilul de compilare curent");
     println!("facerea cerului (o data, la pornire si la redimensionare): {facerea:.1} ms");
     println!();
     println!(
@@ -103,7 +85,7 @@ fn main() {
                 ui.set_cer(gmotion_fereastra::cer::cer(w, h));
             }
             // fara o schimbare, Slint nu are ce redesena
-            ui.set_ales((ui.get_ales() + 1) % 4);
+            ui.set_progres(if ui.get_progres() > 0.5 { 0.2 } else { 0.8 });
             v.push(cadru());
         }
         v.sort_by(f64::total_cmp);

@@ -26,8 +26,8 @@ use gmotion_fereastra::model_lista::{FiltruRevizuire, Stare as StareObiect};
 use gmotion_fereastra::{
     aplica_tema, goleste_previzualizarea, incarca_conectare, incarca_deploy, incarca_editarea,
     incarca_editor, incarca_jurnal, incarca_lista, incarca_previzualizare, AntetEditor, AntetLista,
-    Aplicatie, AreAplicatie, CategorieMeniuUi, EditorDiferente, FereastraConectare,
-    FereastraCurand, FereastraDeploy, FereastraIntrare, FereastraLista, Mod, StareEditare,
+    Aplicatie, AreAplicatie, EditorDiferente, FereastraConectare, FereastraCurand, FereastraDeploy,
+    FereastraIntrare, FereastraLista, Mod, StareEditare,
 };
 use gmotion_modul_diff_obiecte as modul;
 use slint::ComponentHandle;
@@ -617,52 +617,57 @@ fn ruleaza() -> Result<(), String> {
                 c_ui.set_text_despre(despre.as_str().into());
                 l_ui.set_text_despre(despre.into());
             }
-            // inainte de prima comparare: meniul si ecranele „in curand".
-            // Conectarea ramane exact ce era, mai jos.
-            if s.app.is_none() && s.meniu.unde != gmotion_app::meniu::Pornire::Conectare {
+            // intrarea, o data pe sesiune, si ecranele „in curand" ale
+            // zonelor care nu exista inca. Conectarea ramane exact ce era,
+            // mai jos.
+            if s.app.is_none() && s.meniu.unde == gmotion_app::meniu::Pornire::Intrare {
                 asigura_cerul(&m_ui, &cu_ui, &cer_facut);
-                match s.meniu.unde {
-                    gmotion_app::meniu::Pornire::Curand(_) => {
-                        if let Some(c) = s.meniu.in_curand() {
-                            let t = c.texte(limba);
-                            cu_ui.set_nume(t.titlu.into());
-                            cu_ui.set_explicatie(t.explicatie.into());
-                            cu_ui.set_insigna(
-                                gmotion_fereastra::texte::insigna_categorie(false, limba).into(),
-                            );
-                        }
-                        arata(cu_ui.aplicatie(), FereastraCurand::ECRAN);
-                    }
-                    _ => {
-                        let in_intrare = s.meniu.unde == gmotion_app::meniu::Pornire::Intrare;
-                        m_ui.set_categorii(categorii_ui(&s.meniu, limba));
-                        m_ui.set_ales(s.meniu.ales as i32);
-                        m_ui.set_intrare(in_intrare);
-                        if in_intrare {
-                            let n = pasi_pornire.len().max(1);
-                            let facuti = s.meniu.pas().min(pasi_pornire.len());
-                            m_ui.set_progres(facuti as f32 / n as f32);
-                            let text = match facuti.checked_sub(1).and_then(|i| pasi_pornire.get(i))
-                            {
-                                Some((id, ms)) => format!(
-                                    "{}  \u{00b7}  {ms} ms",
-                                    gmotion_fereastra::texte::pas_pornire(id, limba)
-                                ),
-                                None => String::new(),
-                            };
-                            m_ui.set_pas(text.into());
-                        }
-                        arata(m_ui.aplicatie(), FereastraIntrare::ECRAN);
-                    }
-                }
+                let n = pasi_pornire.len().max(1);
+                let facuti = s.meniu.pas().min(pasi_pornire.len());
+                m_ui.set_progres(facuti as f32 / n as f32);
+                let text = match facuti.checked_sub(1).and_then(|i| pasi_pornire.get(i)) {
+                    Some((id, ms)) => format!(
+                        "{}  \u{00b7}  {ms} ms",
+                        gmotion_fereastra::texte::pas_pornire(id, limba)
+                    ),
+                    None => String::new(),
+                };
+                m_ui.set_pas(text.into());
+                arata(m_ui.aplicatie(), FereastraIntrare::ECRAN);
                 return;
             }
             // bara laterala: aceeasi lista, pe orice ecran de lucru. Se pune
             // si cand s-a pornit cu `--fara-meniu`, altfel bara ar lipsi
             // exact la cine lucreaza zilnic pe comparare.
-            m_ui.aplicatie()
-                .set_categorii_bara(categorii_ui(&s.meniu, limba));
-            m_ui.aplicatie().set_categorie_activa(s.meniu.ales as i32);
+            {
+                let (lucru, jos) = gmotion_app::meniu::zone_ui(&s.meniu, limba);
+                let a = m_ui.aplicatie();
+                a.set_zone_bara(lucru);
+                a.set_zone_bara_jos(jos);
+                a.set_zona_activa(s.meniu.zona().id.clone().into());
+                a.set_bara_lata(s.meniu.bara.lata);
+                a.set_bara_deschisa(s.meniu.bara.deschisa);
+                // starea conexiunii, in bara: numele bazei si becul, pentru
+                // fiecare rol. Asa se vede fara sa intri in zona de conexiuni.
+                let (b, t) = (&s.conectare.sursa, &s.conectare.baza);
+                a.set_before_nume(gmotion_app::meniu::nume_conexiune(b, limba).into());
+                a.set_after_nume(gmotion_app::meniu::nume_conexiune(t, limba).into());
+                a.set_before_ok(gmotion_app::meniu::stare_buna(&b.stare));
+                a.set_after_ok(gmotion_app::meniu::stare_buna(&t.stare));
+            }
+            if s.app.is_none() && s.meniu.in_curand().is_some() {
+                asigura_cerul(&m_ui, &cu_ui, &cer_facut);
+                if let Some(z) = s.meniu.in_curand() {
+                    let t = z.texte(limba);
+                    cu_ui.set_nume(t.titlu.into());
+                    cu_ui.set_explicatie(t.explicatie.into());
+                    cu_ui.set_insigna(
+                        gmotion_fereastra::texte::insigna_categorie(false, limba).into(),
+                    );
+                }
+                arata(cu_ui.aplicatie(), FereastraCurand::ECRAN);
+                return;
+            }
             if s.app.is_none() {
                 // Cat ruleaza compararea, formularul e blocat si nu se schimba:
                 // bataia ceasului (8 pe secunda) pune doar progresul. Pana pe
@@ -1706,26 +1711,18 @@ fn ruleaza() -> Result<(), String> {
         });
     }
     {
-        pe_stare!(meniu_ui.on_deschide(|st, i| {
-            st.meniu.deschide(i.max(0) as usize);
+        // bara laterala: zonele, si cele trei stari ale barii
+        pe_stare!(aplicatie.on_alege_zona(|st, id| {
+            st.meniu.deschide_id(&id);
         }));
-        pe_stare!(meniu_ui.on_mutat(|st, i| st.meniu.alege(i)));
-        pe_stare!(curand_ui.on_inapoi(|st| st.meniu.inapoi()));
-        // bara laterala de pe ecranele de lucru: aceleasi categorii, plus
-        // marca de sus care duce inapoi in meniu
-        pe_stare!(aplicatie.on_acasa(|st| st.meniu.inapoi()));
-        pe_stare!(aplicatie.on_alege_categoria(|st, i| {
-            st.meniu.deschide(i.max(0) as usize);
+        pe_stare!(aplicatie.on_deschide_bara(|st| st.meniu.deschide_bara()));
+        pe_stare!(aplicatie.on_inchide_bara(|st| st.meniu.inchide_bara()));
+        pe_stare!(aplicatie.on_comuta_latimea_barii(|st| st.meniu.comuta_latimea()));
+        // Esc pe un ecran „in curand" duce in prima zona: altfel ramai pe un
+        // ecran care nu face nimic
+        pe_stare!(curand_ui.on_inapoi(|st| {
+            st.meniu.deschide_id("conexiuni");
         }));
-        // Esc in meniu inchide aplicatia: e singurul ecran de unde nu mai e
-        // nimic in spate
-        let a = aplicatie.as_weak();
-        meniu_ui.on_inchide(move || {
-            actiune("meniu", "inchide", "", false);
-            if let Some(a) = a.upgrade() {
-                let _ = a.hide();
-            }
-        });
     }
     ecran_complet!(conectare_ui);
     ecran_complet!(lista_ui);
@@ -1785,27 +1782,4 @@ fn asigura_cerul(m: &FereastraIntrare, c: &FereastraCurand, facut: &std::cell::C
     }
     facut.set((w, h));
     tracing::debug!(target: "gmotion::app", latime = w, inaltime = h, ms = t.elapsed().as_millis(), "cerul facut");
-}
-
-/// Randurile meniului, cu textele in limba aleasa.
-fn categorii_ui(
-    m: &gmotion_app::meniu::Meniu,
-    limba: gmotion_core::Limba,
-) -> slint::ModelRc<CategorieMeniuUi> {
-    let v: Vec<CategorieMeniuUi> = m
-        .categorii()
-        .iter()
-        .enumerate()
-        .map(|(i, c)| {
-            let t = c.texte(limba);
-            CategorieMeniuUi {
-                tasta: (i + 1).to_string().into(),
-                titlu: t.titlu.into(),
-                descriere: t.descriere.into(),
-                insigna: gmotion_fereastra::texte::insigna_categorie(c.disponibila, limba).into(),
-                acum: c.disponibila,
-            }
-        })
-        .collect();
-    slint::ModelRc::new(slint::VecModel::from(v))
 }

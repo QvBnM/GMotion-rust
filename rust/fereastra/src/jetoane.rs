@@ -108,6 +108,13 @@ pub struct Paleta {
     pub set_bara: Culoare,
     /// patrat / bara pentru „identic"
     pub ident: Culoare,
+    /// Rolul Before: starea de dinainte. Chihlimbar, ca emisfera de sus
+    /// a sferei din marca; Before e punctul de plecare al comparari.
+    pub before: Culoare,
+    /// Rolul After: starea de dupa. Turcoaz, ca emisfera de jos.
+    pub after: Culoare,
+    /// becul verde: conectat, pas trecut
+    pub ok: Culoare,
     /// harta din lista: patratele si bara de proportie (modificat, doar in
     /// sursa, doar in baza, identic). Mai stinse decat `*_bara` din editor,
     /// ca sute de patrate alaturi sa nu orbeasca.
@@ -193,6 +200,9 @@ pub const INTUNECAT: Paleta = Paleta {
     del_inlinie: 0x49293a,
     set_bara: 0x8f9bff,
     ident: 0x232a45,
+    before: 0xfbbf24,
+    after: 0x22d3ee,
+    ok: 0x3ddc97,
     harta_mod: 0xe9a23b,
     harta_add: 0x1fa971,
     harta_del: 0xe4485d,
@@ -242,6 +252,9 @@ pub const LUMINOS: Paleta = Paleta {
     del_inlinie: 0xfdd0df,
     set_bara: 0x5b5fd6,
     ident: 0xe3e6ec,
+    before: 0xb45309,
+    after: 0x0e7490,
+    ok: 0x047857,
     harta_mod: 0xeb9a1f,
     harta_add: 0x17a56b,
     harta_del: 0xe23d55,

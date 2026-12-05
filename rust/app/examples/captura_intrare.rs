@@ -1,7 +1,8 @@
-//! Randeaza meniul si un ecran „in curand" in PNG, fara ecran fizic, ca sa
-//! se poata pune langa macheta din `cercetare/machete/tema-spatiala/`.
+//! Randeaza intrarea, cele trei stari ale barii laterale si un ecran
+//! „in curand" in PNG, fara ecran fizic, ca sa se poata pune langa macheta
+//! din `cercetare/machete/zone/`.
 //!
-//!   cargo run --release -p gmotion-app --example captura_meniu -- \
+//!   cargo run --release -p gmotion-app --example captura_intrare -- \
 //!       /tmp [--latime 1440] [--inaltime 900] [--limba ro|en] [--tema intunecat|luminos]
 //!       [--film <secunde>]
 //!
@@ -9,15 +10,13 @@
 //! secunde cate i se cer: asa se vede daca animatiile ambientale chiar se
 //! misca. Ceasul animatiilor e cel adevarat, deci filmul tine exact atat.
 //!
-//! Categoriile vin pe acelasi drum ca in aplicatie (`meniu::Meniu` pornit de
-//! la numele modulelor inregistrate): o captura care si-ar construi singura
+//! Zonele vin pe acelasi drum ca in aplicatie (`meniu::zone_ui`, pornit de la
+//! numele modulelor inregistrate): o captura care si-ar construi singura
 //! randurile ar putea arata altceva decat aplicatia.
 use std::rc::Rc;
 
 use gmotion_app::meniu::Meniu;
-use gmotion_fereastra::{
-    aplica_tema, AreAplicatie, CategorieMeniuUi, FereastraCurand, FereastraIntrare,
-};
+use gmotion_fereastra::{aplica_tema, AreAplicatie, FereastraCurand, FereastraIntrare};
 use gmotion_modul_diff_obiecte as modul;
 use slint::platform::software_renderer::{
     MinimalSoftwareWindow, PremultipliedRgbaColor, RepaintBufferType, TargetPixel,
@@ -64,11 +63,11 @@ fn main() {
 
     let fereastra = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     slint::platform::set_platform(Box::new(Platforma(fereastra.clone()))).expect("platforma");
-    let m = FereastraIntrare::new().expect("meniul nu se creeaza");
+    let m = FereastraIntrare::new().expect("intrarea nu se creeaza");
     let c = FereastraCurand::din(m.aplicatie());
     aplica_tema(&m, tema);
     gmotion_fereastra::aplica_limba(&m, limba);
-    m.show().expect("meniul nu se arata");
+    m.show().expect("intrarea nu se arata");
     fereastra.set_size(slint::PhysicalSize::new(w, h));
 
     let cer = gmotion_fereastra::cer::cer(w, h);
@@ -77,30 +76,18 @@ fn main() {
     m.set_sfera(gmotion_fereastra::cer::sfera(160, 0.09));
     m.set_praf(gmotion_fereastra::cer::praf_derivant(w, h));
     m.set_stea(gmotion_fereastra::cer::stea(210));
-    // capturile arata meniul asa cum il vede cineva care se uita la el:
-    // straturile care se misca exista doar cat meniul e activ
+    // capturile arata intrarea asa cum o vede cineva care se uita la ea:
+    // straturile care se misca exista doar cat ecranul e activ
     m.set_activ(true);
 
     let meniu = Meniu::nou(&[modul::NUME]);
-    let randuri: Vec<CategorieMeniuUi> = meniu
-        .categorii()
-        .iter()
-        .enumerate()
-        .map(|(i, cat)| {
-            let t = cat.texte(limba);
-            CategorieMeniuUi {
-                tasta: (i + 1).to_string().into(),
-                titlu: t.titlu.into(),
-                descriere: t.descriere.into(),
-                insigna: gmotion_fereastra::texte::insigna_categorie(cat.disponibila, limba).into(),
-                acum: cat.disponibila,
-            }
-        })
-        .collect();
-    m.set_categorii(slint::ModelRc::new(slint::VecModel::from(randuri)));
 
-    // ecranul „in curand" al celei de-a doua categorii
-    let viitoare = &meniu.categorii()[1];
+    // ecranul „in curand" al primei zone care nu exista inca
+    let viitoare = meniu
+        .zone()
+        .iter()
+        .find(|z| !z.disponibila)
+        .expect("exista o zona viitoare");
     let t = viitoare.texte(limba);
     c.set_nume(t.titlu.into());
     c.set_explicatie(t.explicatie.into());
@@ -124,58 +111,69 @@ fn main() {
         image::save_buffer(&cale, &pixeli, w, h, image::ColorType::Rgba8).expect("PNG-ul se scrie");
         println!("{} {w}x{h}", cale.display());
     };
-    for (nume, ecran, intrare) in [
-        ("intrare.png", FereastraIntrare::ECRAN, true),
-        ("meniu.png", FereastraIntrare::ECRAN, false),
-        ("curand.png", FereastraCurand::ECRAN, false),
-    ] {
-        m.set_intrare(intrare);
-        if intrare {
-            // al treilea pas din cinci, ca bara sa aiba ce arata
-            m.set_progres(0.6);
-            m.set_pas(
-                format!(
-                    "{}  \u{00b7}  4 ms",
-                    gmotion_fereastra::texte::pas_pornire("sesiuni", limba)
-                )
-                .into(),
-            );
-        }
-        m.aplicatie().set_ecran(ecran);
-        // animatiile merg pe ceasul adevarat: fara pauze intre cadre,
-        // captura ar prinde marca inca in drum spre locul ei (620 ms)
-        for _ in 0..16 {
+    // al treilea pas din cinci, ca bara de progres sa aiba ce arata
+    m.set_progres(0.6);
+    m.set_pas(
+        format!(
+            "{}  \u{00b7}  4 ms",
+            gmotion_fereastra::texte::pas_pornire("sesiuni", limba)
+        )
+        .into(),
+    );
+
+    // zonele vin pe acelasi drum ca in aplicatie (`meniu::zone_ui`): o
+    // captura care si-ar construi singura randurile ar putea arata altceva
+    let (lucru, jos) = gmotion_app::meniu::zone_ui(&meniu, limba);
+    let a = m.aplicatie();
+    a.set_zone_bara(lucru);
+    a.set_zone_bara_jos(jos);
+    a.set_sfera_bara(m.get_sfera());
+    a.set_zona_activa("conexiuni".into());
+    a.set_before_nume("ERP_REF".into());
+    a.set_after_nume(gmotion_fereastra::texte::texte(limba).neconectat.into());
+    a.set_before_ok(true);
+    a.set_after_ok(false);
+
+    // cate cadre, pe ceasul adevarat al animatiilor
+    let desen = |buf: &mut Vec<PremultipliedRgbaColor>, cadre: usize| {
+        for _ in 0..cadre {
             // fara asta, animatiile nu avanseaza: bucla de evenimente a
             // Slint nu ruleaza, deci ceasul lor trebuie batut de mana
             slint::platform::update_timers_and_animations();
             fereastra.request_redraw();
             fereastra.draw_if_needed(|r| {
-                r.render(&mut buf, w as usize);
+                r.render(buf, w as usize);
             });
             std::thread::sleep(std::time::Duration::from_millis(60));
         }
+    };
+
+    // intrarea, apoi fiecare stare a barii pe un ecran de lucru
+    for (nume, ecran, lata, deschisa) in [
+        ("intrare.png", FereastraIntrare::ECRAN, true, false),
+        ("bara-lata.png", 0, true, false),
+        ("bara-stransa.png", 0, false, false),
+        ("bara-deschisa.png", 0, false, true),
+        ("curand.png", FereastraCurand::ECRAN, true, false),
+    ] {
+        let a = m.aplicatie();
+        a.set_bara_lata(lata);
+        a.set_bara_deschisa(deschisa);
+        a.set_zona_activa(
+            if ecran == FereastraCurand::ECRAN {
+                viitoare.id.as_str()
+            } else {
+                "conexiuni"
+            }
+            .into(),
+        );
+        a.set_ecran(ecran);
+        desen(&mut buf, 16);
         scrie(&buf, nume);
     }
 
-    // bara laterala, pe un ecran de lucru: aceleasi categorii, la indemana
-    // dupa ce ai intrat in aplicatie
-    m.aplicatie().set_categorii_bara(m.get_categorii());
-    m.aplicatie().set_categorie_activa(0);
-    m.aplicatie().set_sfera_bara(m.get_sfera());
-    m.aplicatie().set_ecran(0);
-    for _ in 0..4 {
-        slint::platform::update_timers_and_animations();
-        fereastra.request_redraw();
-        fereastra.draw_if_needed(|r| {
-            r.render(&mut buf, w as usize);
-        });
-        std::thread::sleep(std::time::Duration::from_millis(40));
-    }
-    scrie(&buf, "bara.png");
-
-    // filmul: meniul, cadru la fiecare 500 ms
+    // filmul: intrarea, cadru la fiecare 500 ms
     if let Some(sec) = argument("--film").and_then(|s| s.parse::<u32>().ok()) {
-        m.set_intrare(false);
         m.aplicatie().set_ecran(FereastraIntrare::ECRAN);
         // steaua trece la 17 s in aplicatie; in film o cerem la 3 s, altfel
         // un film scurt n-ar prinde-o si n-am sti daca se deseneaza

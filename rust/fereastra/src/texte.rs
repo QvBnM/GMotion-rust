@@ -34,6 +34,16 @@ pub struct Texte {
     pub meniu_inapoi: &'static str,
     /// sfatul de pe marca din bara laterala a ecranelor de lucru
     pub bara_acasa: &'static str,
+    /// sfatul butonului care strange bara la pictograme
+    pub bara_ingusteaza: &'static str,
+    /// sfatul aceluiasi buton cand bara e deja stransa
+    pub bara_lateste: &'static str,
+    /// titlul grupului de zone care se pot folosi azi
+    pub grup_lucru: &'static str,
+    /// titlul grupului de zone care nu exista inca
+    pub grup_in_curand: &'static str,
+    /// in bara, cand o parte n-are baza aleasa
+    pub neconectat: &'static str,
     pub obiecte_per_fisier: &'static str,
     pub in_ordinea_din_script: &'static str,
     pub revenirea_explicata: &'static str,
@@ -302,6 +312,11 @@ pub static RO: Texte = Texte {
     meniu_sari: "ORICE TASTA SARE PESTE",
     meniu_inapoi: "Meniu",
     bara_acasa: "Inapoi in meniu",
+    bara_ingusteaza: "Strange bara",
+    bara_lateste: "Lateste bara",
+    grup_lucru: "Lucru",
+    grup_in_curand: "In curand",
+    neconectat: "neconectat",
     obiecte_per_fisier: " obiecte per fisier",
     in_ordinea_din_script: ", in ordinea din script.",
     revenirea_explicata: ": obiectele schimbate se refac, cele noi se sterg.",
@@ -572,6 +587,11 @@ pub static EN: Texte = Texte {
     meniu_sari: "ANY KEY SKIPS",
     meniu_inapoi: "Menu",
     bara_acasa: "Back to menu",
+    bara_ingusteaza: "Collapse the bar",
+    bara_lateste: "Expand the bar",
+    grup_lucru: "Work",
+    grup_in_curand: "Coming soon",
+    neconectat: "not connected",
     obiecte_per_fisier: " objects per file",
     in_ordinea_din_script: ", in script order.",
     revenirea_explicata: ": changed objects are restored, new ones are dropped.",
@@ -847,6 +867,11 @@ macro_rules! cu_textele {
         meniu_sari set_meniu_sari,
         meniu_inapoi set_meniu_inapoi,
         bara_acasa set_bara_acasa,
+        bara_ingusteaza set_bara_ingusteaza,
+        bara_lateste set_bara_lateste,
+        grup_lucru set_grup_lucru,
+        grup_in_curand set_grup_in_curand,
+        neconectat set_neconectat,
         obiecte_per_fisier set_obiecte_per_fisier,
         in_ordinea_din_script set_in_ordinea_din_script,
         revenirea_explicata set_revenirea_explicata,
@@ -1135,6 +1160,42 @@ pub fn categorie(id: &str, l: Limba) -> Option<TexteCategorie> {
             titlu: "Object comparison",
             descriere: "before against after",
             explicatie: "",
+        },
+        ("conexiuni", true) => TexteCategorie {
+            titlu: "Conexiuni",
+            descriere: "serverele si bazele pe care lucreaza modulele",
+            explicatie: "",
+        },
+        ("conexiuni", false) => TexteCategorie {
+            titlu: "Connections",
+            descriere: "the servers and databases every module works on",
+            explicatie: "",
+        },
+        ("comparare-offline", true) => TexteCategorie {
+            titlu: "Comparare offline",
+            descriere: "doua bucati de cod, fara server",
+            explicatie: "Doua bucati de T-SQL puse fata in fata, lipite sau citite din \
+fisiere, fara nicio conexiune la o baza. Acelasi motor de diferente ca la \
+compararea de obiecte.",
+        },
+        ("comparare-offline", false) => TexteCategorie {
+            titlu: "Offline comparison",
+            descriere: "two pieces of code, no server",
+            explicatie: "Two pieces of T-SQL placed side by side, pasted or read from \
+files, with no database connection at all. The same diff engine as the object \
+comparison.",
+        },
+        ("ajutor", true) => TexteCategorie {
+            titlu: "Ajutor",
+            descriere: "ce face fiecare ecran, si de ce",
+            explicatie: "Ce face fiecare ecran, ce inseamna fiecare stare, si unde se uita \
+cineva cand ceva nu merge.",
+        },
+        ("ajutor", false) => TexteCategorie {
+            titlu: "Help",
+            descriere: "what each screen does, and why",
+            explicatie: "What each screen does, what each state means, and where to look \
+when something does not work.",
         },
         ("kit-sql", true) => TexteCategorie {
             titlu: "Kit SQL pe baza",

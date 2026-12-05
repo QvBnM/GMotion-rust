@@ -1,30 +1,61 @@
-//! Ce se vede inainte de prima comparare: meniul, ecranele „in curand", si
-//! conectarea. Aici sta doar starea; desenarea e in `main.rs`.
+//! Zonele aplicatiei si starea barii laterale.
 //!
-//! **Se strica astfel:** categoriile ajung sa fie o lista scrisa de mana in
+//! **Se strica astfel:** zonele ajung sa fie o lista scrisa de mana in
 //! interfata, si atunci un modul nou inregistrat la platforma nu apare in
-//! meniu. De-aia lista pleaca de la [`gmotion_platforma::Registru`]: ce e
+//! bara. De-aia lista pleaca de la [`gmotion_platforma::Registru`]: ce e
 //! inregistrat e disponibil, restul sunt directiile declarate aici ca
 //! viitoare, intr-un singur loc.
+//!
+//! Meniul de pe tot ecranul s-a scos (Mihai, 2026-12-05): nu mai exista un
+//! ecran din care sa „iesi", zonele sunt mereu in bara din stanga.
 
-use gmotion_fereastra::texte::{categorie, Limba, TexteCategorie};
+use gmotion_fereastra::texte::{self as texte_mod, categorie, Limba, TexteCategorie};
+use gmotion_fereastra::ZonaUi;
 
-/// Directiile care nu sunt (inca) module. Ordinea lor e ordinea din meniu,
-/// dupa modulele inregistrate.
-const VIITOARE: [&str; 3] = ["kit-sql", "analiza-initiala", "configurare"];
-
-/// O categorie din meniu.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Categorie {
-    /// Identitatea: numele modulului, sau al directiei viitoare.
-    pub id: String,
-    /// Exista azi (e un modul inregistrat) sau nu inca.
-    pub disponibila: bool,
+/// Unde sta o zona in bara.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Grup {
+    /// ce se poate face azi
+    Lucru,
+    /// directii declarate, inca neimplementate
+    InCurand,
+    /// jos, sub linie: configurare si ajutor
+    Jos,
 }
 
-impl Categorie {
+/// Zonele care nu vin de la module: conexiunile si compararea offline exista
+/// azi, restul sunt directii. Ordinea de aici e ordinea din bara, cu
+/// modulele inregistrate intercalate in grupul `Lucru`.
+const ZONE_FIXE: [(&str, Grup, bool, &str, &str); 5] = [
+    ("conexiuni", Grup::Lucru, true, "conn", ""),
+    // Pana cand ecranul ei exista, compararea offline sta in „In curand":
+    // un rand cu pilula „in curand" in grupul de lucru ar minti.
+    ("comparare-offline", Grup::InCurand, false, "off", ""),
+    ("kit-sql", Grup::InCurand, false, "kit", ""),
+    ("analiza-initiala", Grup::InCurand, false, "anz", ""),
+    ("configurare", Grup::Jos, false, "cfg", ""),
+];
+
+/// Zona de ajutor, ultima, cu tasta ei.
+const AJUTOR: (&str, Grup, bool, &str, &str) = ("ajutor", Grup::Jos, false, "ajt", "F1");
+
+/// O zona din bara laterala.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Zona {
+    /// Identitatea: numele modulului, al zonei fixe sau al directiei.
+    pub id: String,
+    /// Exista azi (modul inregistrat sau zona gata) sau nu inca.
+    pub disponibila: bool,
+    pub grup: Grup,
+    /// numele pictogramei din `comune.slint`
+    pub icon: &'static str,
+    /// tasta scrisa la dreapta randului; gol daca n-are
+    pub tasta: &'static str,
+}
+
+impl Zona {
     /// Textele ei in limba ceruta. Un modul inregistrat fara texte se vede cu
-    /// `id`-ul lui, ca sa nu dispara din meniu fara urma.
+    /// `id`-ul lui, ca sa nu dispara din bara fara urma.
     pub fn texte(&self, l: Limba) -> TexteCategorie {
         categorie(&self.id, l).unwrap_or(TexteCategorie {
             titlu: "?",
@@ -34,53 +65,83 @@ impl Categorie {
     }
 }
 
-/// Unde suntem inainte de prima comparare.
+/// Unde suntem.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pornire {
     /// Intrarea: marca si pasii de pornire, o data pe sesiune. Se sare cu
     /// orice tasta sau clic.
     Intrare,
-    Meniu,
-    /// Ecranul unei directii care nu exista inca (indicele in `categorii`).
-    Curand(usize),
-    /// Conectarea: ecranul de pana acum.
-    Conectare,
+    /// Intr-o zona: care, spune `ales`.
+    InZona,
+}
+
+/// Cat de larga e bara laterala.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Bara {
+    /// lata (cu etichete) sau stransa (doar pictograme)
+    pub lata: bool,
+    /// stransa, dar deschisa peste continut
+    pub deschisa: bool,
 }
 
 #[derive(Debug, Clone)]
 pub struct Meniu {
     pub unde: Pornire,
     pub ales: usize,
+    pub bara: Bara,
     /// Cati pasi de pornire s-au aratat pana acum, in intrare.
     pas: usize,
-    categorii: Vec<Categorie>,
+    zone: Vec<Zona>,
 }
 
 impl Meniu {
-    /// Meniul, cu modulele inregistrate puse primele.
+    /// Zonele, cu modulele inregistrate puse in grupul de lucru, dupa
+    /// conexiuni.
     pub fn nou(module: &[&str]) -> Self {
-        let mut categorii: Vec<Categorie> = module
-            .iter()
-            .map(|m| Categorie {
-                id: (*m).to_string(),
-                disponibila: true,
-            })
-            .collect();
-        for v in VIITOARE {
+        let mut zone: Vec<Zona> = Vec::new();
+        for (id, grup, disponibila, icon, tasta) in ZONE_FIXE {
+            // un modul se pune inaintea compararii offline: ordinea din bara
+            // e conexiuni, modulele, offline
+            if id == "comparare-offline" {
+                for m in module {
+                    zone.push(Zona {
+                        id: (*m).to_string(),
+                        disponibila: true,
+                        grup: Grup::Lucru,
+                        icon: "cmp",
+                        tasta: "",
+                    });
+                }
+            }
             // o directie care a devenit modul nu se mai adauga a doua oara
-            if categorii.iter().any(|c| c.id == v) {
+            if zone.iter().any(|z| z.id == id) {
                 continue;
             }
-            categorii.push(Categorie {
-                id: v.to_string(),
-                disponibila: false,
+            zone.push(Zona {
+                id: id.to_string(),
+                disponibila,
+                grup,
+                icon,
+                tasta,
             });
         }
+        let (id, grup, disponibila, icon, tasta) = AJUTOR;
+        zone.push(Zona {
+            id: id.to_string(),
+            disponibila,
+            grup,
+            icon,
+            tasta,
+        });
         Meniu {
             unde: Pornire::Intrare,
             ales: 0,
+            bara: Bara {
+                lata: true,
+                deschisa: false,
+            },
             pas: 0,
-            categorii,
+            zone,
         }
     }
 
@@ -91,7 +152,7 @@ impl Meniu {
     }
 
     /// Urmatorul pas al intrarii. Intoarce `true` cat mai e de aratat;
-    /// `false` cand intrarea s-a terminat si se trece in meniu.
+    /// `false` cand intrarea s-a terminat si se intra in prima zona.
     pub fn bate(&mut self, pasi: usize) -> bool {
         if self.unde != Pornire::Intrare {
             return false;
@@ -100,66 +161,150 @@ impl Meniu {
             self.pas += 1;
             return true;
         }
-        self.unde = Pornire::Meniu;
+        self.unde = Pornire::InZona;
         false
     }
 
-    /// Orice tasta sau clic in timpul intrarii: se trece in meniu pe loc.
+    /// Orice tasta sau clic in timpul intrarii: se intra pe loc in aplicatie.
     /// Intoarce `true` daca intrarea chiar rula (deci nu s-a sarit altceva).
     pub fn sari_intrarea(&mut self) -> bool {
         if self.unde != Pornire::Intrare {
             return false;
         }
-        self.unde = Pornire::Meniu;
+        self.unde = Pornire::InZona;
         true
     }
 
-    /// Meniul pornit direct in conectare (`--fara-meniu`).
+    /// Pornit direct in zona de conexiuni (`--fara-meniu`): fara intrare.
     pub fn direct_in_conectare(module: &[&str]) -> Self {
         Meniu {
-            unde: Pornire::Conectare,
+            unde: Pornire::InZona,
             ..Meniu::nou(module)
         }
     }
 
-    pub fn categorii(&self) -> &[Categorie] {
-        &self.categorii
+    pub fn zone(&self) -> &[Zona] {
+        &self.zone
     }
 
-    /// Muta alegerea, fara sa iasa din lista. Tastele `1`-`4` si sagetile duc
-    /// aici; o alegere in afara listei ar lasa meniul fara rand aprins.
+    /// Zona deschisa acum.
+    pub fn zona(&self) -> &Zona {
+        // `ales` e tinut in lista de `alege`, si lista nu e niciodata goala
+        // (zonele fixe sunt in cod), deci indicele e valid
+        &self.zone[self.ales.min(self.zone.len() - 1)]
+    }
+
+    /// Muta alegerea, fara sa iasa din lista. O alegere in afara listei ar
+    /// lasa bara fara rand aprins.
     pub fn alege(&mut self, i: i32) {
-        let ultim = self.categorii.len().saturating_sub(1) as i32;
+        let ultim = self.zone.len().saturating_sub(1) as i32;
         self.ales = i.clamp(0, ultim) as usize;
     }
 
-    /// Deschide categoria `i`: cele disponibile duc in fluxul lor, celelalte
-    /// la ecranul „in curand". Intoarce `true` daca a plecat din meniu.
-    pub fn deschide(&mut self, i: usize) -> bool {
-        let Some(c) = self.categorii.get(i) else {
+    /// Deschide zona cu id-ul dat. Intoarce `true` daca exista.
+    pub fn deschide_id(&mut self, id: &str) -> bool {
+        let Some(i) = self.zone.iter().position(|z| z.id == id) else {
             return false;
         };
         self.ales = i;
-        self.unde = if c.disponibila {
-            Pornire::Conectare
-        } else {
-            Pornire::Curand(i)
-        };
+        self.unde = Pornire::InZona;
+        // bara stransa se inchide dupa ce s-a ales: altfel ar sta peste
+        // continutul pe care omul s-a dus sa-l vada
+        self.bara.deschisa = false;
         true
     }
 
-    /// Inapoi in meniu, de pe orice ecran de dinainte de comparare.
-    pub fn inapoi(&mut self) {
-        self.unde = Pornire::Meniu;
+    /// Zona al carei ecran „in curand" e deschis acum; `None` daca zona
+    /// deschisa exista deja.
+    pub fn in_curand(&self) -> Option<&Zona> {
+        let z = self.zona();
+        (!z.disponibila && self.unde == Pornire::InZona).then_some(z)
     }
 
-    /// Categoria al carei ecran „in curand" e deschis acum.
-    pub fn in_curand(&self) -> Option<&Categorie> {
-        match self.unde {
-            Pornire::Curand(i) => self.categorii.get(i),
-            _ => None,
+    /// Butonul care ingusteaza sau lateste bara.
+    pub fn comuta_latimea(&mut self) {
+        self.bara.lata = !self.bara.lata;
+        self.bara.deschisa = false;
+    }
+
+    /// Apasare pe bara stransa: o deschide peste continut.
+    pub fn deschide_bara(&mut self) {
+        if !self.bara.lata {
+            self.bara.deschisa = true;
         }
     }
+
+    /// Escape sau un clic in afara barii deschise.
+    pub fn inchide_bara(&mut self) {
+        self.bara.deschisa = false;
+    }
+}
+
+/// Ce scrie in bara pentru o parte: baza aleasa, sau „neconectat" daca nu
+/// s-a ales nimic. Numele serverului nu incape pe 150 px, iar baza e ce
+/// conteaza cand te uiti la bara.
+pub fn nume_conexiune(p: &gmotion_fereastra::model_conectare::Parte, limba: Limba) -> String {
+    if p.baza.trim().is_empty() {
+        texte_mod::texte(limba).neconectat.to_string()
+    } else {
+        p.baza.clone()
+    }
+}
+
+/// Becul verde al unei parti: aprins doar cand conexiunea a fost probata cu
+/// succes. „Netestata" nu e „conectat".
+pub fn stare_buna(s: &gmotion_fereastra::model_conectare::StareConexiune) -> bool {
+    matches!(
+        s,
+        gmotion_fereastra::model_conectare::StareConexiune::Conectat(_)
+    )
+}
+
+/// Zonele barii, in doua liste: cele de lucru si cele de jos (configurare,
+/// ajutor). Titlul grupului sta pe primul rand al grupului: bara deseneaza
+/// un titlu doar unde gaseste unul, deci nu exista o a doua lista de grupuri
+/// care s-ar putea desincroniza de zone.
+pub fn zone_ui(m: &Meniu, limba: Limba) -> (slint::ModelRc<ZonaUi>, slint::ModelRc<ZonaUi>) {
+    let t = texte_mod::texte(limba);
+    let mut lucru: Vec<ZonaUi> = Vec::new();
+    let mut jos: Vec<ZonaUi> = Vec::new();
+    let mut grup_pus: Option<Grup> = None;
+    for z in m.zone() {
+        let tx = z.texte(limba);
+        let grup = if grup_pus == Some(z.grup) {
+            ""
+        } else {
+            grup_pus = Some(z.grup);
+            match z.grup {
+                Grup::Lucru => t.grup_lucru,
+                Grup::InCurand => t.grup_in_curand,
+                // randurile de jos n-au titlu de grup: le separa linia
+                Grup::Jos => "",
+            }
+        };
+        let rand = ZonaUi {
+            id: z.id.clone().into(),
+            titlu: tx.titlu.into(),
+            grup: grup.into(),
+            icon: z.icon.into(),
+            curand: !z.disponibila,
+            pilula: if z.disponibila {
+                "".into()
+            } else {
+                texte_mod::insigna_categorie(false, limba).into()
+            },
+            tasta: z.tasta.into(),
+        };
+        if z.grup == Grup::Jos {
+            jos.push(rand);
+        } else {
+            lucru.push(rand);
+        }
+    }
+    (
+        slint::ModelRc::new(slint::VecModel::from(lucru)),
+        slint::ModelRc::new(slint::VecModel::from(jos)),
+    )
 }
 
 #[cfg(test)]
@@ -171,45 +316,55 @@ mod teste {
     }
 
     #[test]
-    fn modulele_inregistrate_vin_primele_si_sunt_disponibile() {
+    fn conexiunile_sunt_prima_zona_si_modulul_vine_dupa() {
         let m = meniu();
-        assert_eq!(m.categorii()[0].id, "diff-obiecte");
-        assert!(m.categorii()[0].disponibila);
-        assert_eq!(m.categorii().len(), 1 + VIITOARE.len());
-        assert!(m.categorii()[1..].iter().all(|c| !c.disponibila));
+        assert_eq!(m.zone()[0].id, "conexiuni");
+        assert!(m.zone()[0].disponibila);
+        assert_eq!(m.zone()[1].id, "diff-obiecte");
+        assert!(m.zone()[1].disponibila);
+        assert_eq!(m.zone()[1].icon, "cmp");
     }
 
     #[test]
-    fn un_modul_nou_apare_in_meniu_fara_sa_se_atinga_meniul() {
+    fn grupurile_vin_in_ordine_lucru_curand_jos() {
+        let m = meniu();
+        let g: Vec<Grup> = m.zone().iter().map(|z| z.grup).collect();
+        let rang = |x: &Grup| match x {
+            Grup::Lucru => 0,
+            Grup::InCurand => 1,
+            Grup::Jos => 2,
+        };
+        assert!(
+            g.windows(2).all(|p| rang(&p[0]) <= rang(&p[1])),
+            "grupurile nu sunt grupate: {g:?}"
+        );
+        assert_eq!(m.zone().last().unwrap().id, "ajutor");
+        assert_eq!(m.zone().last().unwrap().tasta, "F1");
+    }
+
+    #[test]
+    fn un_modul_nou_apare_in_bara_fara_sa_se_atinga_lista() {
         // exact rostul pornirii de la registru
         let m = Meniu::nou(&["diff-obiecte", "upgrade"]);
-        assert!(m
-            .categorii()
-            .iter()
-            .any(|c| c.id == "upgrade" && c.disponibila));
+        assert!(m.zone().iter().any(|z| z.id == "upgrade" && z.disponibila));
     }
 
     #[test]
     fn o_directie_devenita_modul_nu_se_dubleaza() {
         let m = Meniu::nou(&["diff-obiecte", "configurare"]);
-        assert_eq!(
-            m.categorii()
-                .iter()
-                .filter(|c| c.id == "configurare")
-                .count(),
-            1
-        );
+        assert_eq!(m.zone().iter().filter(|z| z.id == "configurare").count(), 1);
         assert!(
-            m.categorii()
+            m.zone()
                 .iter()
-                .find(|c| c.id == "configurare")
+                .find(|z| z.id == "configurare")
                 .unwrap()
-                .disponibila
+                .disponibila,
+            "devenita modul, e disponibila"
         );
     }
 
     #[test]
-    fn intrarea_ruleaza_o_data_si_apoi_se_intra_in_meniu() {
+    fn intrarea_ruleaza_o_data_si_apoi_se_intra_in_zona() {
         let mut m = meniu();
         assert_eq!(m.unde, Pornire::Intrare, "intrarea e prima");
         for i in 1..=3 {
@@ -217,17 +372,17 @@ mod teste {
             assert_eq!(m.pas(), i);
         }
         assert!(!m.bate(3), "dupa ultimul pas, intrarea se termina");
-        assert_eq!(m.unde, Pornire::Meniu);
-        // o bataie in plus nu scoate din meniu
+        assert_eq!(m.unde, Pornire::InZona);
+        // o bataie in plus nu scoate din aplicatie
         assert!(!m.bate(3));
-        assert_eq!(m.unde, Pornire::Meniu);
+        assert_eq!(m.unde, Pornire::InZona);
     }
 
     #[test]
     fn orice_tasta_sare_intrarea_o_singura_data() {
         let mut m = meniu();
         assert!(m.sari_intrarea(), "intrarea rula");
-        assert_eq!(m.unde, Pornire::Meniu);
+        assert_eq!(m.unde, Pornire::InZona);
         assert!(!m.sari_intrarea(), "a doua oara nu mai are ce sari");
     }
 
@@ -236,7 +391,7 @@ mod teste {
         // daca pornirea n-a avut nimic de raportat, intrarea se incheie
         let mut m = meniu();
         assert!(!m.bate(0));
-        assert_eq!(m.unde, Pornire::Meniu);
+        assert_eq!(m.unde, Pornire::InZona);
     }
 
     #[test]
@@ -245,43 +400,56 @@ mod teste {
         m.alege(-3);
         assert_eq!(m.ales, 0);
         m.alege(99);
-        assert_eq!(m.ales, m.categorii().len() - 1);
+        assert_eq!(m.ales, m.zone().len() - 1);
     }
 
     #[test]
-    fn disponibila_duce_in_conectare_iar_restul_in_curand() {
+    fn o_zona_nedisponibila_duce_la_in_curand() {
         let mut m = meniu();
         m.sari_intrarea();
-        assert!(m.deschide(0));
-        assert_eq!(m.unde, Pornire::Conectare);
-        m.inapoi();
-        assert_eq!(m.unde, Pornire::Meniu);
-        assert!(m.deschide(2));
-        assert_eq!(m.unde, Pornire::Curand(2));
-        assert_eq!(m.in_curand().unwrap().id, "analiza-initiala");
+        assert!(m.deschide_id("conexiuni"));
+        assert!(m.in_curand().is_none(), "conexiunile exista");
+        assert!(m.deschide_id("kit-sql"));
+        assert_eq!(m.in_curand().map(|z| z.id.as_str()), Some("kit-sql"));
     }
 
     #[test]
-    fn un_indice_in_afara_listei_nu_schimba_ecranul() {
+    fn o_zona_inexistenta_nu_schimba_nimic() {
         let mut m = meniu();
         m.sari_intrarea();
-        assert!(!m.deschide(99));
-        assert_eq!(m.unde, Pornire::Meniu);
+        m.deschide_id("conexiuni");
+        assert!(!m.deschide_id("nu-exista"));
+        assert_eq!(m.zona().id, "conexiuni");
     }
 
     #[test]
-    fn fiecare_categorie_are_texte_in_ambele_limbi() {
-        for c in meniu().categorii() {
-            for l in [Limba::Romana, Limba::Engleza] {
-                assert_ne!(c.texte(l).titlu, "?", "{} nu are texte in {l:?}", c.id);
-            }
-        }
+    fn bara_stransa_se_deschide_la_apasare_si_se_inchide_dupa_alegere() {
+        let mut m = meniu();
+        assert!(m.bara.lata, "porneste lata");
+        m.comuta_latimea();
+        assert!(!m.bara.lata);
+        assert!(!m.bara.deschisa);
+        m.deschide_bara();
+        assert!(m.bara.deschisa, "apasarea pe bara stransa o deschide");
+        m.deschide_id("conexiuni");
+        assert!(!m.bara.deschisa, "dupa alegere nu mai sta peste continut");
     }
 
     #[test]
-    fn pornirea_directa_sare_meniul() {
-        let m = Meniu::direct_in_conectare(&["diff-obiecte"]);
-        assert_eq!(m.unde, Pornire::Conectare);
-        assert_eq!(m.categorii().len(), 1 + VIITOARE.len());
+    fn bara_lata_nu_se_deschide_peste_continut() {
+        // lata, n-are ce deschide: ar fi o stare in plus fara efect
+        let mut m = meniu();
+        m.deschide_bara();
+        assert!(!m.bara.deschisa);
+    }
+
+    #[test]
+    fn latirea_barii_inchide_deschiderea_peste_continut() {
+        let mut m = meniu();
+        m.comuta_latimea();
+        m.deschide_bara();
+        m.comuta_latimea();
+        assert!(m.bara.lata);
+        assert!(!m.bara.deschisa, "lata, nu mai are ce sta peste continut");
     }
 }

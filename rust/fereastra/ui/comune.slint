@@ -27,6 +27,11 @@ export global Texte {
     in-out property <string> meniu-taste;
     in-out property <string> meniu-tagline;
     in-out property <string> bara-acasa;
+    in-out property <string> bara-ingusteaza;
+    in-out property <string> bara-lateste;
+    in-out property <string> grup-lucru;
+    in-out property <string> grup-in-curand;
+    in-out property <string> neconectat;
     in-out property <string> meniu-sari;
     in-out property <string> meniu-inapoi;
     in-out property <string> obiecte-per-fisier;
@@ -323,6 +328,12 @@ export global Tema {
     in-out property <color> pe-tine;
     in-out property <color> set-bara;
     in-out property <color> ident;
+    // rolurile: Before e starea de dinainte (chihlimbar, emisfera de sus a
+    // sferei), After cea de dupa (turcoaz, emisfera de jos)
+    in-out property <color> before;
+    in-out property <color> after;
+    // becul verde: conectat
+    in-out property <color> ok;
     in-out property <color> harta-mod;
     in-out property <color> harta-add;
     in-out property <color> harta-del;
@@ -818,82 +829,418 @@ export component ZonaSfat inherits TouchArea {
     }
 }
 
-// Bara laterala ingusta cu categoriile, pe ecranele de lucru: odata intrat in
-// aplicatie, meniul nu dispare de tot, ramane aici (Mihai, 2026-12-04, „cum e
-// la Opera"). Sus, marca: duce inapoi in meniul principal.
+export struct ZonaUi {
+    // identitatea, ca Rust sa stie ce s-a apasat fara sa numere randuri
+    id: string,
+    titlu: string,
+    // numele grupului deasupra randului („Lucru", „In curand"); gol daca
+    // randul continua grupul de dinainte
+    grup: string,
+    // numele pictogramei: conn, cmp, off, kit, anz, cfg, ajt
+    icon: string,
+    // nu exista inca: randul duce la ecranul „in curand"
+    curand: bool,
+    // eticheta „in curand", gata tradusa din Rust
+    pilula: string,
+    // tasta scrisa la dreapta („F1"); gol daca n-are
+    tasta: string,
+}
+
+// Pictogramele zonelor, vectoriale: aceleasi forme ca in macheta
+// (`cercetare/machete/zone/`), desenate la 19x19 cu linie de 1.4.
 //
-// Se strica astfel: categoriile ajung sa fie o a doua lista, scrisa aici, si
-// difera de cea din meniu. Vin pe acelasi drum, din `Registru`.
+// Se strica astfel: o pictograma noua se adauga aici dar nu in `icon`-ul
+// zonei, si randul rama ne fara semn. Numele necunoscut nu deseneaza nimic,
+// deci lipsa se vede imediat.
+export component Pictograma inherits Rectangle {
+    in property <string> nume;
+    in property <color> culoare;
+    // starea conexiunii, numai pentru `conn`: cercul stang e Before, drept
+    // After. Asa randul isi spune starea si cu bara stransa.
+    in property <bool> before-ok;
+    in property <bool> after-ok;
+    width: 19px;
+    height: 19px;
+    property <length> gr: 1.4px;
+
+    if root.nume == "conn": Rectangle {
+        Rectangle {
+            x: 2.1px; y: 5.7px; width: 7.6px; height: 7.6px; border-radius: 3.8px;
+            border-width: root.gr; border-color: root.culoare;
+            Rectangle {
+                width: 3.2px; height: 3.2px; border-radius: 1.6px;
+                background: root.before-ok ? Tema.before : Tema.text-tert;
+            }
+        }
+        Rectangle {
+            x: 9.3px; y: 5.7px; width: 7.6px; height: 7.6px; border-radius: 3.8px;
+            border-width: root.gr; border-color: root.culoare;
+            Rectangle {
+                width: 3.2px; height: 3.2px; border-radius: 1.6px;
+                background: root.after-ok ? Tema.after : Tema.text-tert;
+            }
+        }
+    }
+
+    if root.nume == "cmp": Rectangle {
+        Rectangle {
+            x: 1.6px; y: 2.8px; width: 5.9px; height: 13.4px; border-radius: 1.4px;
+            border-width: root.gr; border-color: root.culoare;
+        }
+        Rectangle {
+            x: 11.5px; y: 2.8px; width: 5.9px; height: 13.4px; border-radius: 1.4px;
+            border-width: root.gr; border-color: root.culoare;
+        }
+        // sageata dintre panouri
+        Path {
+            x: 0; y: 0; width: 19px; height: 19px; viewbox-width: 19; viewbox-height: 19;
+            commands: "M 8.3 9.5 L 10.6 9.5 M 9.5 8.3 L 10.7 9.5 L 9.5 10.7";
+            stroke: root.culoare; stroke-width: root.gr; fill: transparent;
+        }
+    }
+
+    if root.nume == "off": Rectangle {
+        Rectangle {
+            x: 1.8px; y: 2.4px; width: 15.4px; height: 6.1px; border-radius: 1.4px;
+            border-width: root.gr; border-color: root.culoare;
+            Rectangle { x: 2.5px; y: 2.6px; width: 6.2px; height: root.gr; background: root.culoare; }
+        }
+        Rectangle {
+            x: 1.8px; y: 10.5px; width: 15.4px; height: 6.1px; border-radius: 1.4px;
+            border-width: root.gr; border-color: root.culoare;
+            Rectangle { x: 2.5px; y: 2.6px; width: 8.6px; height: root.gr; background: root.culoare; }
+        }
+    }
+
+    // trei straturi, ca o baza de date vazuta din unghi
+    if root.nume == "kit": Path {
+        x: 0; y: 0; width: 19px; height: 19px; viewbox-width: 19; viewbox-height: 19;
+        commands: "M 9.5 1.9 L 17 5.6 L 9.5 9.3 L 2 5.6 Z "
+            + "M 2 9.5 L 9.5 13.2 L 17 9.5 M 2 13.2 L 9.5 16.9 L 17 13.2";
+        stroke: root.culoare; stroke-width: root.gr; fill: transparent;
+    }
+
+    if root.nume == "anz": Rectangle {
+        Rectangle { x: 1.9px; y: 2.2px; width: 6px; height: 6px; border-radius: 1.1px; border-width: root.gr; border-color: root.culoare; }
+        Rectangle { x: 1.9px; y: 10.6px; width: 6px; height: 6px; border-radius: 1.1px; border-width: root.gr; border-color: root.culoare; }
+        Rectangle { x: 10.4px; y: 10.6px; width: 6px; height: 6px; border-radius: 1.1px; border-width: root.gr; border-color: root.culoare; }
+        // lupa
+        Rectangle { x: 10.4px; y: 2.2px; width: 6px; height: 6px; border-radius: 3px; border-width: root.gr; border-color: root.culoare; }
+        Path {
+            x: 0; y: 0; width: 19px; height: 19px; viewbox-width: 19; viewbox-height: 19;
+            commands: "M 15.6 7.4 L 17.3 9.1";
+            stroke: root.culoare; stroke-width: root.gr; fill: transparent;
+        }
+    }
+
+    if root.nume == "cfg": Rectangle {
+        Rectangle { x: 2px; y: 5.6px; width: 8.1px; height: root.gr; background: root.culoare; }
+        Rectangle { x: 14.3px; y: 5.6px; width: 2.7px; height: root.gr; background: root.culoare; }
+        Rectangle { x: 10.2px; y: 3.6px; width: 4px; height: 4px; border-radius: 2px; border-width: root.gr; border-color: root.culoare; }
+        Rectangle { x: 2px; y: 13.4px; width: 3.1px; height: root.gr; background: root.culoare; }
+        Rectangle { x: 9.3px; y: 13.4px; width: 7.7px; height: root.gr; background: root.culoare; }
+        Rectangle { x: 5.2px; y: 11.4px; width: 4px; height: 4px; border-radius: 2px; border-width: root.gr; border-color: root.culoare; }
+    }
+
+    if root.nume == "ajt": Rectangle {
+        Rectangle { x: 2.4px; y: 2.4px; width: 14.2px; height: 14.2px; border-radius: 7.1px; border-width: root.gr; border-color: root.culoare; }
+        Text {
+            x: 0; y: 0; width: parent.width; height: parent.height;
+            text: "?"; // text-permis: semn, nu text pentru om
+            font-family: Tema.font-ui;
+            font-size: 11px;
+            font-weight: 700;
+            color: root.culoare;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// Un rand din bara: pictograma, eticheta, si ce mai are randul (pilula „in
+// curand", tasta). Cu bara stransa rama ne doar pictograma, centrata.
+component RandZona inherits Rectangle {
+    in property <ZonaUi> zona;
+    in property <bool> activ;
+    in property <bool> lat;
+    in property <bool> before-ok;
+    in property <bool> after-ok;
+    callback apasat();
+    height: 38px;
+    // randul deschis nu se umple: o dunga de accent la stanga si o urma de
+    // culoare care se stinge spre dreapta, ca in macheta. Un fond plin ar
+    // trage ochiul mai tare decat continutul de langa el.
+    background: root.activ
+        ? @linear-gradient(90deg, Tema.accent.transparentize(0.88) 0%, Tema.accent.transparentize(1.0) 72%)
+        : za.has-hover ? Tema.strat : transparent;
+
+    // dunga care arata randul deschis, la marginea din stanga
+    if root.activ: Rectangle {
+        x: 0; y: 7px; width: 2px; height: parent.height - 14px;
+        background: Tema.accent;
+        border-radius: 1px;
+    }
+
+    HorizontalLayout {
+        padding-left: root.lat ? 17px : 0;
+        padding-right: root.lat ? 14px : 0;
+        spacing: 13px;
+        alignment: root.lat ? LayoutAlignment.stretch : LayoutAlignment.center;
+        VerticalLayout {
+            alignment: center;
+            Pictograma {
+                nume: root.zona.icon;
+                culoare: root.activ
+                    ? Tema.text
+                    : root.zona.curand ? Tema.text-tert : Tema.text-secundar;
+                before-ok: root.before-ok;
+                after-ok: root.after-ok;
+            }
+        }
+        if root.lat: Text {
+            text: root.zona.titlu;
+            font-family: Tema.font-ui;
+            font-size: 13.5px;
+            font-weight: 500;
+            color: root.activ
+                ? Tema.text
+                : root.zona.curand ? Tema.text-tert : Tema.text-secundar;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+        if root.lat && root.zona.pilula != "": VerticalLayout {
+            alignment: center;
+            Rectangle {
+                height: 15px;
+                width: pil.preferred-width + 10px;
+                border-radius: 3px;
+                border-width: 1px;
+                border-color: Tema.linie-slaba;
+                pil := Text {
+                    text: root.zona.pilula;
+                    font-family: Tema.font-mono;
+                    font-size: 8.5px;
+                    font-weight: 500;
+                    letter-spacing: 1px;
+                    color: Tema.text-tert;
+                }
+            }
+        }
+        if root.lat && root.zona.tasta != "": VerticalLayout {
+            alignment: center;
+            Text {
+                text: root.zona.tasta;
+                font-family: Tema.font-mono;
+                font-size: 10px;
+                color: Tema.text-tert;
+            }
+        }
+    }
+    // cu bara stransa, eticheta nu se vede: sfatul o spune
+    za := ZonaSfat { sfat: root.lat ? "" : root.zona.titlu; }
+    TouchArea { clicked => { root.apasat(); } }
+}
+
+// Bara de stare laterala, permanenta, cu zonele aplicatiei. Inlocuieste
+// meniul de pe tot ecranul (Mihai, 2026-12-05): odata intrat, nu mai exista
+// un ecran din care sa „iesi" — zonele sunt mereu la stanga.
+//
+// Trei stari: lata (252 px, cu etichete), stransa (64 px, doar pictograme) si
+// stransa-dar-deschisa (peste continut, cu o umbra). Cu bara stransa,
+// **o apasare oriunde pe ea o deschide** — nu comuta, deschide: altfel o
+// apasare pe o pictograma alegea o zona fara ca omul sa vada ce alege
+// (gasit in macheta, 2026-12-05).
+//
+// Se strica astfel: zonele ajung sa fie o a doua lista, scrisa aici, si
+// difera de cea din `Registru`. Vin pe acelasi drum, din Rust.
 export component BaraLaterala inherits Rectangle {
-    in property <[CategorieMeniuUi]> categorii;
-    // care categorie e deschisa acum; -1 daca niciuna
-    in property <int> activa;
+    in property <[ZonaUi]> zone;
+    // randurile de jos (configurare, ajutor), sub o linie
+    in property <[ZonaUi]> jos;
+    // id-ul zonei deschise acum; gol daca niciuna
+    in property <string> activa;
     in property <image> sfera;
-    // inapoi in meniul principal
-    callback acasa();
-    callback alege(int);
+    // bara e lata (cu etichete) sau stransa
+    in property <bool> lata;
+    // stransa, dar deschisa peste continut
+    in property <bool> deschisa;
+    // starea conexiunii, sub randul zonei de conexiuni
+    in property <string> before-nume;
+    in property <string> after-nume;
+    in property <bool> before-ok;
+    in property <bool> after-ok;
+    callback alege(string);
+    // apasare pe bara stransa: o deschide
+    callback deschide();
+    // butonul care ingusteaza / lateste bara
+    callback comuta-latimea();
+    property <bool> cu-etichete: root.lata || root.deschisa;
     background: Tema.suprafata;
+    // deschisa peste continut, bara se desprinde de el cu o umbra; lata sau
+    // stransa, sta in rand cu ecranul si n-are umbra
+    drop-shadow-blur: root.deschisa && !root.lata ? 48px : 0;
+    drop-shadow-offset-x: root.deschisa && !root.lata ? 20px : 0;
+    drop-shadow-color: #0000008c;
 
     Rectangle {
         x: parent.width - 1px;
         width: 1px;
         height: parent.height;
-        background: Tema.linie;
+        background: Tema.linie-slaba;
     }
 
     VerticalLayout {
-        padding-top: 10px;
-        padding-bottom: 10px;
-        spacing: 6px;
-        alignment: start;
+        alignment: stretch;
 
-        // marca: inapoi in meniu
-        acasa-rect := Rectangle {
-            height: 44px;
-            Rectangle {
-                width: 34px;
-                height: 34px;
-                border-radius: 9px;
-                background: za.has-hover ? Tema.strat : transparent;
-                animate background { duration: 90ms; }
-                Image {
-                    source: root.sfera;
-                    width: 30px;
-                    height: 30px;
-                    image-fit: contain;
+        // capul barii: marca si butonul de ingustare
+        Rectangle {
+            height: 64px;
+            HorizontalLayout {
+                padding-left: root.cu-etichete ? 13px : 0;
+                padding-right: root.cu-etichete ? 8px : 0;
+                alignment: root.cu-etichete ? LayoutAlignment.stretch : LayoutAlignment.center;
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    Image {
+                        source: root.sfera;
+                        width: root.cu-etichete ? 31px : 44px;
+                        height: self.width;
+                        image-fit: contain;
+                        horizontal-alignment: left;
+                        animate width { duration: 180ms; easing: ease-out; }
+                    }
+                }
+                if root.cu-etichete: VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 24px;
+                        height: 24px;
+                        border-radius: 5px;
+                        background: zl.has-hover ? Tema.strat : transparent;
+                        // „<|": ingusteaza bara
+                        Path {
+                            width: 15px; height: 15px; viewbox-width: 16; viewbox-height: 16;
+                            commands: "M 9.5 4 L 5.5 8 L 9.5 12 M 12.5 3 L 12.5 13";
+                            stroke: zl.has-hover ? Tema.text : Tema.text-tert;
+                            stroke-width: 1.4px;
+                            fill: transparent;
+                        }
+                        zl := ZonaSfat { sfat: root.lata ? Texte.bara-ingusteaza : Texte.bara-lateste; }
+                        TouchArea { clicked => { root.comuta-latimea(); } }
+                    }
                 }
             }
-            za := ZonaSfat { sfat: Texte.bara-acasa; }
-            TouchArea { clicked => { root.acasa(); } }
+            Rectangle {
+                y: parent.height - 1px;
+                width: parent.width;
+                height: 1px;
+                background: Tema.linie-slaba;
+            }
         }
 
-        Rectangle { height: 1px; background: Tema.linie; }
-
-        for c[i] in root.categorii: Rectangle {
-            height: 44px;
-            Rectangle {
-                width: 34px;
-                height: 34px;
-                border-radius: 9px;
-                border-width: 1px;
-                border-color: root.activa == i ? Tema.accent : transparent;
-                background: root.activa == i
-                    ? Tema.accent
-                    : zc.has-hover ? Tema.strat : transparent;
-                animate background, border-color { duration: 90ms; }
-                Text {
-                    text: c.tasta;
-                    font-family: Tema.font-mono;
-                    font-size: 12px;
-                    font-weight: 600;
-                    color: root.activa == i ? Tema.pe-accent : Tema.text-tert;
-                    vertical-alignment: center;
-                    horizontal-alignment: center;
+        // zonele
+        VerticalLayout {
+            padding-top: 12px;
+            padding-bottom: 8px;
+            alignment: start;
+            vertical-stretch: 1;
+            for z[i] in root.zone: VerticalLayout {
+                if z.grup != "": Rectangle {
+                    height: root.cu-etichete ? 30px : 14px;
+                    if root.cu-etichete: Text {
+                        x: 16px;
+                        y: parent.height - self.preferred-height - 8px;
+                        text: z.grup;
+                        font-family: Tema.font-mono;
+                        font-size: 9px;
+                        font-weight: 500;
+                        letter-spacing: 2.2px;
+                        color: Tema.text-tert;
+                    }
+                    if !root.cu-etichete: Rectangle {
+                        x: 18px;
+                        y: (parent.height - 1px) / 2;
+                        width: parent.width - 36px;
+                        height: 1px;
+                        background: Tema.linie-slaba;
+                    }
+                }
+                RandZona {
+                    zona: z;
+                    activ: root.activa == z.id;
+                    lat: root.cu-etichete;
+                    before-ok: root.before-ok;
+                    after-ok: root.after-ok;
+                    apasat => { root.alege(z.id); }
+                }
+                // starea conexiunii, sub randul ei, numai cu bara lata
+                if root.cu-etichete && z.icon == "conn": VerticalLayout {
+                    padding-left: 50px;
+                    padding-right: 14px;
+                    padding-bottom: 10px;
+                    spacing: 5px;
+                    for r in [
+                        { rol: Texte.martor, nume: root.before-nume, pe: root.before-ok, c: Tema.before },
+                        { rol: Texte.modificata, nume: root.after-nume, pe: root.after-ok, c: Tema.after },
+                    ]: HorizontalLayout {
+                        spacing: 8px;
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 5px; height: 5px; border-radius: 2.5px;
+                                background: r.pe ? Tema.ok : Tema.text-tert;
+                            }
+                        }
+                        Text {
+                            text: r.rol;
+                            font-family: Tema.font-mono;
+                            font-size: 11px;
+                            letter-spacing: 0.9px;
+                            color: r.c;
+                            // „Before" si „After" nu se taie: eticheta e
+                            // fixa, ca numele bazelor sa inceapa aliniate
+                            width: 50px;
+                        }
+                        Text {
+                            text: r.nume;
+                            font-family: Tema.font-mono;
+                            font-size: 11px;
+                            color: Tema.text-tert;
+                            horizontal-stretch: 1;
+                            overflow: elide;
+                        }
+                    }
                 }
             }
-            zc := ZonaSfat { sfat: c.titlu; }
-            TouchArea { clicked => { root.alege(i); } }
         }
+
+        // randurile de jos, sub o linie
+        Rectangle {
+            height: 1px;
+            background: Tema.linie-slaba;
+        }
+        VerticalLayout {
+            padding-top: 8px;
+            padding-bottom: 8px;
+            alignment: start;
+            for z in root.jos: RandZona {
+                zona: z;
+                activ: root.activa == z.id;
+                lat: root.cu-etichete;
+                apasat => { root.alege(z.id); }
+            }
+        }
+    }
+
+    // Bara stransa e toata un buton de deschidere. Zona asta sta **deasupra**
+    // randurilor, deci apasarea nu ajunge la ele: prima apasare deschide, abia
+    // a doua alege o zona.
+    if !root.lata && !root.deschisa: TouchArea {
+        x: 0; y: 0; width: parent.width; height: parent.height;
+        mouse-cursor: pointer;
+        clicked => { root.deschide(); }
     }
 }
 
