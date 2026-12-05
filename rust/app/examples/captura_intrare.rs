@@ -127,7 +127,8 @@ fn main() {
     let a = m.aplicatie();
     a.set_zone_bara(lucru);
     a.set_zone_bara_jos(jos);
-    a.set_sfera_bara(m.get_sfera());
+    // sfera din bara e indicatorul de conexiune: Before conectat, After nu
+    a.set_sfera_bara(gmotion_fereastra::cer::sfera_stare(160, 0.09, true, false));
     a.set_zona_activa("conexiuni".into());
     a.set_before_nume("ERP_REF".into());
     a.set_after_nume(gmotion_fereastra::texte::texte(limba).neconectat.into());

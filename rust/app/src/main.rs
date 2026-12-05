@@ -569,6 +569,7 @@ fn ruleaza() -> Result<(), String> {
         );
         // cerul se face o data per marime de fereastra, nu pe cadru
         let cer_facut = std::cell::Cell::new((0u32, 0u32));
+        let sfera_barii: std::cell::Cell<Option<(bool, bool)>> = std::cell::Cell::new(None);
         let pasi_pornire = pasi_pornire.clone();
         move || {
             // o redesenare cheama uneori alta din interiorul ei: un `changed`
@@ -652,8 +653,13 @@ fn ruleaza() -> Result<(), String> {
                 let (b, t) = (&s.conectare.sursa, &s.conectare.baza);
                 a.set_before_nume(gmotion_app::meniu::nume_conexiune(b, limba).into());
                 a.set_after_nume(gmotion_app::meniu::nume_conexiune(t, limba).into());
-                a.set_before_ok(gmotion_app::meniu::stare_buna(&b.stare));
-                a.set_after_ok(gmotion_app::meniu::stare_buna(&t.stare));
+                let (b_ok, t_ok) = (
+                    gmotion_app::meniu::stare_buna(&b.stare),
+                    gmotion_app::meniu::stare_buna(&t.stare),
+                );
+                a.set_before_ok(b_ok);
+                a.set_after_ok(t_ok);
+                asigura_sfera_barii(a, b_ok, t_ok, &sfera_barii);
             }
             if s.app.is_none() && s.meniu.in_curand().is_some() {
                 asigura_cerul(&m_ui, &cu_ui, &cer_facut);
@@ -1754,6 +1760,24 @@ fn ruleaza() -> Result<(), String> {
     Ok(())
 }
 
+/// Sfera din capul barii: aceeasi sfera ca marca, cu cupolele stinse cand
+/// partea lor nu e conectata. Se reface doar cand starea chiar s-a schimbat
+/// — altfel ar fi un desen de ~160x160 la fiecare redesenare.
+fn asigura_sfera_barii(
+    a: &gmotion_fereastra::Aplicatie,
+    before: bool,
+    after: bool,
+    facuta: &std::cell::Cell<Option<(bool, bool)>>,
+) {
+    if facuta.get() == Some((before, after)) {
+        return;
+    }
+    a.set_sfera_bara(gmotion_fereastra::cer::sfera_stare(
+        160, 0.09, before, after,
+    ));
+    facuta.set(Some((before, after)));
+}
+
 /// Cerul: o imagine facuta o data per marime de fereastra, nu un desen pe
 /// fiecare cadru. La 1920x1080 facerea tine ~50 ms, iar desenarea imaginii
 /// costa ~2,7 ms pe cadru fata de un fond plin (`masura_cer`, 2026-11-28).
@@ -1773,10 +1797,7 @@ fn asigura_cerul(m: &FereastraIntrare, c: &FereastraCurand, facut: &std::cell::C
     m.set_praf(gmotion_fereastra::cer::praf_derivant(w, h));
     if intai {
         // sfera e litera „o" din marca; nu depinde de marimea ferestrei
-        let sfera = gmotion_fereastra::cer::sfera(160, 0.09);
-        m.set_sfera(sfera.clone());
-        // aceeasi sfera e si marca din bara laterala
-        m.aplicatie().set_sfera_bara(sfera);
+        m.set_sfera(gmotion_fereastra::cer::sfera(160, 0.09));
         // steaua cazatoare: nici ea nu tine de marimea ferestrei
         m.set_stea(gmotion_fereastra::cer::stea(210));
     }

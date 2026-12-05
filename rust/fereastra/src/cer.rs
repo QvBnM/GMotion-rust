@@ -319,6 +319,20 @@ fn roteste(p: (f32, f32, f32), ry: f32, rx: f32, rz: f32) -> (f32, f32, f32) {
     (x1 * cz - y2 * sz, x1 * sz + y2 * cz, z2)
 }
 
+/// O culoare stinsa: cat timp `aprinsa`, ea insasi; altfel trasa spre
+/// cenusiul fundalului, ca sa se vada ca partea nu e conectata.
+fn stinge(c: [f32; 3], aprinsa: bool) -> [f32; 3] {
+    if aprinsa {
+        return c;
+    }
+    let gri = (c[0] + c[1] + c[2]) / 3.0 * 0.62;
+    [
+        c[0] * 0.18 + gri * 0.82,
+        c[1] * 0.18 + gri * 0.82,
+        c[2] * 0.18 + gri * 0.82,
+    ]
+}
+
 /// Sfera marcii: litera „o" din `goMotion`. Taiata pe diagonala in doua
 /// cupole — chihlimbar `Before` sus, turcoaz `After` jos — cu nucleul aprins
 /// intre ele.
@@ -327,7 +341,21 @@ fn roteste(p: (f32, f32, f32), ry: f32, rx: f32, rz: f32) -> (f32, f32, f32) {
 /// sferei. `fisura` spune cat de departate sunt cele doua cupole: 0,09 in
 /// repaus. Mai tarziu, cand sfera devine indicator de stare, fisura va veni
 /// din cate obiecte difera (vezi `cercetare/machete/tema-spatiala/`).
+///
+/// Ambele cupole aprinse. Pentru sfera din bara, care spune daca partile
+/// sunt conectate, vezi [`sfera_stare`].
 pub fn sfera(latura: u32, fisura: f32) -> Image {
+    sfera_stare(latura, fisura, true, true)
+}
+
+/// Aceeasi sfera, cu cupolele stinse cand partea lor nu e conectata: asa
+/// sfera din capul barii laterale e si indicatorul de conexiune. Cupola
+/// stinsa isi pierde culoarea (cenusiu) si o parte din lumina; nu dispare,
+/// ca forma literei „o" sa ramana intreaga.
+///
+/// **Un singur motor**: `sfera` e asta cu amandoua aprinse. O a doua functie
+/// care ar desena sfera ar fi bug-ul din v3.4 mutat in desen.
+pub fn sfera_stare(latura: u32, fisura: f32, before: bool, after: bool) -> Image {
     // se deseneaza la dublu si se micsoreaza: marginile celulelor sunt
     // subtiri, iar fara asta ies zimtate
     let l = latura.max(16);
@@ -388,17 +416,24 @@ pub fn sfera(latura: u32, fisura: f32) -> Image {
         };
         let rc = raza * 0.115 * (1.0 / (1.0 - z * 0.24));
         let apotema = rc * apotema_k;
-        let baza = if sus {
-            [245.0, 158.0, 11.0]
-        } else {
-            [34.0, 199.0, 235.0]
-        };
-        let margine = if sus {
-            [254.0, 240.0, 138.0]
-        } else {
-            [186.0, 246.0, 255.0]
-        };
-        let a_fond = (greutate * 1.3 * adanc).min(0.95);
+        let aprinsa = if sus { before } else { after };
+        let baza = stinge(
+            if sus {
+                [245.0, 158.0, 11.0]
+            } else {
+                [34.0, 199.0, 235.0]
+            },
+            aprinsa,
+        );
+        let margine = stinge(
+            if sus {
+                [254.0, 240.0, 138.0]
+            } else {
+                [186.0, 246.0, 255.0]
+            },
+            aprinsa,
+        );
+        let a_fond = (greutate * 1.3 * adanc).min(0.95) * if aprinsa { 1.0 } else { 0.55 };
         let r_c = rc.ceil() as i32 + 2;
         for dy in -r_c..=r_c {
             for dx in -r_c..=r_c {
@@ -438,13 +473,13 @@ pub fn sfera(latura: u32, fisura: f32) -> Image {
             cx - ux * off,
             cy - uy * off,
             unghi + std::f32::consts::FRAC_PI_2,
-            [253.0, 224.0, 71.0],
+            stinge([253.0, 224.0, 71.0], before),
         ),
         (
             cx + ux * off,
             cy + uy * off,
             unghi - std::f32::consts::FRAC_PI_2,
-            [103.0, 232.0, 249.0],
+            stinge([103.0, 232.0, 249.0], after),
         ),
     ] {
         let pasi = (raza * 7.0) as i32;
@@ -739,6 +774,62 @@ mod teste {
         }
         assert!(cald > 200, "cupola chihlimbar lipseste: {cald}");
         assert!(rece > 200, "cupola turcoaz lipseste: {rece}");
+    }
+
+    /// Cat de colorata e fiecare cupola: cate pixeli calzi (chihlimbar) si
+    /// cati reci (turcoaz) are sfera.
+    fn cupole(i: &Image) -> (i32, i32) {
+        let r = i.to_rgba8().expect("sfera e rgba8");
+        let l = r.width();
+        let b = r.as_bytes();
+        let (mut cald, mut rece) = (0i32, 0i32);
+        for y in 0..r.height() {
+            for x in 0..l {
+                let k = ((y * l + x) * 4) as usize;
+                if b[k + 3] < 40 {
+                    continue;
+                }
+                let (rr, bb) = (b[k] as i32, b[k + 2] as i32);
+                if rr > bb + 40 {
+                    cald += 1;
+                } else if bb > rr + 40 {
+                    rece += 1;
+                }
+            }
+        }
+        (cald, rece)
+    }
+
+    #[test]
+    fn o_cupola_stinsa_isi_pierde_culoarea_dar_nu_sfera() {
+        // sfera din bara e indicatorul de conexiune: partea neconectata se
+        // stinge, dar litera „o" ramane intreaga
+        let l = 160;
+        let (cald_t, rece_t) = cupole(&sfera_stare(l, 0.12, true, true));
+        let (cald_b, rece_b) = cupole(&sfera_stare(l, 0.12, true, false));
+        let (cald_a, rece_a) = cupole(&sfera_stare(l, 0.12, false, true));
+        assert!(rece_b * 4 < rece_t, "After stins e tot turcoaz: {rece_b}");
+        assert!(cald_b > cald_t / 2, "Before aprins s-a stins si el");
+        // nucleul e cald mereu, oricare cupola ar fi stinsa: el nu tine de
+        // o parte, e magma dintre ele. De-aia pragul nu e acelasi ca la rece
+        // (1837 -> 523 pixeli calzi cu Before stins, din care nucleul).
+        assert!(
+            cald_a * 3 < cald_t,
+            "Before stins e tot chihlimbar: {cald_a} din {cald_t}"
+        );
+        assert!(rece_a > rece_t / 2, "After aprins s-a stins si el");
+        // amandoua stinse: sfera inca se vede
+        let r = sfera_stare(l, 0.12, false, false).to_rgba8().unwrap();
+        let opaci = r.as_bytes().chunks(4).filter(|p| p[3] > 60).count();
+        assert!(opaci > 600, "sfera stinsa a disparut: {opaci}");
+    }
+
+    #[test]
+    fn sfera_e_sfera_stare_cu_amandoua_aprinse() {
+        // un singur motor: `sfera` nu deseneaza altceva
+        let a = sfera(96, 0.09).to_rgba8().unwrap();
+        let b = sfera_stare(96, 0.09, true, true).to_rgba8().unwrap();
+        assert_eq!(a.as_bytes(), b.as_bytes());
     }
 
     #[test]
