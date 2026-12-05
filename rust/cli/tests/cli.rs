@@ -2390,5 +2390,23 @@ fn compara_texte_merge_fara_server_si_fara_instantaneu() {
         &a,
     ]);
     assert!(!o.status.success());
-    assert!(err(&o).contains("GM-CLI-003"), "{}", err(&o));
+    assert!(err(&o).contains("GM-PLAT-016"), "{}", err(&o));
+
+    // UTF-16LE cu BOM (asa salveaza SSMS „Unicode"): acelasi cititor ca in
+    // fereastra, deci acelasi rezultat. Cu `read_to_string` ar fi cazut.
+    let u16 = d.join("before-u16.sql");
+    let mut octeti = vec![0xFF, 0xFE];
+    for u in "CREATE PROC dbo.p AS\nSELECT 1\n".encode_utf16() {
+        octeti.extend_from_slice(&u.to_le_bytes());
+    }
+    std::fs::write(&u16, &octeti).unwrap();
+    let o = ruleaza(&[
+        "compara-texte",
+        "--before",
+        u16.to_str().unwrap(),
+        "--after",
+        &a,
+    ]);
+    assert!(o.status.success(), "{}", err(&o));
+    assert!(out(&o).contains("dbo.cod_lipit"), "{}", out(&o));
 }

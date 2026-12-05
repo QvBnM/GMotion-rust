@@ -59,10 +59,14 @@ Ecranele de lucru n-au antet propriu.
 3. intrarea in trei timpi: e ce voiai? (pe 2026-12-04 spuneai ca „nu face ce
    trebuie", dar nu stiam ce anume).
 
-**Ce a mai ramas din pasul 5:** textul lipit merge, si din fereastra si din
-`cli` (`gmotion compara-texte --before A.sql --after B.sql`, cu `--detalii`
-si `--json`). Macheta promite si **fisier `.sql` tras in panou** si
-**instantaneu `.json`** — astea nu sunt facute.
+**Pasul 5 e intreg:** text lipit, fisier `.sql` (si UTF-16 cu BOM, cum
+salveaza SSMS) si instantaneu `.json`, din fereastra si din `cli`
+(`gmotion compara-texte --before A.sql --after B.sql`, cu `--detalii` si
+`--json`). Citirea fisierului sta in `platforma::fisiere`, ca amandoua
+drumurile sa citeasca la fel. Ce **nu** e facut: tragerea fisierului cu
+mouse-ul peste panou, cum o arata macheta — fisierul se alege cu butonul
+„Fisier .sql". Daca o vrei, intai de verificat ce poate Slint 1.19 pe
+partea de drop din sistem.
 
 **Capcana activa (platita azi):** in Slint, **un `if` nu se vede intr-o
 componenta care mosteneste un layout** (`inherits HorizontalLayout`). Nicio

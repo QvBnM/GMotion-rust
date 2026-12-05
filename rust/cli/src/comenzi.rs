@@ -386,13 +386,11 @@ pub fn compara_texte(
     detalii: bool,
     format: Format,
 ) -> Result<(), String> {
+    // acelasi cititor ca in fereastra (`platforma::fisiere`): si UTF-16, asa
+    // cum salveaza SSMS, nu doar UTF-8
     let citeste = |c: &std::path::Path| {
-        std::fs::read_to_string(c).map_err(|e| {
-            format!(
-                "[GM-CLI-003] {} nu se citeste: {e}",
-                afisare::fara_control(&c.display().to_string())
-            )
-        })
+        gmotion_platforma::fisiere::citeste_text(c)
+            .map_err(|e| afisare::fara_control(&e.to_string()))
     };
     let (a, b) = (citeste(before)?, citeste(after)?);
     let Some(t) = modul::compara_texte(&a, &b, "Before", "After") else {

@@ -744,6 +744,8 @@ export component FereastraConectare inherits Rectangle {
     callback sterge-jurnalul();
     callback deschide-offline();
     callback compara-offline(string, string);
+    // incarca un fisier .sql in panoul Before (false) sau After (true)
+    callback incarca-sql-offline(bool);
     callback inchide-offline();
     callback ajutor();
     in property <string> text-ajutor;
@@ -1077,18 +1079,41 @@ export component FereastraConectare inherits Rectangle {
                     VerticalLayout {
                         horizontal-stretch: 1;
                         spacing: 6px;
-                        Eticheta { text: Texte.martor; }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            VerticalLayout { alignment: center; horizontal-stretch: 1; Eticheta { text: Texte.martor; } }
+                            Buton {
+                                text: Texte.fisier-sql;
+                                inalt: 26px;
+                                apasat => { root.incarca-sql-offline(false); }
+                            }
+                        }
                         PanouCod { text <=> root.offline-sursa; }
                     }
                     VerticalLayout {
                         horizontal-stretch: 1;
                         spacing: 6px;
-                        Eticheta { text: Texte.modificata; }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            VerticalLayout { alignment: center; horizontal-stretch: 1; Eticheta { text: Texte.modificata; } }
+                            Buton {
+                                text: Texte.fisier-sql;
+                                inalt: 26px;
+                                apasat => { root.incarca-sql-offline(true); }
+                            }
+                        }
                         PanouCod { text <=> root.offline-tinta; }
                     }
                 }
                 HorizontalLayout {
                     spacing: 10px;
+                    // un instantaneu are baze intregi, nu un text: butonul duce
+                    // pe drumul obisnuit al instantaneului (un singur motor),
+                    // si inchide panoul
+                    Buton {
+                        text: Texte.instantaneu-json;
+                        apasat => { root.alege-cu-dialogul(); }
+                    }
                     Text {
                         text: root.offline-eroare;
                         font-family: Tema.font-ui;

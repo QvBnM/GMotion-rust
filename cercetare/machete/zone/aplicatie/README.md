@@ -29,7 +29,12 @@ cargo run --release -p gmotion-fereastra --example captura_conectare -- \
 1. **Compararea offline e un panou peste conectare, nu un ecran al ei.**
    Macheta o deseneaza ca zona proprie, cu capul „Comparare offline" si cele
    doua casete in pagina. In aplicatie, panoul exista deja din etapele
-   dinainte si s-a legat la zona din bara.
+   dinainte si s-a legat la zona din bara. Tot de acolo vine si a doua
+   diferenta: macheta pune trei file pe fiecare caseta
+   (`Text` / `Fisier .sql` / `Instantaneu`), aplicatia are butonul
+   „Fisier .sql" pe fiecare parte si un singur „Instantaneu .json" jos.
+   Instantaneul nu e un text, ci baze intregi: butonul intra pe drumul
+   obisnuit al instantaneului si inchide panoul.
 2. **Tema si limba sunt in josul barii**, unde macheta nu are nimic: le
    purta antetul fiecarui ecran, iar antetele s-au scos. In bara stransa
    ramane doar tema — numele limbii nu incape in 64 px.

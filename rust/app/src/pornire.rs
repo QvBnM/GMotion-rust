@@ -256,6 +256,29 @@ fn durata_scurta(secunde: i64, l: Limba) -> String {
     l.numar(usize::try_from(n).unwrap_or(0), ro, en)
 }
 
+/// Textul unui fisier `.sql` adus in panoul de comparare offline. Citirea
+/// e a platformei (`platforma::fisiere::citeste_text`), ca `cli` sa citeasca
+/// acelasi fisier la fel; aici ramane doar mesajul pentru om, in limba lui.
+pub fn citeste_sql(cale: &std::path::Path, l: Limba) -> Result<String, String> {
+    let text = gmotion_platforma::fisiere::citeste_text(cale).map_err(|e| {
+        let ce = match e {
+            gmotion_platforma::eroare::Eroare::FisierNuEText { .. } => l.alege(
+                "fisierul nu e text (nici UTF-8, nici UTF-16)",
+                "the file is not text (neither UTF-8 nor UTF-16)",
+            ),
+            _ => l.alege("fisierul nu se citeste", "the file cannot be read"),
+        };
+        format!("[{}] {ce}", e.cod())
+    })?;
+    if text.trim().is_empty() {
+        return Err(format!(
+            "[GM-PLAT-016] {}",
+            l.alege("fisierul e gol", "the file is empty")
+        ));
+    }
+    Ok(text)
+}
+
 /// Compararea offline din v3.4: doua bucati de cod lipite in ecran, fara
 /// server si fara instantaneu. Obiectul se numeste ca in machete.
 pub fn compara_offline(sursa: &str, tinta: &str, l: Limba) -> Result<Comparata, String> {
@@ -696,6 +719,54 @@ mod teste {
         // cod identic: nu apare niciun rand, ca la comparare normala
         let r = compara_offline("SELECT 1", "SELECT 1", Limba::Romana).expect("merge");
         assert!(r.randuri.is_empty());
+    }
+
+    /// `citeste_sql`: ce intra in panoul de comparare offline de pe disc.
+    /// Numele fisierului are un contor propriu — testele ruleaza in paralel
+    /// in acelasi proces, si un nume previzibil e stare partajata.
+    #[test]
+    fn fisierul_sql_se_citeste_si_in_utf16() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        static N: AtomicUsize = AtomicUsize::new(0);
+        let d = std::env::temp_dir().join(format!("gmotion-sql-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let cale = |ce: &[u8]| {
+            let c = d.join(format!("x{}.sql", N.fetch_add(1, Ordering::Relaxed)));
+            std::fs::write(&c, ce).unwrap();
+            c
+        };
+
+        let c = cale(b"SELECT 1\n");
+        assert_eq!(citeste_sql(&c, Limba::Romana).unwrap(), "SELECT 1\n");
+
+        // UTF-16LE cu BOM: asa salveaza SSMS cand se alege „Unicode"
+        let mut u16le = vec![0xFF, 0xFE];
+        for u in "SELECT 2".encode_utf16() {
+            u16le.extend_from_slice(&u.to_le_bytes());
+        }
+        let c = cale(&u16le);
+        assert_eq!(citeste_sql(&c, Limba::Romana).unwrap(), "SELECT 2");
+
+        // UTF-16BE cu BOM
+        let mut u16be = vec![0xFE, 0xFF];
+        for u in "SELECT 3".encode_utf16() {
+            u16be.extend_from_slice(&u.to_be_bytes());
+        }
+        let c = cale(&u16be);
+        assert_eq!(citeste_sql(&c, Limba::Romana).unwrap(), "SELECT 3");
+
+        // gol, ilizibil, inexistent: fiecare spune de ce, cu cod stabil
+        let c = cale(b"   \n ");
+        let e = citeste_sql(&c, Limba::Romana).unwrap_err();
+        assert!(e.contains("gol"), "{e}");
+
+        let c = cale(&[0x00, 0xFF, 0xFE, 0x9F]);
+        let e = citeste_sql(&c, Limba::Engleza).unwrap_err();
+        assert!(e.contains("not text"), "{e}");
+
+        let e = citeste_sql(&d.join("nu-exista.sql"), Limba::Romana).unwrap_err();
+        assert!(e.starts_with("[GM-PLAT-016]"), "{e}");
+        std::fs::remove_dir_all(&d).ok();
     }
 
     #[test]

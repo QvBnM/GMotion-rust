@@ -84,9 +84,10 @@ Decizia si limitele: `JURNAL.md`, 2026-11-28. Machetele:
 - [x] Bara laterala in aplicatie, in locul meniului: zonele din `Registru`,
       starea conexiunii sub `Conexiuni`, cele trei stari (lata / stransa /
       desfasurata peste continut).
-- [ ] Zona `Comparare offline`: text lipit (gata, si din `cli`), fisier `.sql`,
-      instantaneu `.json`, fara conexiune la baza. **Partial:** textul lipit
-      merge pe amandoua drumurile; `.sql` si `.json` trase in panou nu.
+- [x] Zona `Comparare offline`: text lipit, fisier `.sql` (si UTF-16, cum
+      salveaza SSMS) si instantaneu `.json`, fara conexiune la baza. Si din
+      `cli` (`gmotion compara-texte`). Instantaneul intra pe drumul lui
+      obisnuit, nu ca al treilea fel de text.
 - [x] Ecranul de rezultat isi pierde antetul propriu (marca, `Lista Esc`, tema,
       limba trec in bara) si capata `Alaturat | Unificat`.
 - [x] Intrarea in trei timpi (nucleu, rotatie, carcasa) si fundalul cu panglici,
@@ -309,7 +310,10 @@ Decizia si limitele: `JURNAL.md`, 2026-11-28. Machetele:
      obiectele in `app`, deci `cli` n-avea cum s-o ruleze (CLAUDE.md §3).
      Drumul comun a urcat in `modul::compara_texte`; `gmotion compara-texte`
      intra pe acelasi.
-  5. **Zona offline nu e un ecran.** Panoul sta peste conectare, deci
+  5. **Citirea unui `.sql` a urcat in platforma.** Fereastra si `cli` citesc
+     acelasi fisier, deci trebuie sa-l citeasca la fel; `read_to_string`
+     cadea pe UTF-16, cum salveaza SSMS pe „Unicode". `GM-PLAT-016/017`.
+  6. **Zona offline nu e un ecran.** Panoul sta peste conectare, deci
      `deschide_id` o refuza ca pe ajutor. Macheta o deseneaza ca ecran
      propriu — diferenta de cerut lui Mihai inainte de bifa.
 

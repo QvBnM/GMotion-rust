@@ -1,6 +1,6 @@
 # gmotion-app
 
-<!-- api-hash: f97c340d23b4c724 -->
+<!-- api-hash: edace6643c451b76 -->
 
 ## Rol
 
@@ -78,6 +78,7 @@ Binarul (`main.rs`) doar deseneaza si trimite comenzi.
 | `pornire::testeaza(c, parte)` | Testeaza conexiunea: ce raspunde serverul, fara parola in mesaj |
 | `pornire::instantanee_gasite()` | fisierele .json de ales in „Deschide un instantaneu", fara dialog nativ |
 | `pornire::compara_offline(sursa, tinta, limba)` | compararea a doua bucati de cod lipite, fara server |
+| `pornire::citeste_sql(cale, limba)` | textul unui `.sql` adus in panoul offline: citirea e a platformei (si UTF-16 cu BOM), aici ramane mesajul in limba omului |
 | `pornire::citeste(c, progres) -> Citit`, `reciteste(c)` | doar citirea obiectelor, fara comparare: atat ii trebuie garzii de deploy (P4) |
 | `pornire::compara(c) -> Comparata`, `compara_cu(c, progres, continua)`, `Pas`, `ANULAT` | citeste referinta si fiecare baza bifata si compara; `compara_cu` da progresul si se poate anula si in timpul citirii (`progres` intoarce `false`), si in timpul compararii (`continua`, P8). `Comparata::referinta` e baza **cu care a rulat**, nu ce scrie in formular la final (F-A3) |
 

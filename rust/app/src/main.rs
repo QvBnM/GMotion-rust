@@ -1112,6 +1112,10 @@ fn ruleaza() -> Result<(), String> {
                 if st.alege_instantaneul(&cale.display().to_string()) {
                     if let Some(ui) = c_ui.upgrade() {
                         ui.set_alege_fisierul(false);
+                        // butonul exista si in panoul de comparare offline:
+                        // un instantaneu are baze intregi, deci se intra pe
+                        // drumul obisnuit, si panoul nu mai are ce arata
+                        ui.set_offline(false);
                     }
                 }
             }
@@ -1139,6 +1143,39 @@ fn ruleaza() -> Result<(), String> {
             actiune("conectare", "inchide_offline", "", false);
             if let Some(ui) = c_ui.upgrade() {
                 ui.set_offline(false);
+            }
+            d();
+        });
+        // „Fisier .sql": aceeasi comparare, dar textul vine de pe disc.
+        // `cli` il citeste la fel (`gmotion compara-texte --before A.sql`).
+        let c_ui = conectare_ui.as_weak();
+        let d = deseneaza.clone();
+        conectare_ui.on_incarca_sql_offline(move |after| {
+            actiune(
+                "conectare",
+                "incarca_sql_offline",
+                &format!("{after:?}"),
+                false,
+            );
+            let Some(cale) = rfd::FileDialog::new()
+                .add_filter("SQL", &["sql", "txt"])
+                .pick_file()
+            else {
+                return;
+            };
+            if let Some(ui) = c_ui.upgrade() {
+                let limba = gmotion_fereastra::limba_curenta(&ui);
+                match gmotion_app::pornire::citeste_sql(&cale, limba) {
+                    Ok(text) => {
+                        if after {
+                            ui.set_offline_tinta(text.into());
+                        } else {
+                            ui.set_offline_sursa(text.into());
+                        }
+                        ui.set_offline_eroare(Default::default());
+                    }
+                    Err(e) => ui.set_offline_eroare(e.into()),
+                }
             }
             d();
         });

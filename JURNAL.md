@@ -1378,7 +1378,7 @@ cautabil in jurnale vechi si in rapoarte de bug.
 |---|---|
 | `GM-CORE-*` | motorul de comparare |
 | `GM-DB-*` | conexiune, driver, citire obiecte — **alocate 001-012**, vezi `rust/db/CRATE.md` |
-| `GM-PLAT-*` | configurare, sesiuni, rutare — **alocate 001-015** (012-015: actualizarea), vezi `rust/platforma/CRATE.md` |
+| `GM-PLAT-*` | configurare, sesiuni, rutare — **alocate 001-017** (012-015: actualizarea; 016-017: citirea unui fisier dat de utilizator), vezi `rust/platforma/CRATE.md` |
 | `GM-MOD-*` | module — **diff-obiecte: 001-018**, vezi `rust/module/diff-obiecte/CRATE.md` |
 | `GM-CLI-*` | linia de comanda — **alocate 001-008**, vezi `rust/cli/CRATE.md` |
 | `GM-UI-*` | fereastra, randare |
@@ -3184,3 +3184,31 @@ B.sql` da aceeasi lista ca `compara`, cu `--detalii` si `--json`. Zona
 Nu e un ecran, insa — panoul sta peste conectare — deci `deschide_id` o
 refuza ca pe ajutor, iar `deseneaza` arata conectarea cat panoul e deschis,
 chiar daca o comparare e deja incarcata.
+
+---
+
+## 2026-12-05 — Fisierul `.sql` se citeste intr-un singur loc, si in UTF-16
+
+**Context.** Panoul de comparare offline primeste acum si un fisier de pe
+disc, nu doar text lipit. `cli` citea deja fisiere, cu `read_to_string`.
+
+**Alternative.** (a) fiecare isi citeste fisierul cum stie; (b) citirea urca
+in `platforma::fisiere`.
+
+**Motiv.** (b), din doua motive. Unul e regula: ce au nevoie doua parti
+apartine platformei (CLAUDE.md §3). Al doilea e concret: `read_to_string`
+cade pe un `.sql` salvat de SSMS ca „Unicode” (UTF-16LE cu BOM), si asta e
+un fisier care chiar exista pe disc. Daca fereastra ar sti sa-l citeasca si
+`cli` nu, acelasi fisier ar da doua raspunsuri.
+
+**Consecinte.** `platforma::fisiere::citeste_text` citeste UTF-8 si UTF-16
+cu BOM si taie BOM-ul — altfel ar fi primul caracter al primei linii, si
+linia ar iesi diferita degeaba. Coduri noi: `GM-PLAT-016` (nu se citeste),
+`GM-PLAT-017` (nu e text). `app::pornire::citeste_sql` ramane doar invelisul
+care traduce mesajul in limba omului.
+
+**Instantaneul `.json`** din panoul offline **nu** devine a doua cale: un
+instantaneu are baze intregi, nu un text, deci butonul intra pe drumul
+obisnuit al instantaneului (`alege_instantaneul`) si inchide panoul. Macheta
+il arata ca a treia fila a panoului; asta e diferenta, si e de cerut lui
+Mihai.

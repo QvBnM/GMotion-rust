@@ -1,6 +1,6 @@
 # gmotion-platforma
 
-<!-- api-hash: d01b947b8b83c302 -->
+<!-- api-hash: f33f8bda31019357 -->
 
 ## Rol
 
@@ -30,6 +30,7 @@ unei unelte sta in crate-ul uneltei.
 | `timp` | `acum()` („2026-11-18 14:52"), `acum_compact()` („20261118_1452"): marcajul de timp, acelasi in `cli` si in fereastra |
 | `jurnal` | `porneste_cu_fisier(director)` (jurnalul sesiunii si intr-un fisier `gmotion-<moment>.log`, `gmotion` la debug; se pastreaza `PASTRATE` = 10), `porneste`, `linii(de_la)`, `adauga_linie`, `goleste` (Sterge log: uita liniile fara sa dea indexul inapoi) |
 | `modul` | `Modul`, `CerinteBaze`, `Ecran`, `Registru`, `Ruta`, `METODE_PLATFORMA` |
+| `fisiere` | `citeste_text(cale)`: textul unui `.sql` scris de om, din UTF-8 sau din UTF-16 cu BOM (asa salveaza SSMS pe „Unicode”), fara BOM in prima linie. Sta aici fiindca il citesc si fereastra (panoul offline) si `cli` (`compara-texte`), si trebuie sa-l citeasca la fel |
 | `actualizare` | `Manifest` (`versiune.json` din release-ul `ultima`, `din_json` valideaza), `versiune_curenta` (`GMOTION_COMMIT` / `GMOTION_DATA` puse la compilare de workflow), `compara` -> `Verdict` (`LaZi`, `Noua`, `MaiNouaDecatPublicata`, `Local`), `Descarcator` + `Curl` (curl-ul sistemului), `url_baza` (`GMOTION_ACTUALIZARE_URL` sau `URL_IMPLICIT`), `citeste_manifest`, `aplica` (descarca si verifica tot, apoi inlocuieste cu revenire), `curata` (`*.vechi` / `*.nou` ramase), `amprenta` (SHA-256) |
 
 ### Contractul de modul
@@ -107,6 +108,8 @@ publica drept `<nume>/<metoda>`.
 | `GM-PLAT-013` | `versiune.json` stricat, alt format, sau fara exe-ul care ruleaza | release-ul `ultima` pe GitHub |
 | `GM-PLAT-014` | exe descarcat cu alta marime / amprenta: nu s-a inlocuit nimic | descarcare intrerupta, proxy care rescrie |
 | `GM-PLAT-015` | exe-ul nu poate fi inlocuit: drepturi pe director, `.vechi` inca in folosinta | directorul aplicatiei |
+| `GM-PLAT-016` | un fisier dat de utilizator nu se citeste: cale gresita, drepturi | `src/fisiere.rs` |
+| `GM-PLAT-017` | fisierul nu e text (nici UTF-8, nici UTF-16): alt fisier redenumit `.sql` | `src/fisiere.rs` |
 
 ## Testare
 
