@@ -6,8 +6,8 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-12-05 · commit `c01064d` · etapa 34 ACTIVA, **macheta zonelor e portata in aplicatie (pasii 1-5)** · branch `claude/admiring-mccarthy-o6s86e`
-(identic cu `claude/clever-cerf-hjk2qh`: `ultima-versiune.sh` arata 0 commit-uri diferenta in ambele sensuri)
+**Actualizat:** 2026-12-05 · etapa 35 ACTIVA (`etape/35-actualizare-automata.md`), actualizarea automata · branch `claude/clever-cerf-hjk2qh`
+(pornit din `claude/admiring-mccarthy-o6s86e`, acelasi commit; etapa 34 inchisa de Mihai)
 **Poarta:** verde (887 de teste; paritate Python/Rust). Pe Linux sare wasm32
 si windows-msvc — tintele nu sunt instalate in container (`rustup target add`), deci
 `#[cfg(windows)]` ramane neverificat pana la o rulare pe Windows.
@@ -39,6 +39,16 @@ cd rust && cargo build --release -p gmotion-cli
 ```
 
 ## Urmatorul pas concret
+
+**2026-12-05, etapa 35 — actualizarea automata, ACTIVA.** Mihai a inchis
+etapa 34. Exista `platforma::actualizare` cu teste. Raman, in ordine:
+`gmotion actualizare` in `cli`, workflow-ul GitHub (release `ultima`),
+butonul jos in bara laterala (aprobat de Mihai, vizibil doar cand exista
+versiune noua) si in Despre, repornirea.
+
+**Etapa 34 (inchisa 2026-12-05), ce era aici inainte** — intrebarile 2-3 de
+mai jos raman deschise pentru Mihai:
+
 
 **„Da"-ul lui Mihai pe perechile captura-macheta.** E singurul lucru care mai
 tine etapa 34 deschisa. Capturile din aplicatie sunt in
@@ -173,12 +183,6 @@ exista exact pentru asta.
 
 ---
 
-**2026-12-04, in asteptare: etapa 35 (actualizarea automata) e NEPORNITA.**
-Mihai lucreaza la meniul principal (etapa 34 ramane ACTIVA) si spune el cand
-se continua. Pregatite: criteriile (`etape/35-actualizare-automata.md`) si
-`platforma::actualizare` cu teste. Raman: `gmotion actualizare` in `cli`,
-workflow-ul GitHub, fereastra (randul din meniu, aprobat, si Despre).
-**Nu se atinge meniul pana nu spune Mihai ca a terminat.**
 
 **2026-11-28, etapa 34 — tema spatiala. Codul e gata; ramane „da"-ul tau.**
 Etapa 33 s-a inchis (cele doua probe de Windows raman mai jos, nebifate), si

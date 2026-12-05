@@ -1,8 +1,8 @@
 # Etapa 34 — Tema spatiala: pornire, meniu, ecrane dedicate
 
-**Stare:** ACTIVA
+**Stare:** INCHEIATA
 **Branch:** claude/admiring-mccarthy-o6s86e
-**Deschisa:** 2026-11-28 · **Incheiata:** —
+**Deschisa:** 2026-11-28 · **Incheiata:** 2026-12-05
 
 ## Scop
 
@@ -51,26 +51,26 @@ Decizia si limitele: `JURNAL.md`, 2026-11-28. Machetele:
       sa trecem pe zone intr-o bara laterala permanenta. Criteriile de mai jos
       care priveau meniul raman marcate, dar nu mai sunt tinta; vezi
       `JURNAL.md` 2026-12-05 si criteriile noi de la finalul listei.
-- [ ] **Meniul mic** (Mihai, 2026-12-04, seara): o singura coloana ingusta pe
+- [-] *(anulat odata cu meniul, 2026-12-05)* **Meniul mic** (Mihai, 2026-12-04, seara): o singura coloana ingusta pe
       mijloc — marca sus cu animatia ei, categoriile dedesubt, fara
       previzualizare. Clicul pe rand alege; deschide doar butonul sau Enter;
       trecerea cu mouse-ul nu schimba alegerea.
       *Facut; ramane „da"-ul lui Mihai.*
-- [ ] **Bara laterala cu categoriile pe ecranele de lucru**, ca in Opera, cu
+- [-] *(anulat odata cu meniul, 2026-12-05)* **Bara laterala cu categoriile pe ecranele de lucru**, ca in Opera, cu
       marca de sus care duce inapoi in meniu. O singura data, in shell, nu in
       fiecare ecran; ascunsa pe meniu si pe „in curand".
       *Facut; ramane „da"-ul lui Mihai.*
-- [ ] **Animatiile ambientale din macheta, in meniu**: praful care deriva,
+- [-] *(anulat odata cu meniul, 2026-12-05)* **Animatiile ambientale din macheta, in meniu**: praful care deriva,
       haloul sferei care respira, steaua cazatoare. Numai cat meniul e pe
       ecran (`activ`), ca aplicatia sa nu deseneze continuu pe ecranele de
       lucru. Probate cu `captura_meniu --film`, nu doar cu o captura.
       *Facut: `cer::praf_derivant` si `cer::stea`, `activ` legat de
       generatorul shell-ului, randurile listei care se aprind pe rand.
       Ramane „da"-ul lui Mihai pe cum arata.*
-- [ ] **O singura marca**: lockup-ul din meniu si in bara ecranelor de lucru,
+- [-] *(anulat odata cu meniul, 2026-12-05)* **O singura marca**: lockup-ul din meniu si in bara ecranelor de lucru,
       in locul lui `g.motion`, cu culorile din tema (pe „luminos" numele nu mai
       e gradient alb). Captura in ambele teme.
-- [ ] **Captura langa macheta**, la aceeasi rezolutie, pereche cu pereche
+- [-] *(anulat odata cu meniul, 2026-12-05)* **Captura langa macheta**, la aceeasi rezolutie, pereche cu pereche
       (pornire, meniu, un ecran „in curand"), si „da"-ul lui Mihai pe fiecare
       pereche. Fara asta etapa nu se bifeaza, oricat de complet ar fi codul.
       *Capturile sunt facute (`cercetare/machete/tema-spatiala/aplicatie-*.png`,
@@ -92,8 +92,9 @@ Decizia si limitele: `JURNAL.md`, 2026-11-28. Machetele:
       limba trec in bara) si capata `Alaturat | Unificat`.
 - [x] Intrarea in trei timpi (nucleu, rotatie, carcasa) si fundalul cu panglici,
       in `rust/fereastra`, cu acelasi motor, nu cu al doilea.
-- [ ] Captura din aplicatie langa fiecare captura din macheta, la aceeasi
+- [x] Captura din aplicatie langa fiecare captura din macheta, la aceeasi
       rezolutie, si „da"-ul lui Mihai pe fiecare pereche.
+      *„Da" de la Mihai, 2026-12-05: „a fost finalizata acum", inchide-o.*
 
 - [x] poarta verde: `unelte/verifica.sh` (inclusiv wasm32 si windows-msvc)
 - [x] `STARE.md` actualizat
@@ -319,4 +320,14 @@ Decizia si limitele: `JURNAL.md`, 2026-11-28. Machetele:
 
 ## Ce a iesit altfel decat planul
 
-Se completeaza la incheiere.
+- **Meniul de pe tot ecranul a disparut.** Etapa s-a deschis pentru un meniu
+  spatial cu patru directii; pe drum s-a micsorat, apoi Mihai a cerut zone
+  intr-o bara laterala permanenta (`JURNAL.md`, 2026-12-05). Criteriile
+  meniului au ramas in lista, marcate anulate, nu bifate.
+- Intrarea a iesit o stare, nu un ecran, apoi a devenit intrarea in trei
+  timpi pe panglici.
+- Compararea offline (text, `.sql`, instantaneu) a intrat in etapa, desi nu
+  era in planul initial: a venit cu macheta zonelor.
+- Etapa s-a inchis pe „da"-ul global al lui Mihai (2026-12-05), nu pereche cu
+  pereche; cele trei diferente fata de macheta sunt in
+  `cercetare/machete/zone/aplicatie/README.md`.

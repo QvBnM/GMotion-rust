@@ -1,8 +1,8 @@
 # Etapa 35 — Actualizarea automata: exe-ul gata facut si butonul care il aduce
 
-**Stare:** NEPORNITA
-**Branch:** claude/clever-cerf-hjk2qh
-**Deschisa:** — · **Incheiata:** —
+**Stare:** ACTIVA
+**Branch:** claude/clever-cerf-hjk2qh (adus la zi cu `claude/admiring-mccarthy-o6s86e`)
+**Deschisa:** 2026-12-05 · **Incheiata:** —
 
 ## Scop
 
@@ -38,16 +38,17 @@ Decizia (varianta, costul, unde apare anuntul): `JURNAL.md`, 2026-12-04.
       versiune, manifest stricat, exe cu SHA gresit (nu se inlocuieste
       nimic).
 - [ ] Fereastra: verificarea porneste singura la pornire, pe alt fir, si nu
-      intarzie intrarea. Daca exista versiune noua, meniul arata jos un rand
-      discret cu tasta care actualizeaza; acelasi lucru in Despre, unde se
-      poate si cauta de mana. Dupa actualizare aplicatia reporneste singura.
-      Fara retea sau fara GitHub: nimic in meniu, motivul in jurnal si in
-      Despre.
+      intarzie intrarea. Daca exista versiune noua, **jos in bara laterala**,
+      langa tema si limba, apare un buton discret care actualizeaza (vizibil
+      doar atunci); acelasi lucru in Despre, unde se poate si cauta de mana.
+      Dupa actualizare aplicatia reporneste singura. Fara retea sau fara
+      GitHub: nimic in bara, motivul in jurnal si in Despre.
 - [ ] Textele noi trec prin `fereastra::texte`, in romana si engleza; fara
       diacritice.
-- [ ] **Captura meniului cu randul nou**, langa capturile etapei 34, si
-      „da"-ul lui Mihai (abaterea de la macheta a fost ceruta inainte si
-      aprobata pe 2026-12-04).
+- [ ] **Captura barii cu butonul**, in ambele teme, langa captura barii
+      din `cercetare/machete/zone/aplicatie/`, si „da"-ul lui Mihai
+      (abaterea de la macheta a fost ceruta inainte si aprobata: in meniu pe
+      2026-12-04, mutata in bara pe 2026-12-05, cand meniul a disparut).
 - [ ] Proba pe Windows a lui Mihai, in `STARE.md` (nu tine etapa deschisa):
       descarca `gmotion-ui.exe` de la link, il porneste, iar la versiunea
       urmatoare aplicatia se actualizeaza singura.
@@ -60,7 +61,7 @@ Decizia (varianta, costul, unde apare anuntul): `JURNAL.md`, 2026-12-04.
 1. `platforma::actualizare` cu teste.
 2. `gmotion actualizare` in `cli`, probat pe binar.
 3. Workflow-ul; push; rularea urmarita pana la verde.
-4. Fereastra: globalul `Actualizare`, Despre, randul din meniu, repornirea.
+4. Fereastra: globalul `Actualizare`, Despre, butonul din bara, repornirea.
 5. Documentele, poarta, push.
 
 ## Jurnal de lucru
@@ -68,6 +69,9 @@ Decizia (varianta, costul, unde apare anuntul): `JURNAL.md`, 2026-12-04.
 - **2026-12-04** Criteriile scrise; etapa NEPORNITA. Etapa 34 ramane
   ACTIVA pana spune Mihai ca a terminat meniul principal. Inceput
   `platforma::actualizare` (necommis, in lucru).
+
+- **2026-12-05** Etapa pornita: Mihai a inchis etapa 34. Meniul nu mai
+  exista (bara laterala cu zone), deci anuntul trece jos in bara (Mihai).
 
 ## Ce a iesit altfel decat planul
 
