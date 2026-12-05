@@ -3025,3 +3025,28 @@ motorul, apoi ce il imbraca.
 se naste, altfel e o ceata lata peste un cristal mic si nu se vede nimic
 construindu-se. Cand asta ajunge in aplicatie, `cer`/`sfera` din `fereastra`
 trebuie sa capete acelasi impartit, nu un al doilea motor de animatie.
+
+---
+
+## 2026-12-05 — La `cargo test` cazut, poarta arata esecul, nu jurnalul
+
+**Context.** O poarta rosie pe `cargo test` nu s-a putut diagnosticat din
+iesirea ei: filtrul era `grep -E '^(test |error|---- )' | head -40`, iar cele
+sute de randuri `test ... ok` au umplut cele 40 de randuri inainte sa ajunga la
+`---- ... stdout ----`. Diagnosticul a cerut rularea manuala a comenzii si apoi
+o copie instrumentata a portii — exact munca pe care poarta trebuie sa o
+scuteasca.
+
+**Alternative.** (a) `head` mai mare; (b) `--no-fail-fast` plus `-q`; (c) filtru
+care pastreaza doar randurile care explica esecul, cu coada iesirii ca plasa de
+siguranta cand nimic nu seamana cu un esec de test.
+
+**Motiv.** (c). (a) doar amana problema — la 872 de teste orice `head` se umple.
+(b) schimba ce ruleaza poarta, nu ce raporteaza. (c) nu atinge rularea:
+pastreaza `FAILED`, `panicked at`, `---- ... stdout ----`, numele testelor
+cazute, `left:`/`right:` si `test result: FAILED`; daca niciunul nu apare,
+atunci a cazut cargo insusi si motivul e la coada, deci se tipareste coada.
+
+**Consecinte.** Verificarea a fost vazuta cazand: un `assert_eq!` stricat
+deliberat in `core/src/normalizare.rs` da acum fisierul, linia si cele doua
+valori, in sase randuri.

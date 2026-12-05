@@ -74,13 +74,23 @@ fi
 # ---------------------------------------------------------------- 3. teste
 titlu "teste"
 if command -v cargo >/dev/null; then
-  ies="$(cargo test --manifest-path rust/Cargo.toml --all 2>&1)"
+  # RUST_BACKTRACE=0: un backtrace are 20+ randuri si ar impinge afara
+  # celelalte teste cazute. Cine vrea urma reruleaza testul de mana.
+  ies="$(RUST_BACKTRACE=0 cargo test --manifest-path rust/Cargo.toml --all 2>&1)"
   if [ $? -eq 0 ]; then
     # Din rezumatele `test result:`, nu din randurile `test ... ok`: jurnalul
     # testelor se poate intercala pe acelasi rand si numaratoarea ar varia.
     pas "cargo test ($(printf '%s' "$ies" | sed -nE 's/^test result: ok\. ([0-9]+) passed.*/\1/p' | awk '{s+=$1} END {print s+0}') teste)"
   else
-    cade "cargo test"; printf '%s\n' "$ies" | grep -E '^(test |error|---- )' | sed 's/^/      /' | head -40
+    # Se scot randurile care nu explica nimic (`test ... ok`, `running N
+    # tests`, rezumatele verzi), si se tipareste restul. Invers — un filtru
+    # care alege ce sa pastreze — a lasat afara exact mesajul erorii: cele
+    # sute de `test ... ok` au umplut `head -40` inainte de `---- ... stdout`,
+    # si o poarta rosie nu s-a putut diagnostica din iesirea ei (2026-12-05).
+    cade "cargo test"
+    printf '%s\n' "$ies" \
+      | grep -vE '^(test [^ ]+ \.\.\. ok|running [0-9]+ tests?| +(Compiling|Finished|Running|Doc-tests) |$|test result: ok\.|note: run with )' \
+      | sed 's/^/      /' | head -60
   fi
 else
   sare "cargo test" "cargo nu e instalat"
