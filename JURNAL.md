@@ -3050,3 +3050,28 @@ atunci a cazut cargo insusi si motivul e la coada, deci se tipareste coada.
 **Consecinte.** Verificarea a fost vazuta cazand: un `assert_eq!` stricat
 deliberat in `core/src/normalizare.rs` da acum fisierul, linia si cele doua
 valori, in sase randuri.
+
+---
+
+## 2026-12-05 — Un ajutor de test nu are voie sa indexeze continutul dupa marime
+
+**Context.** `aplica_inlocuieste_exe_ul_si_ce_exista_langa_el` cadea aleator, o
+rulare din cateva zeci, si numai in rularea intreaga a portii, niciodata singur.
+Ajutorul `sha()` din `platforma/tests/actualizare.rs` scria octetii intr-un
+fisier temporar numit dupa **lungimea** lor, in acelasi director pentru tot
+procesul. `cargo test` ruleaza testele in paralel in acelasi proces, iar un alt
+test foloseste intentionat `b"NOU-CLI"` — aceeasi marime ca `b"nou-cli"`, alt
+continut. Cele doua scrieri se bateau pe acelasi fisier, deci amprenta pusa in
+manifest era uneori a celuilalt test, si `aplica` refuza fisierul descarcat.
+
+**Alternative.** (a) lacat global in `sha()`; (b) nume din amprenta
+continutului; (c) contor atomic in nume.
+
+**Motiv.** (c). (a) serializeaza fara motiv testele care nu se ating. (b) e
+circular: numele ar veni din exact functia pe care o probam. (c) e o linie si
+face fiecare apel propriul lui fisier.
+
+**Consecinte.** 60 de rulari consecutive curate, fata de un esec la ~40 inainte.
+Regula din `CLAUDE.md` 6 despre lacat la variabile de mediu are acum o sora:
+orice stare partajata intre teste din acelasi proces — si un fisier temporar cu
+nume previzibil e stare partajata — trebuie sa fie unica pe apel.

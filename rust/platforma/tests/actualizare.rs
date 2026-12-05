@@ -51,10 +51,17 @@ impl gmotion_platforma::actualizare::Descarcator for Fals {
     }
 }
 
+// Numele fisierului are un contor, nu doar marimea octetilor: `cargo test`
+// ruleaza testele in paralel in acelasi proces, iar `b"nou-cli"` si
+// `b"NOU-CLI"` (acelasi numar de octeti, alt continut) se bateau pe acelasi
+// fisier. Amprenta din manifest era a altui test, si `aplica` cadea
+// aleator, o rulare din cateva zeci.
 fn sha(octeti: &[u8]) -> String {
+    static CONTOR: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = CONTOR.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let d = std::env::temp_dir().join(format!("gm-act-sha-{}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
-    let f = d.join(format!("{}", octeti.len()));
+    let f = d.join(format!("{}-{n}", octeti.len()));
     std::fs::write(&f, octeti).unwrap();
     gmotion_platforma::actualizare::amprenta(&f).unwrap()
 }
