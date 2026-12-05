@@ -6,9 +6,9 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-12-05 · commit `af950af` · etapa 34 ACTIVA, **macheta zonelor e portata in aplicatie (pasii 1-5)** · branch `claude/admiring-mccarthy-o6s86e`
+**Actualizat:** 2026-12-05 · commit `c01064d` · etapa 34 ACTIVA, **macheta zonelor e portata in aplicatie (pasii 1-5)** · branch `claude/admiring-mccarthy-o6s86e`
 (identic cu `claude/clever-cerf-hjk2qh`: `ultima-versiune.sh` arata 0 commit-uri diferenta in ambele sensuri)
-**Poarta:** verde (881 de teste; paritate Python/Rust). Pe Linux sare wasm32
+**Poarta:** verde (887 de teste; paritate Python/Rust). Pe Linux sare wasm32
 si windows-msvc — tintele nu sunt instalate in container (`rustup target add`), deci
 `#[cfg(windows)]` ramane neverificat pana la o rulare pe Windows.
 
