@@ -685,11 +685,13 @@ export component ButonLimba inherits Rectangle {
     in property <[string]> limbi;
     in property <int> aleasa;
     callback alege(int);
-    width: 38px;
+    // butonul tine numele limbii („Romana", „English"), deci se lateste dupa
+    // el: cu latime fixa, textul iesea din dreptunghiul care se aprinde
+    width: max(38px, eticheta.preferred-width + 16px);
     height: 34px;
     border-radius: 8px;
     background: zona.has-hover ? Tema.strat : transparent;
-    Text {
+    eticheta := Text {
         text: root.aleasa >= 0 && root.limbi.length > 0 ? root.limbi[root.aleasa] : "";
         font-family: Tema.font-mono;
         font-size: 11.5px;
@@ -1348,8 +1350,11 @@ export component BaraLaterala inherits Rectangle {
                     alignment: root.cu-etichete ? LayoutAlignment.start : LayoutAlignment.center;
                     ButonTema { alege(i) => { root.alege-tema(i); } }
                 }
-                HorizontalLayout {
-                    alignment: root.cu-etichete ? LayoutAlignment.start : LayoutAlignment.center;
+                // numele limbii („Romana") nu incape in bara stransa de 64 px
+                // si iese din buton: acolo bara se deschide la un clic, si
+                // comutatorul apare atunci
+                if root.cu-etichete: HorizontalLayout {
+                    alignment: LayoutAlignment.start;
                     ButonLimba {
                         limbi: root.limbi;
                         aleasa: root.limba-aleasa;

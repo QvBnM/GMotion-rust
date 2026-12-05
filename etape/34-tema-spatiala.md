@@ -81,14 +81,15 @@ Decizia si limitele: `JURNAL.md`, 2026-11-28. Machetele:
       `cercetare/machete/zone/` — bara laterala cu zonele, cele sase ecrane,
       intrarea, rezultatul alaturat si unificat. „E perfect. Imi place."
       (Mihai, 2026-12-05).
-- [ ] Bara laterala in aplicatie, in locul meniului: zonele din `Registru`,
+- [x] Bara laterala in aplicatie, in locul meniului: zonele din `Registru`,
       starea conexiunii sub `Conexiuni`, cele trei stari (lata / stransa /
       desfasurata peste continut).
-- [ ] Zona `Comparare offline`: text lipit, fisier `.sql`, instantaneu `.json`,
-      fara conexiune la baza.
-- [ ] Ecranul de rezultat isi pierde antetul propriu (marca, `Lista Esc`, tema,
+- [ ] Zona `Comparare offline`: text lipit (gata, si din `cli`), fisier `.sql`,
+      instantaneu `.json`, fara conexiune la baza. **Partial:** textul lipit
+      merge pe amandoua drumurile; `.sql` si `.json` trase in panou nu.
+- [x] Ecranul de rezultat isi pierde antetul propriu (marca, `Lista Esc`, tema,
       limba trec in bara) si capata `Alaturat | Unificat`.
-- [ ] Intrarea in trei timpi (nucleu, rotatie, carcasa) si fundalul cu panglici,
+- [x] Intrarea in trei timpi (nucleu, rotatie, carcasa) si fundalul cu panglici,
       in `rust/fereastra`, cu acelasi motor, nu cu al doilea.
 - [ ] Captura din aplicatie langa fiecare captura din macheta, la aceeasi
       rezolutie, si „da"-ul lui Mihai pe fiecare pereche.
@@ -284,6 +285,33 @@ Decizia si limitele: `JURNAL.md`, 2026-11-28. Machetele:
   (spatial pe pornire si meniu, sculptat pe ecranele de lucru). Daca Mihai
   vrea spatial si pe ecranele de lucru, criteriile de mai sus se rescriu
   inainte de a incepe, si se masoara intai derularea listei peste cer.
+
+- **2026-12-05, seara — portarea machetei zonelor in aplicatie (pasii 1-5).**
+  Cinci commit-uri: bara laterala in shell, sfera barii ca indicator de
+  conexiune cu marca intreaga in cap, intrarea in trei timpi pe fundal de
+  panglici, scoaterea antetului propriu al ecranelor de lucru, si compararea
+  offline prin modul si din `cli`. Poarta verde la fiecare.
+
+  **Ce a iesit altfel decat planul:**
+
+  1. **Un `if` nu se vede intr-o componenta care mosteneste un layout.**
+     `Marca inherits HorizontalLayout` desena doar sfera; paranteze, glifa si
+     cuvant lipseau fara nicio eroare. S-a facut `Rectangle` cu layout
+     inauntru. Masurat cu PIL pe captura, nu ghicit.
+  2. **Panglicile aproape invizibile** la prima randare: macheta le deseneaza
+     pe fond curat, aici cad peste cerul cu stele. Alpha x1.6, fara impartirea
+     la doi.
+  3. **Ecranele de lucru nu mai au antet deloc.** Nu era in plan ca o
+     consecinta: scotand marca si bazele din antet, tema si limba au ramas
+     fara loc, si au trecut in bara, pe shell. Trei teste de clic care cautau
+     butoane la coordonate scrise de mana au cazut si cauta acum.
+  4. **Compararea offline era in spatele unui buton.** Isi facea singura
+     obiectele in `app`, deci `cli` n-avea cum s-o ruleze (CLAUDE.md §3).
+     Drumul comun a urcat in `modul::compara_texte`; `gmotion compara-texte`
+     intra pe acelasi.
+  5. **Zona offline nu e un ecran.** Panoul sta peste conectare, deci
+     `deschide_id` o refuza ca pe ajutor. Macheta o deseneaza ca ecran
+     propriu — diferenta de cerut lui Mihai inainte de bifa.
 
 ## Ce a iesit altfel decat planul
 

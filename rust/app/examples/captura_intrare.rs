@@ -134,6 +134,16 @@ fn main() {
     a.set_after_nume(gmotion_fereastra::texte::texte(limba).neconectat.into());
     a.set_before_ok(true);
     a.set_after_ok(false);
+    // butonul de limba se deseneaza gol fara lista limbilor (C-S9)
+    {
+        use gmotion_core::Limba;
+        let etichete: Vec<slint::SharedString> = Limba::toate()
+            .iter()
+            .map(|x| slint::SharedString::from(x.eticheta()))
+            .collect();
+        a.set_limbi(slint::ModelRc::new(slint::VecModel::from(etichete)));
+        a.set_limba_aleasa(Limba::toate().iter().position(|x| *x == limba).unwrap_or(0) as i32);
+    }
 
     // cate cadre, pe ceasul adevarat al animatiilor
     let desen = |buf: &mut Vec<PremultipliedRgbaColor>, cadre: usize| {

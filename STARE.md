@@ -6,9 +6,9 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-12-05 · etapa 34 ACTIVA, **meniul se anuleaza: navigarea trece pe o bara laterala cu zone** · branch `claude/admiring-mccarthy-o6s86e`
+**Actualizat:** 2026-12-05 · commit `af950af` · etapa 34 ACTIVA, **macheta zonelor e portata in aplicatie (pasii 1-5)** · branch `claude/admiring-mccarthy-o6s86e`
 (identic cu `claude/clever-cerf-hjk2qh`: `ultima-versiune.sh` arata 0 commit-uri diferenta in ambele sensuri)
-**Poarta:** verde aici (872 de teste; paritate Python/Rust). Pe Linux sare wasm32
+**Poarta:** verde (881 de teste; paritate Python/Rust). Pe Linux sare wasm32
 si windows-msvc — tintele nu sunt instalate in container (`rustup target add`), deci
 `#[cfg(windows)]` ramane neverificat pana la o rulare pe Windows.
 
@@ -40,27 +40,40 @@ cd rust && cargo build --release -p gmotion-cli
 
 ## Urmatorul pas concret
 
-**Macheta zonelor e validata; codul nu e inceput.** Urmeaza portarea ei in
-`rust/fereastra`, in ordinea asta:
+**„Da"-ul lui Mihai pe perechile captura-macheta.** E singurul lucru care mai
+tine etapa 34 deschisa. Capturile din aplicatie sunt in
+`cercetare/machete/zone/aplicatie/`, la 1440x900, cu tabelul perechilor si
+cele trei diferente fata de macheta in README-ul de acolo.
 
-1. Bara laterala in shell (`build_shell.rs`), cu zonele din `Registru` si cele
-   trei stari (lata / stransa / desfasurata peste continut). Meniul de pe tot
-   ecranul se scoate.
-2. Sfera din capul barii ca indicator de conexiune (emisfera chihlimbar =
-   Before, turcoaz = After).
-3. Intrarea in trei timpi (nucleu, rotatie, carcasa) si fundalul cu panglici,
-   cu acelasi motor de sfera, nu cu al doilea.
-4. Ecranul de rezultat fara antetul propriu, cu `Alaturat | Unificat`.
-5. `Comparare offline`, care nu cere conexiune.
+Meniul de pe tot ecranul nu mai exista. Navigarea e o bara laterala
+permanenta cu zone (lata 252 px / stransa 64 px / deschisa peste continut),
+pusa o singura data in shell (`rust/fereastra/build_shell.rs`); marca si
+sfera-indicator de conexiune stau in capul ei, tema si limba in josul ei.
+Ecranele de lucru n-au antet propriu.
 
-**Capcana activa:** macheta e HTML/canvas, aplicatia e Slint. Ce se poate
-calcula o data (fundalul, praful) se coace in imagine, ca la etapa 34; ce
-trebuie sa respire (sfera) se deseneaza. Cifra inainte de alegere, ca la
-`masura_ui`.
+**Ce astept de la tine:**
 
-**De la Mihai:** „E perfect. Imi place." pe macheta zonelor (2026-12-05).
-Ramane „da"-ul pe ecranele din aplicatie, pereche cu pereche, la aceeasi
-rezolutie.
+1. perechile captura-macheta, una cate una: „da" sau ce difera;
+2. **compararea offline** — macheta o deseneaza ca ecran al ei, in aplicatie
+   e un panou peste conectare. Ramane asa, sau o facem ecran?
+3. intrarea in trei timpi: e ce voiai? (pe 2026-12-04 spuneai ca „nu face ce
+   trebuie", dar nu stiam ce anume).
+
+**Ce a mai ramas din pasul 5:** textul lipit merge, si din fereastra si din
+`cli` (`gmotion compara-texte --before A.sql --after B.sql`, cu `--detalii`
+si `--json`). Macheta promite si **fisier `.sql` tras in panou** si
+**instantaneu `.json`** — astea nu sunt facute.
+
+**Capcana activa (platita azi):** in Slint, **un `if` nu se vede intr-o
+componenta care mosteneste un layout** (`inherits HorizontalLayout`). Nicio
+eroare, nicio avertizare: copiii conditionati pur si simplu lipsesc. `Marca`
+desena doar sfera din acest motiv. Componenta se face `Rectangle` cu layout
+inauntru.
+
+**A doua capcana:** ce arata bine in macheta cade peste alt fundal in
+aplicatie. Panglicile, calculate cu aceleasi formule, erau aproape invizibile
+peste cerul cu stele (macheta le deseneaza pe fond curat). Te uiti la
+captura, nu la cod.
 
 **Etapa activa (istoric):** `etape/33-taburi-pozitie-cadre.md` — rularea lui Mihai
 din 2026-11-25 15:32-15:39: tab nou din Object Explorer fara sa se piarda cel
