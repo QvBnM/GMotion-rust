@@ -2491,3 +2491,100 @@ fn compara_texte_ia_un_obiect_dintr_un_instantaneu() {
     assert!(!o.status.success());
     assert!(err(&o).contains("GM-CLI-001"), "{}", err(&o));
 }
+
+/// Un release fals pe disc, pentru `gmotion actualizare` prin `file://`.
+/// `continut` e ce se serveste; `publicat` e ce declara manifestul.
+fn release_fals(eticheta: &str, continut: &[u8], publicat: &[u8]) -> (PathBuf, PathBuf) {
+    let d = dir(eticheta);
+    let publ = d.join("publicat");
+    let app = d.join("app");
+    std::fs::create_dir_all(&publ).unwrap();
+    std::fs::create_dir_all(&app).unwrap();
+    let nume = Path::new(EXE)
+        .file_name()
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_string();
+    std::fs::write(publ.join(&nume), continut).unwrap();
+    std::fs::write(d.join("referinta"), publicat).unwrap();
+    let sha = gmotion_platforma::actualizare::amprenta(&d.join("referinta")).unwrap();
+    let manifest = serde_json::json!({
+        "format": 1,
+        "commit": "b".repeat(40),
+        "branch": "main",
+        "data": "2026-12-05T10:00:00Z",
+        "mesaj": "proba",
+        "fisiere": { nume.clone(): { "marime": publicat.len(), "sha256": sha } }
+    });
+    std::fs::write(publ.join("versiune.json"), manifest.to_string()).unwrap();
+    std::fs::write(app.join(&nume), b"vechi").unwrap();
+    (publ, app.join(nume))
+}
+
+fn actualizare(publ: &Path, args: &[&str]) -> Output {
+    Command::new(EXE)
+        .arg("actualizare")
+        .args(args)
+        .env(
+            "GMOTION_ACTUALIZARE_URL",
+            format!("file://{}", publ.display()),
+        )
+        .env("GMOTION_JURNAL", "error")
+        .output()
+        .expect("binarul gmotion exista")
+}
+
+#[test]
+fn actualizare_verifica_nu_schimba_nimic() {
+    let (publ, exe) = release_fals("act-verifica", b"nou", b"nou");
+    let dir_app = exe.parent().unwrap().to_str().unwrap().to_string();
+    for args in [
+        vec!["--verifica", "--director", &dir_app],
+        vec!["--director", &dir_app],
+    ] {
+        let o = actualizare(&publ, &args);
+        assert!(o.status.success(), "{}", err(&o));
+        // binarul de test e compilat local: fara --forteaza nu se inlocuieste
+        assert!(out(&o).contains("compilat local"), "{}", out(&o));
+        assert_eq!(std::fs::read(&exe).unwrap(), b"vechi");
+    }
+}
+
+#[test]
+fn actualizare_forteaza_inlocuieste_si_json_e_curat() {
+    let (publ, exe) = release_fals("act-forteaza", b"nou", b"nou");
+    let dir_app = exe.parent().unwrap().to_str().unwrap().to_string();
+    let o = actualizare(&publ, &["--forteaza", "--director", &dir_app, "--json"]);
+    assert!(o.status.success(), "{}", err(&o));
+    let v: serde_json::Value = serde_json::from_str(&out(&o)).expect("doar JSON la stdout");
+    assert_eq!(v["verdict"], "local");
+    assert_eq!(v["inlocuite"].as_array().unwrap().len(), 1);
+    assert_eq!(std::fs::read(&exe).unwrap(), b"nou");
+}
+
+#[test]
+fn actualizare_cu_exe_altul_decat_cel_publicat_nu_atinge_nimic() {
+    let (publ, exe) = release_fals("act-sha", b"NOU", b"nou");
+    let dir_app = exe.parent().unwrap().to_str().unwrap().to_string();
+    let o = actualizare(&publ, &["--forteaza", "--director", &dir_app]);
+    assert!(!o.status.success());
+    assert!(err(&o).contains("GM-PLAT-014"), "{}", err(&o));
+    assert_eq!(std::fs::read(&exe).unwrap(), b"vechi");
+    assert_eq!(std::fs::read_dir(exe.parent().unwrap()).unwrap().count(), 1);
+}
+
+#[test]
+fn actualizare_cu_manifest_stricat_sau_lipsa_iese_cu_eroare() {
+    let (publ, exe) = release_fals("act-manifest", b"nou", b"nou");
+    let dir_app = exe.parent().unwrap().to_str().unwrap().to_string();
+    std::fs::write(publ.join("versiune.json"), "<html>nu e json</html>").unwrap();
+    let o = actualizare(&publ, &["--verifica", "--director", &dir_app]);
+    assert!(!o.status.success());
+    assert!(err(&o).contains("GM-PLAT-013"), "{}", err(&o));
+    std::fs::remove_file(publ.join("versiune.json")).unwrap();
+    let o = actualizare(&publ, &["--verifica"]);
+    assert!(!o.status.success());
+    assert!(err(&o).contains("GM-PLAT-012"), "{}", err(&o));
+    assert_eq!(std::fs::read(&exe).unwrap(), b"vechi");
+}

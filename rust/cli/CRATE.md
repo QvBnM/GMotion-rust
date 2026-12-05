@@ -1,6 +1,6 @@
 # gmotion-cli
 
-<!-- api-hash: 5215643e382274bd -->
+<!-- api-hash: 79b0f806321402d4 -->
 
 ## Rol
 
@@ -30,7 +30,8 @@ comenzile de mai jos, cu argumentele si codurile lor de iesire.
 
 | Comanda | Ce face |
 |---|---|
-| `diagnostic` | ce vede GMotion: versiune, cai, configurare, ce e disponibil. Prima comanda cand ceva nu merge |
+| `diagnostic` | ce vede GMotion: versiune (cu commit-ul si data la un binar publicat), cai, configurare, ce e disponibil. Prima comanda cand ceva nu merge |
+| `actualizare` | ce ruleaza fata de ce e publicat in release-ul `ultima` (`--verifica` nu schimba nimic); fara `--verifica` descarca, verifica si inlocuieste executabilele din directorul programului (sau `--director`). Un binar local sau mai nou decat cel publicat se inlocuieste doar cu `--forteaza`. Sursa: `GMOTION_ACTUALIZARE_URL` (si `file://`), altfel GitHub. Totul e in `platforma::actualizare` |
 | `servere` | descoperire prin SQL Browser (UDP 1434) |
 | `baze` | bazele disponibile |
 | `testeaza` | testul de conexiune, ca butonul din fereastra: editia, versiunea, de cand merge, cate baze; doar pe server |
@@ -86,6 +87,7 @@ autoritati de certificare.
 |---|---|---|
 | `GM-CLI-001` | argumente lipsa sau care nu merg impreuna („da ori --server, ori --sursa", `--la` fara o singura diferenta) | `src/main.rs`, `src/sursa.rs` |
 | `GM-CLI-002` | parola: lipsa (`GMOTION_PAROLA` nesetata), goala, fisier sau intrare standard ilizibile | `src/acreditari.rs` |
+| `GM-PLAT-012..015` | `actualizare`: descarcare, manifest, exe altul decat cel publicat, inlocuire | `rust/platforma/CRATE.md` |
 | `GM-CLI-003` | un fisier de intrare (text final, plan) nu se citeste | `src/comenzi.rs` |
 | `GM-CLI-004` | planul nu e JSON valid sau e facut cu alt martor | `src/comenzi.rs`, `deploy` |
 | `GM-CLI-005` | un nume (baza, obiect, `--doar`) nu e in comparare; mesajul listeaza ce exista | `src/comenzi.rs` |

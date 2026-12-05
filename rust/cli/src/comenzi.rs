@@ -36,7 +36,7 @@ pub fn diagnostic(format: Format) -> Result<(), String> {
 
     #[derive(serde::Serialize)]
     struct D<'a> {
-        versiune: &'a str,
+        versiune: String,
         sistem: &'a str,
         director_date: String,
         configurare: String,
@@ -48,7 +48,8 @@ pub fn diagnostic(format: Format) -> Result<(), String> {
         eroare_configurare: Option<String>,
     }
     let d = D {
-        versiune: env!("CARGO_PKG_VERSION"),
+        // cu commit-ul si data, la un binar publicat de workflow
+        versiune: gmotion_platforma::actualizare::versiune_curenta().text(),
         sistem: std::env::consts::OS,
         director_date: dir,
         configurare: cfg_cale,
@@ -1827,6 +1828,106 @@ fn text_diferente(a: &gmotion_core::Aliniere, culori: bool) -> (Vec<String>, Vec
     }
 
     (linii, locuri)
+}
+
+/// `gmotion actualizare`: ce ruleaza, ce e publicat, si inlocuirea.
+pub fn actualizare(
+    doar_verifica: bool,
+    forteaza: bool,
+    director: Option<&Path>,
+    format: Format,
+) -> Result<(), String> {
+    use gmotion_platforma::actualizare as act;
+
+    let exe = std::env::current_exe()
+        .map_err(|e| format!("[GM-PLAT-015] nu stiu unde e acest program: {e}"))?;
+    let nume_exe = exe
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or("[GM-PLAT-015] numele acestui program nu e text")?
+        .to_string();
+    let director = match director {
+        Some(d) => d.to_path_buf(),
+        None => exe
+            .parent()
+            .map(Path::to_path_buf)
+            .ok_or("[GM-PLAT-015] programul nu are director")?,
+    };
+
+    let curenta = act::versiune_curenta();
+    let baza = act::url_baza();
+    let m = act::citeste_manifest(&act::Curl, &baza).map_err(|e| e.to_string())?;
+    let verdict = act::compara(&curenta, &m);
+    let (cod_verdict, explicatie) = match &verdict {
+        act::Verdict::LaZi => ("la_zi", "rulezi ultima versiune publicata".to_string()),
+        act::Verdict::Noua(_) => ("noua", "exista o versiune mai noua".to_string()),
+        act::Verdict::MaiNouaDecatPublicata(_) => (
+            "mai_noua_decat_publicata",
+            "rulezi o versiune mai noua decat cea publicata; nu se coboara (--forteaza ca sa o iei totusi)".to_string(),
+        ),
+        act::Verdict::Local(_) => (
+            "local",
+            "binar compilat local, nu se stie din ce commit (--forteaza ca sa-l inlocuiesti cu cel publicat)".to_string(),
+        ),
+    };
+    let de_aplicat = !doar_verifica
+        && match verdict {
+            act::Verdict::Noua(_) => true,
+            act::Verdict::LaZi => false,
+            act::Verdict::MaiNouaDecatPublicata(_) | act::Verdict::Local(_) => forteaza,
+        };
+
+    let inlocuite = if de_aplicat {
+        format.progres(&format!("Descarc {} ({})...", m.commit_scurt(), m.data));
+        act::curata(
+            &director,
+            &m.fisiere.keys().map(String::as_str).collect::<Vec<_>>(),
+        );
+        act::aplica(&act::Curl, &baza, &m, &director, &nume_exe)
+            .map_err(|e| e.to_string())?
+            .fisiere
+    } else {
+        Vec::new()
+    };
+
+    #[derive(serde::Serialize)]
+    struct R<'a> {
+        versiune: String,
+        publicata: &'a act::Manifest,
+        sursa: &'a str,
+        verdict: &'a str,
+        inlocuite: Vec<String>,
+    }
+    let r = R {
+        versiune: curenta.text(),
+        publicata: &m,
+        sursa: &baza,
+        verdict: cod_verdict,
+        inlocuite: inlocuite.iter().map(|c| c.display().to_string()).collect(),
+    };
+    match format {
+        Format::Json => afisare::scrie_json(&r).map_err(|e| e.to_string()),
+        Format::Text => {
+            scrie!("Ruleaza            : GMotion {}", r.versiune);
+            scrie!(
+                "Publicata          : {} ({}, {}) {}",
+                m.commit_scurt(),
+                m.branch,
+                m.data,
+                m.mesaj
+            );
+            scrie!("Verdict            : {explicatie}");
+            if de_aplicat {
+                for c in &r.inlocuite {
+                    scrie!("Inlocuit           : {c}");
+                }
+                scrie!("Gata. Porneste din nou programul ca sa rulezi versiunea noua.");
+            } else if cod_verdict == "noua" {
+                scrie!("Ruleaza `gmotion actualizare` ca sa o iei.");
+            }
+            Ok(())
+        }
+    }
 }
 
 #[cfg(test)]

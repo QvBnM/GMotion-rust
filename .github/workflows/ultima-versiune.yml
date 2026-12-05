@@ -1,0 +1,117 @@
+# Compileaza gmotion-ui.exe si gmotion.exe pe Windows la fiecare push si le
+# publica in release-ul fix `ultima`, cu `versiune.json` (manifestul citit de
+# `platforma::actualizare`). Linkul nu se schimba niciodata:
+#   https://github.com/QvBnM/GMotion-rust/releases/download/ultima/gmotion-ui.exe
+#
+# Se strica astfel: un push pe un branch vechi inlocuieste o versiune mai noua
+# (de-aia se compara data commit-ului cu ce e publicat, ca
+# `unelte/ultima-versiune`), sau manifestul nu se potriveste cu exe-urile
+# (aplicatia refuza atunci actualizarea, GM-PLAT-014, si nu strica nimic).
+# Decizia: JURNAL.md, 2026-12-04; etapa 35.
+
+name: ultima-versiune
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  workflow_dispatch:
+
+# un singur build odata; un push nou il opreste pe cel vechi
+concurrency:
+  group: ultima-versiune
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versiunea si ce e publicat
+        id: versiune
+        run: |
+          set -euo pipefail
+          DATA=$(TZ=UTC git log -1 --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd)
+          echo "GMOTION_COMMIT=$GITHUB_SHA" >> "$GITHUB_ENV"
+          echo "GMOTION_DATA=$DATA" >> "$GITHUB_ENV"
+          PUBLICAT=""
+          if gh release download ultima --pattern versiune.json --dir publicat 2>/dev/null; then
+            PUBLICAT=$(python -c "import json;print(json.load(open('publicat/versiune.json'))['data'])")
+          fi
+          echo "commit $GITHUB_SHA ($DATA), publicat: ${PUBLICAT:-nimic}"
+          if [[ -n "$PUBLICAT" && "$PUBLICAT" > "$DATA" ]]; then
+            echo "Publicata e mai noua ($PUBLICAT); nu inlocuiesc."
+            echo "publica=nu" >> "$GITHUB_OUTPUT"
+          else
+            echo "publica=da" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.versiune.outputs.publica == 'da'
+
+      - uses: Swatinem/rust-cache@v2
+        if: steps.versiune.outputs.publica == 'da'
+        with:
+          workspaces: rust
+
+      - name: Compileaza
+        if: steps.versiune.outputs.publica == 'da'
+        env:
+          # runtime-ul C legat static: pe masina nu trebuie Visual C++ Redistributable
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo build --release --locked --manifest-path rust/Cargo.toml -p gmotion-cli -p gmotion-app
+
+      - name: Manifestul
+        if: steps.versiune.outputs.publica == 'da'
+        run: |
+          set -euo pipefail
+          mkdir -p iesire
+          cp rust/target/release/gmotion-ui.exe rust/target/release/gmotion.exe iesire/
+          MESAJ=$(git log -1 --format=%s)
+          export MESAJ BRANCH="$GITHUB_REF_NAME"
+          python - <<'EOF'
+          import hashlib, json, os
+          fisiere = {}
+          for n in ("gmotion-ui.exe", "gmotion.exe"):
+              b = open(os.path.join("iesire", n), "rb").read()
+              fisiere[n] = {"marime": len(b), "sha256": hashlib.sha256(b).hexdigest()}
+          m = {
+              "format": 1,
+              "commit": os.environ["GMOTION_COMMIT"],
+              "branch": os.environ["BRANCH"],
+              "data": os.environ["GMOTION_DATA"],
+              "mesaj": os.environ["MESAJ"],
+              "fisiere": fisiere,
+          }
+          json.dump(m, open("iesire/versiune.json", "w"), indent=2)
+          print(json.dumps(m, indent=2))
+          EOF
+
+      - name: Publica in release-ul ultima
+        if: steps.versiune.outputs.publica == 'da'
+        run: |
+          set -euo pipefail
+          NOTE="Ultima versiune GMotion: ${GITHUB_SHA:0:7} de pe $GITHUB_REF_NAME, $GMOTION_DATA.
+
+          Descarca gmotion-ui.exe, pune-l intr-un folder al tau si porneste-l.
+          De acolo inainte aplicatia se actualizeaza singura (butonul din bara laterala).
+          Windows poate avertiza la prima pornire (exe nesemnat): More info -> Run anyway."
+          if ! gh release view ultima >/dev/null 2>&1; then
+            gh release create ultima --target "$GITHUB_SHA" --title "Ultima versiune" --notes "$NOTE"
+          fi
+          # exe-urile intai, manifestul la urma: un manifest nou nu arata
+          # niciodata spre exe-uri vechi
+          gh release upload ultima iesire/gmotion-ui.exe iesire/gmotion.exe --clobber
+          gh release upload ultima iesire/versiune.json --clobber
+          gh release edit ultima --notes "$NOTE"
+          git tag -f ultima "$GITHUB_SHA"
+          git push -f origin refs/tags/ultima

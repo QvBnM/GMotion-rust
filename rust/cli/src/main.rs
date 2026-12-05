@@ -87,6 +87,25 @@ enum Comanda {
     /// Cauta instante SQL Server in reteaua locala (SQL Browser, UDP 1434).
     Servere,
 
+    /// Aduce ultima versiune publicata pe GitHub (release-ul `ultima`) si
+    /// inlocuieste executabilele din directorul acestui program. Sursa se
+    /// poate schimba cu GMOTION_ACTUALIZARE_URL (de exemplu file:///...).
+    Actualizare {
+        /// Doar spune ce versiune ruleaza si ce e publicat; nu schimba nimic.
+        #[arg(long)]
+        verifica: bool,
+
+        /// Actualizeaza si un binar compilat local, sau unul mai nou decat ce
+        /// e publicat.
+        #[arg(long)]
+        forteaza: bool,
+
+        /// Directorul cu executabilele de inlocuit, in locul celui al
+        /// programului (pentru o copie a aplicatiei in alt loc).
+        #[arg(long, value_name = "DIR")]
+        director: Option<PathBuf>,
+    },
+
     /// Listeaza bazele disponibile.
     Baze {
         #[command(flatten)]
@@ -382,6 +401,11 @@ fn main() -> std::process::ExitCode {
     let rezultat = match &a.comanda {
         Comanda::Diagnostic => comenzi::diagnostic(format),
         Comanda::Servere => comenzi::servere(format),
+        Comanda::Actualizare {
+            verifica,
+            forteaza,
+            director,
+        } => comenzi::actualizare(*verifica, *forteaza, director.as_deref(), format),
         Comanda::Baze { sursa } => comenzi::baze(sursa, format),
         Comanda::Testeaza { sursa } => comenzi::testeaza(sursa, format),
         Comanda::Instantaneu {
