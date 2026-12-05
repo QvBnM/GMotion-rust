@@ -1,0 +1,2183 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>goMotion - zone si bara de stare</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;800&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Macheta: zonele aplicatiei pe o bara laterala de stare, si pornirea care
+     se transforma in ea. Doua lumi, despartite anume:
+       pornire  -> cerul (praf, sfera care se aduna din praf, marca)
+       aplicatie-> material sculptat, fara fundal decorativ (2026-11-27)
+     Sfera nu moare la final: coboara in capul barii si ramane indicatorul de
+     stare (emisfera aurie = Before conectat, turcoaz = After conectat).
+     Culorile vin din rust/fereastra/src/jetoane.rs, paleta INTUNECAT. */
+  :root {
+    --fundal: #0d1120;
+    --suprafata: #151a2e;
+    --strat: #1d2440;
+    --cod-fundal: #0f1424;
+    --linie: #2a3255;
+    --linie-slaba: #1e2542;
+    --text: #eef1ff;
+    --t2: #a3acd0;
+    --t3: #8a93b8;
+    --accent: #ffb547;
+    --pe-accent: #1a1200;
+    --before: #fbbf24;
+    --after: #22d3ee;
+    --ok: #3ddc97;
+    --rau: #ff6b81;
+    --mov: #b98cff;
+    --f-ui: 'Outfit', system-ui, -apple-system, sans-serif;
+    --f-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --w-lat: 252px;
+    --w-mic: 64px;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050811; color: var(--text);
+    font: 400 14px/1.55 var(--f-ui);
+    overflow: hidden; -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; }
+  #scena { position: relative; height: 100%; width: 100%; overflow: hidden; }
+
+  /* ================================================== pornirea (cerul) === */
+  #cer { position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%, #0a1122 0%, #060b18 58%, #050811 100%); z-index: 10; transition: opacity .75s ease-out; }
+  #cer.stins { opacity: 0; pointer-events: none; }
+  #praf { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.1s ease-out; }
+  #praf.pe { opacity: 1; }
+
+  #coloana { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(20px, 3.4vh, 34px); }
+  /* Lockup-ul marcii: <g(sfera)Motion/>. ACELASI obiect in pornire si in
+     capul barii; difera numai --word, din care deriva tot restul. */
+  .lk { display: inline-flex; align-items: center; gap: calc(var(--word) * .06); }
+  .lk .par {
+    font: 600 calc(var(--word) * .54)/1 var(--f-mono);
+    color: rgba(34,211,238,.72); text-shadow: 0 0 calc(var(--word) * .16) rgba(34,211,238,.4);
+    transform: translateY(-.06em);
+  }
+  .lk .glifa { display: inline-flex; align-items: center; }
+  .lk .glifa .g {
+    font: 800 calc(var(--word) * .98)/1 var(--f-mono);
+    background: linear-gradient(145deg, #fff 24%, #fde68a 50%, #fbbf24 70%, #22d3ee 93%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    padding: .16em .04em .30em; margin: -.16em 0 -.30em;
+  }
+  .lk .cuib { position: relative; flex: none; width: calc(var(--word) * var(--bila, .68)); height: calc(var(--word) * var(--bila, .68)); top: calc(var(--word) * .06); }
+  .lk .cuib canvas { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); }
+  .lk .cuvant { display: inline-flex; align-items: baseline; font: 700 var(--word)/1 var(--f-ui); letter-spacing: -.03em; }
+  .lk .cuvant span {
+    display: inline-block; padding: .16em 0 .30em; margin: -.16em 0 -.30em;
+    background: linear-gradient(175deg, #fff 22%, #f1f5f9 60%, #bae6fd 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+  }
+
+  #lockup .cuib { top: 0; }
+  #lockup {
+    --word: clamp(2.7rem, 6.8vw, 5.8rem);
+    /* sfera e mai mare la intrare decat litera "o"; in bara ramane .68 */
+    --bila: 1.12;
+    gap: calc(var(--word) * .13);
+    transform-origin: center center;
+    transition: transform .95s cubic-bezier(.2,.9,.2,1), opacity .35s ease-out .6s;
+    will-change: transform;
+    visibility: hidden;
+  }
+  #lockup.gata-fonturi { visibility: visible; }
+  #lockup.plecat { opacity: 0; }
+  #lockup .par { opacity: 0; transition: opacity .7s ease-out; }
+  #lockup.pe-par .par { opacity: 1; }
+  #lockup .glifa { opacity: 0; transform: translateX(26px) scale(.86); filter: blur(5px); transition: opacity .8s cubic-bezier(.16,1,.3,1), transform .8s cubic-bezier(.16,1,.3,1), filter .8s; }
+  #lockup .glifa.pe { opacity: 1; transform: none; filter: none; }
+  #lockup .cuvant span {
+    opacity: 0; transform: translateY(14px) translateX(-12px) scale(.93); filter: blur(5px);
+    transition: opacity .62s cubic-bezier(.16,1,.3,1), transform .62s cubic-bezier(.16,1,.3,1), filter .62s;
+  }
+  #lockup .cuvant span.pe { opacity: 1; transform: none; filter: none; }
+  #sfera { width: 900%; height: 900%; }
+
+  /* pasii: se scriu unul sub altul, cu durata lor reala la dreapta */
+  /* sfera mare iese din randul literelor: lista coboara ca sa n-o atinga */
+  #pasi { width: min(462px, 76vw); display: grid; gap: 7px; opacity: 0; margin-top: 26px; transition: opacity .5s ease-out; }
+  #pasi.pe { opacity: 1; }
+  .pas { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 11px;
+         font: 400 11.5px/1 var(--f-mono); color: var(--t3); letter-spacing: .04em;
+         opacity: 0; transform: translateY(5px); transition: opacity .34s ease-out, transform .34s ease-out, color .34s; }
+  .pas.pe { opacity: 1; transform: none; }
+  .pas.acum { color: var(--text); }
+  .pas .bul { width: 5px; height: 5px; border-radius: 50%; background: var(--linie); justify-self: center; transition: background .3s, box-shadow .3s; }
+  .pas.gata .bul { background: var(--ok); }
+  .pas.acum .bul { background: var(--before); box-shadow: 0 0 9px rgba(251,191,36,.75); }
+  .pas .ms { font-variant-numeric: tabular-nums; color: var(--t3); }
+  .pas.gata .ms { color: var(--t2); }
+  #sari { font: 500 9.5px/1 var(--f-mono); letter-spacing: .3em; text-transform: uppercase; color: rgba(138,147,184,.55);
+          position: absolute; left: 0; right: 0; bottom: 28px; text-align: center; opacity: 0; transition: opacity .6s ease-out; }
+  #sari.pe { opacity: 1; }
+
+  /* ================================================ aplicatia (material) == */
+  #app { position: absolute; inset: 0; z-index: 20; background: var(--fundal); opacity: 0; pointer-events: none; transition: opacity .55s ease-out; }
+  #app.pe { opacity: 1; pointer-events: auto; }
+
+  /* ---------- bara de stare ---------- */
+  #bara {
+    position: absolute; left: 0; top: 0; bottom: 0; width: var(--w-lat); z-index: 40;
+    display: flex; flex-direction: column;
+    background: #101527; border-right: 1px solid var(--linie-slaba);
+    transition: width .24s cubic-bezier(.2,.8,.2,1), box-shadow .24s ease-out;
+  }
+  #app.mic #bara { width: var(--w-mic); }
+  /* stransa, toata bara e un buton de deschidere */
+  #app.mic #bara:not(.deschisa) { cursor: pointer; }
+  #app.mic #bara:not(.deschisa) #marca-mini .cuib { top: 0; }
+  #app.mic #bara.deschisa { width: var(--w-lat); box-shadow: 20px 0 48px rgba(0,0,0,.55); }
+  #umbra { position: absolute; inset: 0 0 0 var(--w-mic); z-index: 35; background: rgba(5,8,17,.62);
+           opacity: 0; pointer-events: none; transition: opacity .22s ease-out; }
+  #app.mic #bara.deschisa ~ #umbra { opacity: 1; pointer-events: auto; }
+  #continut { position: absolute; top: 0; right: 0; bottom: 0; left: var(--w-lat); overflow: auto; transition: left .24s cubic-bezier(.2,.8,.2,1); }
+  #app.mic #continut { left: var(--w-mic); }
+
+  #marca-bara { height: 64px; flex: none; display: flex; align-items: center; padding: 0 8px 0 13px; border-bottom: 1px solid var(--linie-slaba); }
+  #app.mic #bara:not(.deschisa) #marca-bara { padding: 0; justify-content: center; }
+  #marca-mini { --word: 31px; }
+  #app.mic #bara:not(.deschisa) #marca-mini { --word: 53px; }
+  #sfera2 { width: 260%; height: 260%; }
+  #pin { margin-left: auto; width: 24px; height: 24px; display: grid; place-items: center; border: 0; background: none; color: var(--t3); border-radius: 5px; cursor: pointer; }
+  #pin:hover { background: var(--strat); color: var(--text); }
+  #app.mic #bara:not(.deschisa) .doar-lat { display: none; }
+
+  #zone { flex: 1; min-height: 0; overflow: hidden auto; padding: 12px 0 8px; }
+  #jos { flex: none; padding: 8px 0 8px; border-top: 1px solid var(--linie-slaba); }
+  .titlu-grup { font: 500 9px/1 var(--f-mono); letter-spacing: .24em; text-transform: uppercase; color: #5d6687; padding: 14px 16px 8px; white-space: nowrap; }
+  .titlu-grup:first-child { padding-top: 2px; }
+  #app.mic #bara:not(.deschisa) .titlu-grup { color: transparent; }
+
+  .zrand {
+    position: relative; display: flex; align-items: center; gap: 13px;
+    width: 100%; border: 0; background: none; text-align: left;
+    height: 38px; padding: 0 14px 0 17px; color: var(--t2); cursor: pointer;
+    font: 500 13.5px/1 var(--f-ui);
+  }
+  #app.mic #bara:not(.deschisa) .zrand { padding: 0; justify-content: center; }
+  .zrand .ic { flex: none; width: 19px; height: 19px; }
+  .zrand .et { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
+  .zrand:hover { color: var(--text); background: rgba(255,255,255,.035); }
+  .zrand.activ { color: var(--text); background: linear-gradient(90deg, rgba(255,181,71,.12), rgba(255,181,71,0) 72%); }
+  .zrand.activ::before { content: ''; position: absolute; left: 0; top: 7px; bottom: 7px; width: 2px; background: var(--accent); border-radius: 0 2px 2px 0; }
+  .zrand.curand { color: #626b8d; cursor: pointer; }
+  .zrand.curand:hover { color: var(--t2); }
+  .zrand .pil { font: 500 8.5px/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase;
+                color: #707a9e; border: 1px solid var(--linie-slaba); border-radius: 3px; padding: 3px 5px 2px; }
+  .zrand .nr { font: 600 11px/1 var(--f-mono); color: var(--pe-accent); background: var(--accent); border-radius: 9px; padding: 3px 6px 2px; }
+  .zrand kbd { font: 400 10px/1 var(--f-mono); color: #626b8d; }
+
+  /* starea conexiunii, sub randul Conexiuni, numai cand bara e lata */
+  #stare-conn { display: grid; gap: 5px; padding: 1px 14px 10px 50px; overflow: hidden; }
+  #app.mic #bara:not(.deschisa) #stare-conn { height: 0; padding: 0; opacity: 0; }
+  .pc { display: flex; align-items: center; gap: 8px; font: 400 11px/1.2 var(--f-mono); color: var(--t3); white-space: nowrap; }
+  .pc .rol { width: 42px; flex: none; letter-spacing: .08em; }
+  .pc.b .rol { color: var(--before); } .pc.a .rol { color: var(--after); }
+  .pc .dbn { overflow: hidden; text-overflow: ellipsis; }
+  .pc.nu .dbn { color: #626b8d; }
+  .pc .led { width: 5px; height: 5px; border-radius: 50%; flex: none; background: var(--ok); box-shadow: 0 0 6px rgba(61,220,151,.6); }
+  .pc.nu .led { background: #3d4463; box-shadow: none; }
+
+  /* iconul Conexiuni isi spune starea: cercul stang = Before, drept = After */
+  .ic .b-pt { fill: #3d4463; stroke: none; }
+  .ic .a-pt { fill: #3d4463; stroke: none; }
+  #app.b-ok .ic .b-pt { fill: var(--before); }
+  #app.a-ok .ic .a-pt { fill: var(--after); }
+
+  /* ---------- continut: material sculptat ---------- */
+  .ecran { display: flex; flex-direction: column; gap: 16px; min-height: 100%; padding: 26px 30px 30px; }
+  .ecran > .cap, .ecran > .doua, .ecran > .zona, .ecran > .centru { flex: none; }
+  .ecran > .creste { flex: 1 1 auto; }
+  .doua.creste { display: grid; }
+  .doua.creste > .zona { display: flex; flex-direction: column; }
+  .doua.creste .caseta { flex: 1; height: auto; }
+  .cap { display: flex; align-items: baseline; gap: 14px; margin: 0 0 4px; }
+  .cap h1 { margin: 0; font: 600 21px/1.2 var(--f-ui); letter-spacing: -.01em; }
+  .cap .sub { color: var(--t3); font-size: 13px; }
+  .cap .dr { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+  .zona { background: var(--cod-fundal); border-radius: 10px;
+          box-shadow: inset 0 0 0 1px rgba(120,140,200,.09), inset 0 2px 7px rgba(0,0,0,.42); padding: 16px 18px; }
+  .zona > h2 { margin: 0 0 12px; font: 600 10px/1 var(--f-mono); letter-spacing: .2em; text-transform: uppercase; color: var(--t3); }
+  .doua { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .rol-cap { display: flex; align-items: center; gap: 9px; margin: 0 0 12px; }
+  .rol-et { font: 600 10px/1 var(--f-mono); letter-spacing: .18em; text-transform: uppercase; padding: 4px 7px 3px; border-radius: 4px; }
+  .rol-et.b { color: var(--before); background: rgba(251,191,36,.12); }
+  .rol-et.a { color: var(--after); background: rgba(34,211,238,.12); }
+  .rol-cap .mic { font-size: 12px; color: var(--t3); }
+
+  .camp { display: grid; gap: 5px; margin-bottom: 10px; }
+  .camp > label { font: 500 9px/1 var(--f-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--t3); }
+  .intrare { display: flex; align-items: center; gap: 8px; border: 1px solid var(--linie-slaba); border-radius: 7px;
+             background: rgba(5,9,20,.55); padding: 8px 11px; font: 400 12.5px/1.2 var(--f-mono); color: var(--t2); min-height: 34px; }
+  .intrare.gol { color: #5d6687; }
+  .randuri2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .fila { display: inline-flex; border: 1px solid var(--linie-slaba); border-radius: 7px; overflow: hidden; }
+  .fila span { padding: 6px 12px 5px; font: 500 11.5px/1.2 var(--f-ui); color: var(--t3); cursor: pointer; }
+  .fila span.pe { background: var(--strat); color: var(--text); }
+
+  .buton { border: 1px solid var(--linie); background: var(--strat); color: var(--text); border-radius: 8px;
+           padding: 9px 16px; font: 500 13px/1 var(--f-ui); cursor: pointer; }
+  .buton:hover { background: #262f52; }
+  .buton.primar { background: var(--accent); border-color: var(--accent); color: var(--pe-accent); font-weight: 600; }
+  .buton.primar:hover { background: #ffc266; }
+  .buton.mare { padding: 13px 34px; font-size: 15px; border-radius: 9px; }
+  .buton.sters { background: none; border-color: var(--linie-slaba); color: var(--t3); }
+  .legatura { color: var(--accent); font-size: 12.5px; text-decoration: none; cursor: pointer; }
+  .legatura:hover { text-decoration: underline; }
+  .nota { font-size: 12px; color: var(--t3); }
+
+  /* tabel de sesiuni */
+  table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.tbl th { text-align: left; font: 500 9px/1 var(--f-mono); letter-spacing: .16em; text-transform: uppercase;
+                 color: var(--t3); padding: 0 10px 9px; border-bottom: 1px solid var(--linie-slaba); white-space: nowrap; }
+  table.tbl td { padding: 9px 10px; border-bottom: 1px solid rgba(30,37,66,.7); color: var(--t2); vertical-align: middle; }
+  table.tbl tr:last-child td { border-bottom: 0; }
+  table.tbl tr.ales td { background: rgba(255,181,71,.09); color: var(--text);
+                         box-shadow: inset 0 1px 0 rgba(255,181,71,.18), inset 0 -1px 0 rgba(255,181,71,.18); }
+  table.tbl tr.ales td:first-child { box-shadow: inset 2px 0 0 var(--accent), inset 0 1px 0 rgba(255,181,71,.18), inset 0 -1px 0 rgba(255,181,71,.18); }
+  table.tbl td.mono { font: 400 12px/1.3 var(--f-mono); }
+  table.tbl td.nr { font: 400 12px/1 var(--f-mono); font-variant-numeric: tabular-nums; text-align: right; }
+  .avert { display: inline-flex; align-items: center; gap: 6px; font: 500 11px/1 var(--f-mono); letter-spacing: .04em;
+           color: var(--accent); background: rgba(255,181,71,.1); border: 1px solid rgba(255,181,71,.3);
+           border-radius: 5px; padding: 4px 8px 3px; }
+  .bifa { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--t2); cursor: pointer; }
+  .bifa i { width: 14px; height: 14px; border: 1px solid var(--linie); border-radius: 3px; display: inline-block; flex: none; }
+  .bifa.pe i { background: var(--accent); border-color: var(--accent); position: relative; }
+  .bifa.pe i::after { content: ''; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px;
+                      border: solid var(--pe-accent); border-width: 0 2px 2px 0; transform: rotate(42deg); }
+
+  /* zona de text pentru offline */
+  .caseta { height: 290px; border-radius: 8px; background: #0a0f1c; box-shadow: inset 0 0 0 1px rgba(120,140,200,.09);
+            padding: 11px 13px; overflow: hidden; font: 400 12px/1.65 var(--f-mono); color: var(--t2); white-space: pre; }
+  .caseta.gol { font-family: var(--f-ui); font-size: 13.5px; display: grid; place-items: center; align-content: center; gap: 9px; color: #5d6687; white-space: normal; text-align: center; }
+  .caseta .k { color: #8fb4ff; } .caseta .v { color: #d6a8ff; } .caseta .s { color: #ffcf8a; } .caseta .c { color: #8a93b8; }
+  .pic { display: grid; place-items: center; gap: 4px; }
+
+  /* progres */
+  .pas-mare { display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 13px; padding: 9px 0;
+              font: 400 13px/1 var(--f-ui); color: var(--t3); border-bottom: 1px solid rgba(30,37,66,.7); }
+  .pas-mare:last-child { border-bottom: 0; }
+  .pas-mare.gata { color: var(--t2); } .pas-mare.acum { color: var(--text); }
+  .pas-mare .b { width: 9px; height: 9px; border-radius: 50%; background: var(--linie); justify-self: center; }
+  .pas-mare.gata .b { background: var(--ok); }
+  .pas-mare.acum .b { background: var(--before); box-shadow: 0 0 10px rgba(251,191,36,.7); }
+  .pas-mare .t { font: 400 12px/1 var(--f-mono); font-variant-numeric: tabular-nums; }
+  .sina { height: 3px; border-radius: 3px; background: var(--linie-slaba); overflow: hidden; margin: 16px 0 10px; }
+  .sina i { display: block; height: 100%; background: linear-gradient(90deg, var(--before), #fff 60%, var(--after)); }
+
+  /* ecranul "in curand" */
+  .curand-corp { display: grid; align-content: center; }
+  .curand-corp > * { max-width: 700px; }
+  .ecran > .zona.card-centrat { max-width: 760px; width: 100%; margin: auto; }
+  .curand-corp p { color: var(--t2); font-size: 14.5px; line-height: 1.7; }
+  .lista-pasi { display: grid; gap: 10px; margin: 20px 0 0; padding: 0; list-style: none; counter-reset: p; }
+  .lista-pasi li { display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: baseline; color: var(--t2); font-size: 13.5px; }
+  .lista-pasi li::before { counter-increment: p; content: counter(p); font: 500 10px/1 var(--f-mono); color: var(--t3);
+                           border: 1px solid var(--linie-slaba); border-radius: 4px; padding: 4px 0; text-align: center; }
+
+  /* bara de unelte a machetei, nu face parte din aplicatie */
+  #unelte { position: fixed; right: 10px; bottom: 10px; z-index: 90; display: flex; gap: 6px; flex-wrap: wrap;
+            justify-content: flex-end; align-items: flex-end; max-width: 72vw; }
+  #unelte .lista { display: none; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  #unelte.pe .lista { display: flex; }
+  #unelte #comutator { opacity: .35; }
+  #unelte.pe #comutator, #unelte #comutator:hover { opacity: 1; }
+  #unelte button { font: 500 10.5px/1 var(--f-mono); letter-spacing: .06em; padding: 5px 8px; border-radius: 5px;
+                   border: 1px solid var(--linie); background: rgba(13,17,32,.9); color: var(--t3); cursor: pointer; }
+  #unelte button:hover { color: var(--text); border-color: var(--accent); }
+  body.capturare #unelte { display: none; }
+
+  /* Fereastra ingusta: bara ramane ingusta si se desfasoara peste continut.
+     Ecranele trec pe o coloana, ca sa nu se taie nimic. */
+  @media (max-width: 1000px) {
+    .doua { grid-template-columns: 1fr; }
+    .ecran { padding: 22px 20px 24px; }
+  }
+  @media (max-width: 760px) {
+    :root { --w-lat: 232px; --w-mic: 54px; }
+    .ecran { padding: 16px 14px 20px; gap: 12px; }
+    .cap { flex-wrap: wrap; gap: 4px 12px; }
+    .cap h1 { font-size: 19px; }
+    .cap .dr { margin-left: 0; width: 100%; }
+    .randuri2 { grid-template-columns: 1fr; }
+    .zona { padding: 13px 14px; }
+    .zona:has(table.tbl) { overflow-x: auto; }
+    table.tbl { min-width: 520px; }
+    .pereche { flex-wrap: wrap; gap: 10px 14px; }
+    .pereche .fata { min-width: 0; }
+    .pereche .sag { transform: rotate(90deg); }
+    .caseta { font-size: 11px; }
+    #marca-bara { height: 56px; }
+    #app.mic #bara:not(.deschisa) #marca-mini { --word: 45px; }
+    #marca-mini { --word: 29px; }
+    #unelte { max-width: 94vw; }
+    #unelte button { font-size: 9.5px; padding: 4px 6px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+  }
+</style>
+</head>
+<body>
+<div id="scena">
+
+  <!-- ============================================== pornirea ============ -->
+  <div id="cer">
+    <canvas id="praf" aria-hidden="true"></canvas>
+    <div id="coloana">
+      <div id="lockup" class="lk">
+        <span class="par">&lt;</span>
+        <span class="glifa"><span class="g">g</span></span>
+        <span class="cuib" id="cuib"><canvas id="sfera" aria-hidden="true"></canvas></span>
+        <span class="cuvant"></span>
+        <span class="par">/&gt;</span>
+      </div>
+      <div id="pasi"></div>
+    </div>
+    <div id="sari">orice tasta sare peste</div>
+  </div>
+
+  <!-- ============================================== aplicatia =========== -->
+  <div id="app">
+    <nav id="bara" aria-label="Zone">
+      <div id="marca-bara">
+        <span id="marca-mini" class="lk">
+          <span class="par doar-lat">&lt;</span>
+          <span class="glifa doar-lat"><span class="g">g</span></span>
+          <span class="cuib" id="sfera-bara"><canvas id="sfera2" aria-hidden="true"></canvas></span>
+          <span class="cuvant doar-lat"></span>
+          <span class="par doar-lat">/&gt;</span>
+        </span>
+        <button id="pin" class="doar-lat" title="Ingusteaza bara">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4 5.5 8l4 4"/><path d="M12.5 3v10"/></svg>
+        </button>
+      </div>
+      <div id="zone"></div>
+      <div id="jos"></div>
+    </nav>
+    <div id="umbra"></div>
+    <main id="continut"></main>
+  </div>
+
+  <div id="unelte"></div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var REDUS = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var TAU = Math.PI * 2;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  // ====================================================== sfera (motor) ===
+  // Poliedrul Goldberg din macheta logoului: dualul unui icosaedru subdivizat
+  // de 3 ori, adica 92 de celule hexagonale si pentagonale adevarate, cu
+  // colturile si nodurile lor. Taiat pe diagonala in doua emisfere:
+  // chihlimbar sus = Before, turcoaz jos = After. Sfera ESTE litera "o".
+  //
+  // UN SINGUR MOTOR. Pornirea si bara deseneaza aceeasi sfera, cu aceeasi
+  // geometrie; difera doar marimea si cat detaliu are rost la marimea aia.
+  // Daca apare a doua sfera, e bug-ul din v3.4 mutat in desen.
+  function normalizeVec(v) { var l = Math.hypot(v.x, v.y, v.z) || 1; return { x: v.x / l, y: v.y / l, z: v.z / l }; }
+  function dotVec(a, b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+  function crossVec(a, b) {
+    return { x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x };
+  }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function mixRGB(c1, c2, t) {
+    var k = Math.max(0, Math.min(1, t));
+    return [Math.round(lerp(c1[0], c2[0], k)), Math.round(lerp(c1[1], c2[1], k)), Math.round(lerp(c1[2], c2[2], k))];
+  }
+  function roteste(x, y, z, ry, rx, rz) {
+    var cy = Math.cos(ry), sy = Math.sin(ry);
+    var x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+    var cx = Math.cos(rx), sx = Math.sin(rx);
+    var y2 = y * cx - z1 * sx, z2 = y * sx + z1 * cx;
+    if (rz === 0) return { x: x1, y: y2, z: z2 };
+    var cz = Math.cos(rz), sz = Math.sin(rz);
+    return { x: x1 * cz - y2 * sz, y: x1 * sz + y2 * cz, z: z2 };
+  }
+  function proiect(pt, cx, cy, R) {
+    // Perspectiva se plafoneaza: la pornire celulele vin de departe, iar un
+    // z mare face numitorul negativ. Atunci poligonul se intoarce pe dos si
+    // se intinde cat ecranul — placile uriase din prima versiune.
+    var d = 1 - pt.z * 0.24;
+    var p = 1 / (d < 0.4 ? 0.4 : d);
+    return { x: cx + pt.x * R * p, y: cy + pt.y * R * p, z: pt.z, persp: p };
+  }
+
+  var CUPOLA = (function () {
+    var t = (1 + Math.sqrt(5)) / 2;
+    var baza = [[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],
+                [0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]]
+      .map(function (v) { var l = Math.hypot(v[0], v[1], v[2]); return { x: v[0] / l, y: v[1] / l, z: v[2] / l }; });
+    var fete = [[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],
+                [3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+    var freq = 3, harta = {}, centre = [], triCentre = [];
+    function adauga(x, y, z) {
+      var l = Math.hypot(x, y, z) || 1, nx = x / l, ny = y / l, nz = z / l;
+      var k = Math.round(nx * 1e4) + ',' + Math.round(ny * 1e4) + ',' + Math.round(nz * 1e4);
+      if (harta[k] !== undefined) return harta[k];
+      harta[k] = centre.length; centre.push({ x: nx, y: ny, z: nz });
+      return harta[k];
+    }
+    fete.forEach(function (f) {
+      var A = baza[f[0]], B = baza[f[1]], C = baza[f[2]], g = [];
+      for (var i = 0; i <= freq; i++) {
+        g[i] = [];
+        for (var j = 0; j <= freq - i; j++) {
+          var k = freq - i - j;
+          g[i][j] = adauga((A.x * k + B.x * i + C.x * j) / freq,
+                           (A.y * k + B.y * i + C.y * j) / freq,
+                           (A.z * k + B.z * i + C.z * j) / freq);
+        }
+      }
+      for (var i2 = 0; i2 < freq; i2++) {
+        for (var j2 = 0; j2 < freq - i2; j2++) {
+          var v1 = g[i2][j2], v2 = g[i2 + 1][j2], v3 = g[i2][j2 + 1];
+          triCentre.push({ v: [v1, v2, v3], pos: normalizeVec({
+            x: centre[v1].x + centre[v2].x + centre[v3].x,
+            y: centre[v1].y + centre[v2].y + centre[v3].y,
+            z: centre[v1].z + centre[v2].z + centre[v3].z }) });
+          if (i2 + j2 < freq - 1) {
+            var v4 = g[i2 + 1][j2 + 1];
+            triCentre.push({ v: [v2, v4, v3], pos: normalizeVec({
+              x: centre[v2].x + centre[v4].x + centre[v3].x,
+              y: centre[v2].y + centre[v4].y + centre[v3].y,
+              z: centre[v2].z + centre[v4].z + centre[v3].z }) });
+          }
+        }
+      }
+    });
+    var sam = 7;
+    function rr() { sam = (sam * 1664525 + 1013904223) >>> 0; return sam / 4294967296; }
+    var celule = centre.map(function (c, idx) {
+      var colturi = [];
+      for (var k = 0; k < triCentre.length; k++) if (triCentre[k].v.indexOf(idx) >= 0) colturi.push(triCentre[k].pos);
+      var ref = Math.abs(c.y) > 0.9 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 };
+      var u = normalizeVec(crossVec(ref, c)), v = crossVec(c, u);
+      colturi.sort(function (p1, p2) {
+        return Math.atan2(dotVec(p1, v), dotVec(p1, u)) - Math.atan2(dotVec(p2, v), dotVec(p2, u));
+      });
+      var rol = (idx * 37 + 13) % 19, greutate = 0.46;
+      if (rol === 0 || rol === 7) greutate = 0.12;
+      else if (rol % 4 === 1) greutate = 0.86;
+      else if (rol % 3 === 0) greutate = 0.64;
+      return {
+        id: idx, centru: c, colturi: colturi,
+        sus: c.y <= 0, greutate: greutate,
+        faza: idx * 0.6180339 * Math.PI * 2, viteza: 1.4 + (idx % 5) * 0.28,
+        // pentru strangerea din praf la pornire
+        d0: 2.4 + rr() * 3.8, ord: rr()
+      };
+    });
+    return { celule: celule };
+  })();
+
+  var CHIHLIMBAR = { umplere: [245,158,11], cald: [254,240,138], sarma: [251,191,36], nod: [254,249,195] };
+  var TURCOAZ    = { umplere: [34,199,235], cald: [186,246,255], sarma: [34,211,238], nod: [224,242,254] };
+  var JETOANE = ['SELECT', '0110', 'MERGE', '1001', 'WHERE', '1101'];
+
+  // --- o instanta de sfera, legata de o panza -----------------------------
+  function Sfera(cv, opt) {
+    this.cv = cv; this.g = cv.getContext('2d');
+    this.plin = opt.detaliu !== 'mic';
+    this.rf = opt.r || 1;              // panza supradimensionata: cat din ea e sfera
+    this.parallax = !!opt.parallax;
+    this.rot = 0; this.avant = 0;
+    this.mx = 0; this.my = 0; this.mxn = 0; this.myn = 0;
+    this.lovitLa = -999;
+    this.cioburi = []; this.unde = [];
+    this.S = 0;
+  }
+  Sfera.prototype.masoara = function () {
+    var r = this.cv.getBoundingClientRect();
+    this.S = Math.max(40, Math.round(r.width || 40));
+    this.cv.width = Math.floor(this.S * dpr);
+    this.cv.height = Math.floor(this.S * dpr);
+  };
+  Sfera.prototype.loveste = function (t) {
+    this.lovitLa = t; this.avant = 2.3;
+    if (this.plin) this.unde.push({ t0: t, tarie: 1.4 });
+  };
+  Sfera.prototype.tinteste = function (dx, dy) {
+    if (!this.parallax) return;
+    this.mx = Math.max(-1, Math.min(1, dx)); this.my = Math.max(-1, Math.min(1, dy));
+  };
+
+  Sfera.prototype.cioburiNoi = function (cx, cy, R, px, py, n, fierbinte) {
+    var tx = -py, ty = px;
+    for (var i = 0; i < n; i++) {
+      var t = (Math.random() * 2 - 1) * 0.95, sus = Math.random() < 0.5;
+      var sp = (0.45 + Math.random() * 1.0) * R * (fierbinte ? 2.1 : 1);
+      var lat = (Math.random() - 0.5) * 0.7 * R;
+      this.cioburi.push({
+        x: cx + tx * t * R, y: cy + ty * t * R,
+        vx: (sus ? -px : px) * sp + tx * lat, vy: (sus ? -py : py) * sp + ty * lat,
+        v: 0, ttl: 0.5 + Math.random() * 0.75,
+        d: R * (0.035 + Math.random() * 0.06),
+        rot: Math.random() * Math.PI, spin: (Math.random() - 0.5) * 9,
+        cald: Math.random() < 0.72
+      });
+    }
+  };
+  Sfera.prototype.deseneazaCioburi = function (dt, caldura) {
+    var g = this.g;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (var i = this.cioburi.length - 1; i >= 0; i--) {
+      var e = this.cioburi[i];
+      e.v += dt;
+      if (e.v > e.ttl) { this.cioburi.splice(i, 1); continue; }
+      var k = e.v / e.ttl;
+      e.x += e.vx * dt; e.y += e.vy * dt; e.vx *= 0.93; e.vy *= 0.93; e.rot += e.spin * dt;
+      var a = Math.min(1, k * 7) * Math.pow(1 - k, 1.4);
+      var col = caldura > 0.3 ? '255,214,140' : (e.cald ? '253,186,64' : '125,226,245');
+      var r = e.d * (1 - k * 0.5);
+      var h = g.createRadialGradient(e.x, e.y, 0, e.x, e.y, r * 2.6);
+      h.addColorStop(0, 'rgba(' + col + ',' + (a * 0.22).toFixed(3) + ')');
+      h.addColorStop(1, 'rgba(' + col + ',0)');
+      g.fillStyle = h; g.beginPath(); g.arc(e.x, e.y, r * 2.6, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(' + col + ',' + (a * 0.95).toFixed(3) + ')';
+      g.beginPath();
+      for (var v = 0; v < 6; v++) {
+        var ang = e.rot + (v / 6) * TAU;
+        var px = e.x + Math.cos(ang) * r, py = e.y + Math.sin(ang) * r;
+        if (v === 0) g.moveTo(px, py); else g.lineTo(px, py);
+      }
+      g.closePath(); g.fill();
+    }
+    g.restore();
+  };
+
+  // inelele de energie de pe cele doua buze ale fisurii
+  Sfera.prototype.inele = function (cx, cy, R, ry, rx, rz, t, fis, caldura, spate, bL, aL) {
+    var g = this.g, seg = this.plin ? 72 : 40;
+    var cald = mixRGB([253,224,71], [255,250,226], caldura);
+    var margine = mixRGB([249,115,22], [255,168,56], caldura);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    var piste = [-fis, fis];
+    for (var ti = 0; ti < 2; ti++) {
+      var y = piste[ti];
+      var vz = ti === 0 ? bL : aL;
+      if (vz < 0.02) continue;
+      var cl = ti === 0 ? cald : mixRGB([34,211,238], [255,238,190], caldura);
+      var au = ti === 0 ? margine : mixRGB([6,182,212], [255,150,40], caldura);
+      for (var i = 0; i < seg; i++) {
+        var a1 = (i / seg) * TAU, a2 = ((i + 1) / seg) * TAU;
+        var p1 = roteste(Math.cos(a1), y, Math.sin(a1), ry, rx, rz);
+        var p2 = roteste(Math.cos(a2), y, Math.sin(a2), ry, rx, rz);
+        var z = (p1.z + p2.z) * 0.5;
+        if (spate ? z > 0 : z <= 0) continue;
+        var s1 = proiect(p1, cx, cy, R * 1.008), s2 = proiect(p2, cx, cy, R * 1.008);
+        var puls = 0.72 + 0.28 * Math.sin(a1 * 4 - t * 3.2);
+        var al = (spate ? 0.3 * puls : (0.58 + z * 0.42) * puls) * vz;
+        g.lineCap = 'round';
+        g.strokeStyle = 'rgba(' + au[0] + ',' + au[1] + ',' + au[2] + ',' + (al * 0.3).toFixed(3) + ')';
+        g.lineWidth = spate ? Math.max(0.6, R * 0.028) : Math.max(0.9, R * (0.042 + z * 0.025));
+        g.beginPath(); g.moveTo(s1.x, s1.y); g.lineTo(s2.x, s2.y); g.stroke();
+        g.strokeStyle = 'rgba(' + cl[0] + ',' + cl[1] + ',' + cl[2] + ',' + Math.min(1, al * 1.15).toFixed(3) + ')';
+        g.lineWidth = spate ? Math.max(0.4, R * 0.011) : Math.max(0.6, R * (0.017 + z * 0.01));
+        g.beginPath(); g.moveTo(s1.x, s1.y); g.lineTo(s2.x, s2.y); g.stroke();
+      }
+    }
+    // arcurile de plasma care tin jumatatile departate
+    if (!spate && this.plin && bL > 0.3 && aL > 0.3) {
+      for (var k = 0; k < 9; k++) {
+        var ang = (k / 9) * TAU + t * 0.9;
+        var pt = roteste(Math.cos(ang) * 0.92, -fis, Math.sin(ang) * 0.92, ry, rx, rz);
+        var pb = roteste(Math.cos(ang) * 0.92, fis, Math.sin(ang) * 0.92, ry, rx, rz);
+        if ((pt.z + pb.z) * 0.5 < -0.15) continue;
+        var st = proiect(pt, cx, cy, R), sb = proiect(pb, cx, cy, R);
+        var mx = (st.x + sb.x) * 0.5 + Math.sin(t * 9 + k * 2.1) * R * 0.07;
+        var my = (st.y + sb.y) * 0.5 + Math.cos(t * 8 + k * 1.7) * R * 0.07;
+        var gr = g.createLinearGradient(st.x, st.y, sb.x, sb.y);
+        gr.addColorStop(0, 'rgba(251,191,36,.72)');
+        gr.addColorStop(0.5, 'rgba(255,255,255,.85)');
+        gr.addColorStop(1, 'rgba(34,211,238,.72)');
+        g.strokeStyle = gr; g.lineWidth = Math.max(0.7, R * 0.016);
+        g.beginPath(); g.moveTo(st.x, st.y); g.quadraticCurveTo(mx, my, sb.x, sb.y); g.stroke();
+      }
+    }
+    g.restore();
+  };
+
+  // nucleul: magma vazuta prin carcasa translucida
+  Sfera.prototype.nucleu = function (cx, cy, R, ry, rx, rz, t, caldura, apr, viu) {
+    var g = this.g;
+    // Nucleul respira si dupa ecranul de incarcare: doua batai suprapuse, una
+    // scurta si una lunga, ca sa nu se vada ciclul (Mihai, 2026-12-05).
+    var puls = 0.915 + 0.055 * Math.sin(t * 2.15) + 0.03 * Math.sin(t * 0.73 + 1.3);
+    var rc = R * (0.40 + caldura * 0.1 + apr * 0.82) * puls * viu;
+    // Cat timp nucleul se naste, haloul sta stans in jurul lui; altfel era o
+    // ceata lata peste un cristal mic si nu se vedea ce se construieste.
+    var hR = R * (0.42 + 0.70 * viu);
+    var h = g.createRadialGradient(cx, cy, 1, cx, cy, hR);
+    if (caldura > 0.04) {
+      h.addColorStop(0, 'rgba(255,246,216,' + (0.4 * caldura * viu).toFixed(3) + ')');
+      h.addColorStop(0.45, 'rgba(255,150,36,' + (0.2 * caldura * viu).toFixed(3) + ')');
+      h.addColorStop(1, 'rgba(5,8,17,0)');
+    } else {
+      h.addColorStop(0, 'rgba(254,240,138,' + (0.2 * viu).toFixed(3) + ')');
+      h.addColorStop(0.32, 'rgba(251,191,36,' + (0.11 * viu).toFixed(3) + ')');
+      h.addColorStop(0.62, 'rgba(34,211,238,' + (0.08 * viu).toFixed(3) + ')');
+      h.addColorStop(1, 'rgba(5,8,17,0)');
+    }
+    g.fillStyle = h; g.beginPath(); g.arc(cx, cy, hR, 0, TAU); g.fill();
+    // Reactorul: un octaedru de cristal care se roteste invers fata de sfera.
+    // El e primul lucru care exista: se deseneaza muchie cu muchie inainte sa
+    // apara magma si inainte sa apara carcasa (Mihai, 2026-12-05).
+    if (R > 40 && viu > 0.01) {
+      var cr = Math.min(1, viu * 1.25);                 // cat s-a construit
+      var oR = (0.20 + 0.26 * cr) + Math.sin(t * 3.5) * 0.035 * cr + apr * 0.07;
+      var ov = [[0, -oR * 1.25, 0], [0, oR * 1.25, 0], [oR, 0, 0],
+                [-oR, 0, 0], [0, 0, oR], [0, 0, -oR]].map(function (vv) {
+        return proiect(roteste(vv[0], vv[1], vv[2], -ry * 1.8, rx + 0.4, rz), cx, cy, R);
+      });
+      var om = [[0,2],[0,3],[0,4],[0,5],[1,2],[1,3],[1,4],[1,5],[2,4],[4,3],[3,5],[5,2]];
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      g.lineWidth = Math.max(1, R * 0.014);
+      g.strokeStyle = caldura > 0.3 ? 'rgba(255,240,205,' + (0.95 * cr).toFixed(3) + ')'
+                                    : 'rgba(255,228,130,' + (0.9 * cr).toFixed(3) + ')';
+      for (var e2 = 0; e2 < om.length; e2++) {
+        var k2 = (e2 + 1) / om.length;
+        if (cr < k2 * 0.8) break;                       // muchiile apar pe rand
+        g.beginPath();
+        g.moveTo(ov[om[e2][0]].x, ov[om[e2][0]].y);
+        g.lineTo(ov[om[e2][1]].x, ov[om[e2][1]].y);
+        g.stroke();
+      }
+      g.fillStyle = 'rgba(255,250,232,' + (0.85 * cr).toFixed(3) + ')';
+      for (var e3 = 0; e3 < ov.length; e3++) {
+        g.beginPath(); g.arc(ov[e3].x, ov[e3].y, Math.max(0.8, R * 0.012) * (0.4 + 0.6 * cr), 0, TAU); g.fill();
+      }
+      g.restore();
+    }
+    if (rc < 0.5) return;
+
+    // punctul fierbinte se plimba incet, altfel magma pare o poza
+    var hx = cx - rc * 0.2 + Math.cos(t * 0.53) * rc * 0.1;
+    var hy = cy - rc * 0.24 + Math.sin(t * 0.41 + 0.8) * rc * 0.08;
+    var c = g.createRadialGradient(hx, hy, rc * 0.04, cx, cy, rc);
+    if (apr > 0.04) {
+      c.addColorStop(0, 'rgba(255,255,252,' + Math.min(1, 0.9 + apr) + ')');
+      c.addColorStop(0.14, 'rgba(255,246,206,' + (0.92 + apr * 0.08) + ')');
+      c.addColorStop(0.34, 'rgba(255,196,70,' + (0.82 + apr * 0.18) + ')');
+      c.addColorStop(0.60, 'rgba(252,122,16,' + (0.52 + apr * 0.3) + ')');
+      c.addColorStop(0.84, 'rgba(196,48,4,' + (0.2 + apr * 0.22) + ')');
+      c.addColorStop(1, 'rgba(120,20,0,0)');
+    } else if (caldura > 0.04) {
+      c.addColorStop(0, 'rgba(255,255,248,' + (0.9 + caldura * 0.1).toFixed(2) + ')');
+      c.addColorStop(0.18, 'rgba(255,' + Math.round(228 + caldura * 24) + ',' + Math.round(140 + caldura * 70) + ',.92)');
+      c.addColorStop(0.46, 'rgba(255,' + Math.round(150 + caldura * 50) + ',' + Math.round(30 + caldura * 40) + ',.8)');
+      c.addColorStop(0.78, 'rgba(206,66,6,.4)');
+      c.addColorStop(1, 'rgba(120,24,0,0)');
+    } else {
+      c.addColorStop(0, 'rgba(255,251,236,.92)');
+      c.addColorStop(0.20, 'rgba(255,206,108,.82)');
+      c.addColorStop(0.48, 'rgba(249,134,26,.62)');
+      c.addColorStop(0.76, 'rgba(206,66,6,.30)');
+      c.addColorStop(1, 'rgba(124,30,0,0)');
+    }
+    g.save(); g.globalAlpha = viu;
+    g.fillStyle = c; g.beginPath(); g.arc(cx, cy, rc, 0, TAU); g.fill();
+
+    g.globalCompositeOperation = 'lighter';
+    var bl = g.createRadialGradient(cx, cy, rc * 0.5, cx, cy, R * 1.05);
+    var bc = apr > 0.04 ? '255,186,70' : '249,128,24';
+    bl.addColorStop(0, 'rgba(' + bc + ',' + (0.22 + apr * 0.5).toFixed(3) + ')');
+    bl.addColorStop(0.55, 'rgba(' + bc + ',' + (0.07 + apr * 0.3).toFixed(3) + ')');
+    bl.addColorStop(1, 'rgba(' + bc + ',0)');
+    g.fillStyle = bl; g.beginPath(); g.arc(cx, cy, R * 1.05, 0, TAU); g.fill();
+
+    // vinele de magma: cateva pete care se rotesc in nucleu. Merg si la
+    // marimea din bara, unde altfel nucleul ar sta nemiscat.
+    var nv = this.plin ? 5 : 3;
+    for (var v = 0; v < nv; v++) {
+      var fz = v * 2.3994 + 0.7;
+      var av = t * (0.33 + v * 0.085) + fz;
+      var rr2 = rc * (0.22 + 0.3 * (0.5 + 0.5 * Math.sin(t * 0.47 + fz)));
+      var vx = cx + Math.cos(av) * rr2;
+      var vy = cy + Math.sin(av * 0.86 + fz) * rr2 * 0.72;
+      var vr = rc * (0.2 + 0.1 * Math.sin(t * 1.1 + fz));
+      if (vr < 0.6) continue;
+      var vg = g.createRadialGradient(vx, vy, 0, vx, vy, vr);
+      var va = (0.2 + 0.14 * Math.sin(t * 0.9 + fz)) * (1 - caldura * 0.5);
+      vg.addColorStop(0, 'rgba(255,238,186,' + va.toFixed(3) + ')');
+      vg.addColorStop(0.55, 'rgba(255,164,44,' + (va * 0.5).toFixed(3) + ')');
+      vg.addColorStop(1, 'rgba(255,120,10,0)');
+      g.fillStyle = vg; g.beginPath(); g.arc(vx, vy, vr, 0, TAU); g.fill();
+    }
+
+    // jetoanele T-SQL care orbiteaza prin fisura; la marime mica ar fi mazga
+    if (this.plin && R > 46) {
+      g.font = '700 ' + Math.max(5.8, R * 0.075).toFixed(1) + 'px "JetBrains Mono", monospace';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      for (var i = 0; i < JETOANE.length; i++) {
+        var a = (i / JETOANE.length) * TAU - t * 0.65;
+        var p = roteste(Math.cos(a) * 0.62, Math.sin(a * 2) * 0.1, Math.sin(a) * 0.62, ry * 0.45, rx, rz);
+        var s = proiect(p, cx, cy, R);
+        var al = Math.max(0.1, (p.z + 0.7) * 0.26);
+        g.fillStyle = caldura > 0.3 ? 'rgba(255,220,160,' + al + ')'
+          : (i % 2 === 0 ? 'rgba(253,224,71,' + al + ')' : 'rgba(103,232,249,' + al + ')');
+        g.fillText(JETOANE[i], s.x, s.y);
+      }
+    }
+    g.restore();
+  };
+
+  // aprinderea: coroana, razele si dunga de pe axa taieturii
+  Sfera.prototype.flacara = function (cx, cy, R, ig, t, rz) {
+    if (ig <= 0.004) return;
+    var g = this.g;
+    g.save(); g.globalCompositeOperation = 'lighter'; g.translate(cx, cy);
+    var cr = R * (1.05 + ig * 1.95);
+    var cg = g.createRadialGradient(0, 0, R * 0.08, 0, 0, cr);
+    cg.addColorStop(0, 'rgba(255,255,250,' + (0.46 * ig).toFixed(3) + ')');
+    cg.addColorStop(0.16, 'rgba(255,240,185,' + (0.32 * ig).toFixed(3) + ')');
+    cg.addColorStop(0.40, 'rgba(255,164,46,' + (0.2 * ig).toFixed(3) + ')');
+    cg.addColorStop(0.72, 'rgba(214,74,8,' + (0.07 * ig).toFixed(3) + ')');
+    cg.addColorStop(1, 'rgba(150,36,0,0)');
+    g.fillStyle = cg; g.beginPath(); g.arc(0, 0, cr, 0, TAU); g.fill();
+
+    g.rotate(rz + t * 0.07);
+    for (var i = 0; i < 16; i++) {
+      var a = (i / 16) * TAU, mare = (i % 4 === 0);
+      var fl = 0.72 + 0.42 * Math.abs(Math.sin(i * 2.37 + t * 2.1));
+      var len = R * (mare ? 1.9 + ig * 2.7 : 1.25 + ig * 1.5) * fl;
+      var w = R * (mare ? 0.05 : 0.028) * (0.55 + 0.7 * ig);
+      var ex = Math.cos(a) * len, ey = Math.sin(a) * len;
+      var rg = g.createLinearGradient(0, 0, ex, ey);
+      rg.addColorStop(0, 'rgba(255,250,226,' + (0.34 * ig).toFixed(3) + ')');
+      rg.addColorStop(0.30, 'rgba(255,204,100,' + (0.19 * ig).toFixed(3) + ')');
+      rg.addColorStop(1, 'rgba(255,140,30,0)');
+      g.fillStyle = rg;
+      g.beginPath();
+      g.moveTo(ex, ey);
+      g.lineTo(Math.cos(a + Math.PI / 2) * w, Math.sin(a + Math.PI / 2) * w);
+      g.lineTo(Math.cos(a - Math.PI / 2) * w, Math.sin(a - Math.PI / 2) * w);
+      g.closePath(); g.fill();
+    }
+    var sl = R * (2.6 + ig * 3.4);
+    var sg = g.createLinearGradient(-sl, 0, sl, 0);
+    sg.addColorStop(0, 'rgba(255,170,50,0)');
+    sg.addColorStop(0.30, 'rgba(255,206,110,' + (0.18 * ig).toFixed(3) + ')');
+    sg.addColorStop(0.50, 'rgba(255,252,238,' + (0.46 * ig).toFixed(3) + ')');
+    sg.addColorStop(0.70, 'rgba(255,206,110,' + (0.18 * ig).toFixed(3) + ')');
+    sg.addColorStop(1, 'rgba(255,170,50,0)');
+    g.fillStyle = sg;
+    var sh = R * 0.055 * (0.5 + ig);
+    g.fillRect(-sl, -sh, sl * 2, sh * 2);
+    g.restore();
+  };
+
+  Sfera.prototype.deseneaza = function (t, dt, st) {
+    var g = this.g, S = this.S;
+    if (!S) return;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, S, S);
+
+    var bL = st && st.bLit !== undefined ? (st.bLit ? 1 : 0.3) : 1;
+    var aL = st && st.aLit !== undefined ? (st.aLit ? 1 : 0.3) : 1;
+    var asm = st && st.asamblare !== undefined ? Math.max(0, Math.min(1, st.asamblare)) : 1;
+    // Coregrafia ceruta (Mihai, 2026-12-05): intai se naste NUCLEUL, singur;
+    // apoi prinde sa se INVARTA; abia dupa aceea isi trage CARCASA in jur.
+    // Pana acum totul venea odata si nu se vedea ca sfera se construieste.
+    function prag(x, a, b) { return Math.max(0, Math.min(1, (x - a) / (b - a))); }
+    var aNuc   = prag(asm, 0.01, 0.30);   // nucleul se aprinde
+    var aRot   = prag(asm, 0.26, 0.50);   // intra in rotatie
+    var aCoaja = prag(asm, 0.38, 1.00);   // celulele vin si se aseaza
+    var ea = 1 - Math.pow(1 - aCoaja, 3);
+    var eaNuc = 1 - Math.pow(1 - aNuc, 3);
+
+    this.mxn += (this.mx - this.mxn) * 0.08;
+    this.myn += (this.my - this.myn) * 0.08;
+    this.avant *= 0.93;
+    this.rot += dt * aRot * (0.28 + this.avant + (1 - ea) * 1.5);
+
+    var cx = S * 0.5, cy = S * 0.5;
+    var ry = this.rot + this.mxn * 0.65;
+    var rx = 0.17 + this.myn * 0.3 + Math.sin(t * 0.42) * 0.025;
+    var rz = -0.366 + this.mxn * 0.06;
+
+    // lovitura: aprindere, incingere, racire
+    var v = t - this.lovitLa, apr = 0, caldura = 0, suflu = 0;
+    if (v >= 0 && v < 3.4) {
+      if (v < 0.10) apr = Math.pow(v / 0.10, 0.55);
+      else if (v < 1.60) apr = Math.pow(1 - (v - 0.10) / 1.50, 1.7);
+      if (v < 0.95) suflu = Math.sin((v / 0.95) * Math.PI) * 0.38;
+      if (v < 0.10) caldura = v / 0.10;
+      else if (v < 1.00) caldura = 1;
+      else caldura = Math.pow(Math.max(0, 1 - (v - 1.0) / 2.4), 1.45);
+    }
+    var fisRepaus = 0.092 + Math.sin(t * 1.5) * 0.018;
+    var fis = fisRepaus + (v >= 0 && v < 0.95 ? Math.sin((v / 0.95) * Math.PI) * 0.40 : 0);
+    var R = S * 0.255 * this.rf * (1 + caldura * 0.135);
+
+    // halou
+    var hl = g.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.28);
+    if (caldura > 0.3) {
+      hl.addColorStop(0, 'rgba(255,150,40,' + (0.3 * caldura).toFixed(3) + ')');
+      hl.addColorStop(0.65, 'rgba(216,86,10,' + (0.14 * caldura).toFixed(3) + ')');
+    } else {
+      var eh = Math.max(ea, eaNuc * 0.7);
+      hl.addColorStop(0, 'rgba(245,158,11,' + (0.12 * eh * bL).toFixed(3) + ')');
+      hl.addColorStop(0.55, 'rgba(6,182,212,' + (0.07 * eh * aL).toFixed(3) + ')');
+    }
+    hl.addColorStop(1, 'rgba(5,8,17,0)');
+    g.fillStyle = hl; g.beginPath(); g.arc(cx, cy, R * 1.28, 0, TAU); g.fill();
+
+    // scanerul de diferente
+    var ciclu = (t % 4.2) / 4.2, scanPe = this.plin && ciclu < 0.52 && ea > 0.9;
+    var scanY = scanPe ? (-1.25 + (ciclu / 0.52) * 2.5) : 99;
+
+    var calduraRampa = caldura > 0.66
+      ? mixRGB([255,162,42], [255,232,170], (caldura - 0.66) / 0.34)
+      : mixRGB([214,74,12], [255,162,42], Math.max(0, caldura / 0.66));
+    var TEMA_CALD = {
+      umplere: calduraRampa, cald: mixRGB(calduraRampa, [255,250,220], 0.42),
+      sarma: mixRGB(calduraRampa, [255,240,190], 0.5), nod: [255,252,236]
+    };
+
+    // proiectia celulelor
+    var lista = [];
+    for (var i = 0; i < CUPOLA.celule.length; i++) {
+      var c = CUPOLA.celule[i];
+      var dy = c.sus ? -fis : fis;
+      var ai = Math.max(0, Math.min(1, (aCoaja - c.ord * 0.42) / 0.58));
+      var viu = 1 - Math.pow(1 - ai, 3);
+      var dist = 1 + (c.d0 - 1) * (1 - viu);
+      var imprastiere = (1 + suflu * (0.25 + ((c.id * 17) % 10) * 0.075)) * dist;
+
+      var rc = roteste(c.centru.x * imprastiere, c.centru.y * imprastiere + dy, c.centru.z * imprastiere, ry, rx, rz);
+      var c2 = proiect(rc, cx, cy, R);
+      var lum = scanPe && Math.abs(rc.y - scanY) < 0.24 ? Math.pow(1 - Math.abs(rc.y - scanY) / 0.24, 1.7) : 0;
+      // Celula pleaca departe ca un corp rigid si se micsoreaza, nu se umfla:
+      // daca scalam si colturile fata de centrul sferei, la pornire ies cateva
+      // poligoane cat tot ecranul. Asa arata prima versiune, si asa nu trebuie.
+      var scara = imprastiere + lum * 0.025;
+      var marime = (0.22 + 0.78 * viu) * (1 + lum * 0.08);
+      var col = [];
+      for (var k = 0; k < c.colturi.length; k++) {
+        var p = c.colturi[k];
+        col.push(proiect(roteste(
+          c.centru.x * scara + (p.x - c.centru.x) * marime,
+          c.centru.y * scara + (p.y - c.centru.y) * marime + dy,
+          c.centru.z * scara + (p.z - c.centru.z) * marime, ry, rx, rz), cx, cy, R));
+      }
+      var baza = c.sus ? CHIHLIMBAR : TURCOAZ;
+      var tema = caldura > 0.01 ? {
+        umplere: mixRGB(baza.umplere, TEMA_CALD.umplere, caldura),
+        cald: mixRGB(baza.cald, TEMA_CALD.cald, caldura),
+        sarma: mixRGB(baza.sarma, TEMA_CALD.sarma, caldura),
+        nod: mixRGB(baza.nod, TEMA_CALD.nod, caldura)
+      } : baza;
+      lista.push({ c: c, z: rc.z, col: col, tema: tema, lum: lum, viu: viu, vz: c.sus ? bL : aL });
+    }
+    lista.sort(function (a, b) { return a.z - b.z; });
+
+    var self = this;
+    function straturi(fata) {
+      g.save(); g.globalCompositeOperation = 'lighter';
+      for (var i = 0; i < lista.length; i++) {
+        var o = lista[i];
+        if ((o.z >= 0) !== fata) continue;
+        var sclipire = 0.72 + 0.28 * Math.sin(t * o.c.viteza + o.c.faza);
+        var spor = Math.min(1, o.lum * 0.9);
+        var adanc = fata ? (0.45 + o.z * 0.55) : (0.18 + (o.z + 1) * 0.16);
+        var viz = o.vz * (0.24 + 0.76 * o.viu);
+
+        g.beginPath();
+        for (var k = 0; k < o.col.length; k++) {
+          if (k === 0) g.moveTo(o.col[k].x, o.col[k].y); else g.lineTo(o.col[k].x, o.col[k].y);
+        }
+        g.closePath();
+
+        var cu = mixRGB(mixRGB(o.tema.umplere, o.tema.cald, o.c.greutate * 0.55 + spor * 0.55), [255,243,205], apr * 0.42);
+        var au = Math.min(0.99, (o.c.greutate * sclipire * 0.95 + spor * 0.42 + apr * 0.45) * adanc) * viz;
+        if (au > 0.015) {
+          g.fillStyle = 'rgba(' + cu[0] + ',' + cu[1] + ',' + cu[2] + ',' + au.toFixed(3) + ')';
+          g.fill();
+        }
+        var sa = mixRGB(o.tema.sarma, o.tema.nod, spor * 0.65);
+        g.strokeStyle = 'rgba(' + sa[0] + ',' + sa[1] + ',' + sa[2] + ',' +
+          (Math.min(0.96, (0.34 + spor * 0.55) * adanc) * viz).toFixed(3) + ')';
+        g.lineWidth = (fata ? 0.85 + spor * 0.85 : 0.55) * Math.max(0.6, Math.min(1.6, R / 44));
+        g.stroke();
+
+        // nodurile din colturi: semnatura poliedrului
+        if (fata || o.z > -0.45) {
+          var an = Math.min(1, (0.52 + spor * 0.48) * adanc) * viz;
+          var rn = (fata ? 0.75 + o.z * 0.4 + spor * 0.9 : 0.45) * Math.max(0.55, Math.min(1.7, R / 44));
+          g.fillStyle = 'rgba(' + o.tema.nod[0] + ',' + o.tema.nod[1] + ',' + o.tema.nod[2] + ',' + an.toFixed(3) + ')';
+          for (var k2 = 0; k2 < o.col.length; k2++) {
+            g.beginPath(); g.arc(o.col[k2].x, o.col[k2].y, rn, 0, TAU); g.fill();
+          }
+        }
+      }
+      g.restore();
+    }
+
+    straturi(false);
+    // inelele ecuatoriale apar odata cu rotatia, nu inaintea ei
+    if (aRot > 0.01) { g.save(); g.globalAlpha = aRot;
+      this.inele(cx, cy, R, ry, rx, rz, t, fis, caldura, true, bL, aL); g.restore(); }
+    this.nucleu(cx, cy, R, ry, rx, rz, t, caldura, apr, eaNuc);
+    straturi(true);
+    if (aRot > 0.01) { g.save(); g.globalAlpha = aRot;
+      this.inele(cx, cy, R, ry, rx, rz, t, fis, caldura, false, bL, aL); g.restore(); }
+    this.flacara(cx, cy, R, apr, t, rz);
+
+    // conturul literei "o": doua arce, despartite de fisura
+    var px = -Math.sin(rz) * Math.cos(rx), py = Math.cos(rz) * Math.cos(rx);
+    var ln = Math.hypot(px, py) || 1, ux = px / ln, uy = py / ln;
+    var ang = Math.atan2(uy, ux), off = R * fis * ln;
+    var warm = apr > 0.1 ? '255,250,225' : (caldura > 0.05 ? '255,226,150' : '253,224,71');
+    var cool = apr > 0.1 ? '255,236,180' : (caldura > 0.05 ? '255,186,90' : '103,232,249');
+    if (ea > 0.45) {
+      var kk = (ea - 0.45) / 0.55;
+      g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+      [[cx - ux * off, cy - uy * off, ang + Math.PI / 2, ang + Math.PI * 1.5, warm, bL],
+       [cx + ux * off, cy + uy * off, ang - Math.PI / 2, ang + Math.PI / 2, cool, aL]
+      ].forEach(function (h) {
+        g.strokeStyle = 'rgba(' + h[4] + ',' + (0.16 * kk * h[5]).toFixed(3) + ')';
+        g.lineWidth = Math.max(1.6, R * 0.062);
+        g.beginPath(); g.arc(h[0], h[1], R * 1.015, h[2], h[3]); g.stroke();
+        g.strokeStyle = 'rgba(' + h[4] + ',' + (0.88 * kk * h[5]).toFixed(3) + ')';
+        g.lineWidth = Math.max(0.9, R * 0.034);
+        g.beginPath(); g.arc(h[0], h[1], R * 1.015, h[2], h[3]); g.stroke();
+      });
+      g.restore();
+
+      // plasma din fisura
+      g.save(); g.globalCompositeOperation = 'lighter';
+      g.translate(cx, cy); g.rotate(ang + Math.PI / 2);
+      var bh = Math.max(R * 0.1, off * 1.45);
+      var bd = g.createRadialGradient(0, 0, 0, 0, 0, R * 0.94);
+      bd.addColorStop(0, 'rgba(255,252,240,' + (0.62 * kk).toFixed(3) + ')');
+      bd.addColorStop(0.26, 'rgba(255,196,92,' + (0.40 * kk).toFixed(3) + ')');
+      bd.addColorStop(0.60, 'rgba(251,146,34,' + (0.16 * kk).toFixed(3) + ')');
+      bd.addColorStop(1, 'rgba(216,72,8,0)');
+      g.fillStyle = bd;
+      g.beginPath(); g.ellipse(0, 0, R * 0.94, bh, 0, 0, TAU); g.fill();
+      var nc = g.createLinearGradient(-R * 0.86, 0, R * 0.86, 0);
+      nc.addColorStop(0, 'rgba(255,255,255,0)');
+      nc.addColorStop(0.5, 'rgba(255,255,255,' + (0.72 * kk).toFixed(3) + ')');
+      nc.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = nc;
+      g.fillRect(-R * 0.82, -bh * 0.055, R * 1.64, bh * 0.11);
+      g.restore();
+    }
+
+    // fragmentele aruncate din fisura
+    if (this.plin && ea > 0.9) {
+      var rata = 24 + suflu * 220;
+      if (this.cioburi.length < 70 && Math.random() < rata * dt) {
+        this.cioburiNoi(cx, cy, R, ux, uy, 1 + Math.floor(suflu * 4), suflu > 0.18);
+      }
+    }
+    if (this.cioburi.length) this.deseneazaCioburi(dt, caldura);
+
+    // raza scanerului
+    if (scanPe) {
+      var by = cy + scanY * R * 0.98;
+      var bw = Math.sqrt(Math.max(0, Math.pow(R * 1.06, 2) - Math.pow(by - cy, 2)));
+      if (bw > 10) {
+        g.save(); g.globalCompositeOperation = 'lighter';
+        var bg2 = g.createLinearGradient(cx - bw, by, cx + bw, by);
+        bg2.addColorStop(0, 'rgba(251,191,36,0)');
+        bg2.addColorStop(0.25, 'rgba(251,191,36,.7)');
+        bg2.addColorStop(0.5, 'rgba(255,255,255,.95)');
+        bg2.addColorStop(0.75, 'rgba(34,211,238,.7)');
+        bg2.addColorStop(1, 'rgba(34,211,238,0)');
+        g.strokeStyle = bg2; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(cx - bw, by); g.lineTo(cx + bw, by); g.stroke();
+        g.restore();
+      }
+    }
+
+    // undele de soc ale loviturii
+    if (this.unde.length) {
+      g.save(); g.globalCompositeOperation = 'lighter';
+      for (var u = this.unde.length - 1; u >= 0; u--) {
+        var w = this.unde[u], age = t - w.t0;
+        if (age > 1.25) { this.unde.splice(u, 1); continue; }
+        var pr = age / 1.25, eo = 1 - Math.pow(1 - pr, 3);
+        g.strokeStyle = 'rgba(255,224,160,' + ((1 - pr) * 0.78).toFixed(3) + ')';
+        g.lineWidth = 2.4 * (1 - pr);
+        g.beginPath(); g.arc(cx, cy, R * (0.5 + eo * 1.25) * w.tarie, 0, TAU); g.stroke();
+      }
+      g.restore();
+    }
+  };
+  // ================================================== panza fundalului ====
+  // Panza pe care se deseneaza fundalul de intrare si steaua cazatoare.
+  var prafCv = document.getElementById('praf');
+  var latP = 0, inaltP = 0;
+
+  function masoaraPraf() {
+    latP = window.innerWidth; inaltP = window.innerHeight;
+    prafCv.width = Math.floor(latP * dpr); prafCv.height = Math.floor(inaltP * dpr);
+    prafCv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  // ================================================ fundalul de intrare ====
+  // S-au incercat cinci variante (praf, vector, maluri, plasa, cod); a ramas
+  // una singura, ca sa nu existe doua motoare de fundal. Comparatia si
+  // motivul sunt in README si in capturile `fundal-*.png` (Mihai, 2026-12-05).
+
+  // --- panglici: fundalul cerut. Doua manunchiuri de fire parametrice care
+  //     curg peste ecran, cu degrade de la chihlimbar (Before) prin verde
+  //     spre turcoaz (After). Vectorial, fara nicio granula.
+  function fundalPanglici(t) {
+    var g = prafCv.getContext('2d');
+    g.clearRect(0, 0, latP, inaltP);
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    var seturi = [
+      { y0: 0.22, amp: 0.075, sens: -1, fire: 11, faza: 0.0 },
+      { y0: 0.80, amp: 0.082, sens:  1, fire: 11, faza: 2.1 }
+    ];
+    for (var si = 0; si < seturi.length; si++) {
+      var S2 = seturi[si];
+      for (var k = 0; k < S2.fire; k++) {
+        var u = k / (S2.fire - 1);
+        var grd = g.createLinearGradient(0, 0, latP, 0);
+        grd.addColorStop(0,    'rgba(245,158,11,0)');
+        grd.addColorStop(0.28, 'rgba(251,191,36,' + (0.14 + u * 0.12).toFixed(3) + ')');
+        grd.addColorStop(0.55, 'rgba(110,231,183,' + (0.16 + u * 0.10).toFixed(3) + ')');
+        grd.addColorStop(0.82, 'rgba(34,211,238,' + (0.16 + u * 0.14).toFixed(3) + ')');
+        grd.addColorStop(1,    'rgba(6,182,212,0)');
+        g.strokeStyle = grd; g.lineWidth = 1.05;
+        g.beginPath();
+        var pasi = 48;
+        for (var i = 0; i <= pasi; i++) {
+          var q = i / pasi, X = q * latP;
+          var w1 = Math.sin(q * 5.2 + t * 0.65 * S2.sens + S2.faza + u * 1.15);
+          var w2 = Math.cos(q * 2.8 - t * 0.40 + u * 0.8);
+          var Y = inaltP * (S2.y0 + (w1 * 0.65 + w2 * 0.35) * S2.amp + (u - 0.5) * 0.045);
+          if (i === 0) g.moveTo(X, Y); else g.lineTo(X, Y);
+        }
+        g.stroke();
+      }
+    }
+    g.restore();
+  }
+
+  function fundal(t) { fundalPanglici(t); }
+
+  // ------------------------------------------------ steaua cazatoare -----
+  // Vine o singura data, exact cand se termina pasii, si loveste litera "o".
+  // Aprinderea ei e trecerea in aplicatie: nu e decor, e semnalul de final.
+  var stea = null, steaDe = null;
+  function lanseazaStea(t) {
+    var r = cuib.getBoundingClientRect();
+    if (r.width < 8) return;
+    var stanga = Math.random() < 0.5;
+    stea = {
+      sx: stanga ? -0.16 * latP : 1.16 * latP,
+      sy: inaltP * (-0.12 + Math.random() * 0.34),
+      tx: r.left + r.width / 2, ty: r.top + r.height / 2,
+      t0: t, dur: 0.95
+    };
+  }
+  function steaCazatoare(t) {
+    var g = prafCv.getContext('2d');
+    if (steaDe !== null && !stea && t >= steaDe) { steaDe = null; lanseazaStea(t); }
+    if (!stea) return;
+    var k = (t - stea.t0) / stea.dur;
+    if (k >= 1) { sferaMare.loveste(t); stea = null; return; }
+    var e = k * 0.72 + k * k * 0.28;
+    var x = stea.sx + (stea.tx - stea.sx) * e, y = stea.sy + (stea.ty - stea.sy) * e;
+    var dx = stea.tx - stea.sx, dy = stea.ty - stea.sy;
+    var L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+    var coada = L * (0.17 + 0.05 * Math.sin(t * 9));
+    var a = Math.min(1, k * 9);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    var lg = g.createLinearGradient(x - ux * coada, y - uy * coada, x, y);
+    lg.addColorStop(0, 'rgba(255,236,190,0)');
+    lg.addColorStop(0.5, 'rgba(255,226,150,' + (0.26 * a).toFixed(3) + ')');
+    lg.addColorStop(1, 'rgba(255,255,255,' + (0.95 * a).toFixed(3) + ')');
+    g.strokeStyle = lg; g.lineCap = 'round'; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(x - ux * coada, y - uy * coada); g.lineTo(x, y); g.stroke();
+    var cap = g.createRadialGradient(x, y, 0, x, y, 14);
+    cap.addColorStop(0, 'rgba(255,255,255,' + (0.9 * a).toFixed(3) + ')');
+    cap.addColorStop(1, 'rgba(255,220,150,0)');
+    g.fillStyle = cap; g.beginPath(); g.arc(x, y, 14, 0, TAU); g.fill();
+    g.restore();
+  }
+
+  // ======================================================= zonele =========
+  function svg(d, extra) {
+    return '<svg class="ic" viewBox="0 0 19 19" fill="none" stroke="currentColor" stroke-width="1.25" ' +
+           'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  }
+  var IC = {
+    conn: svg('<circle cx="5.9" cy="9.5" r="3.8"/><circle cx="13.1" cy="9.5" r="3.8"/>' +
+              '<circle class="b-pt" cx="5.9" cy="9.5" r="1.6"/><circle class="a-pt" cx="13.1" cy="9.5" r="1.6"/>'),
+    cmp:  svg('<rect x="1.6" y="2.8" width="5.9" height="13.4" rx="1.4"/><rect x="11.5" y="2.8" width="5.9" height="13.4" rx="1.4"/>' +
+              '<path d="M8.3 9.5h2.3m-1.1-1.2 1.2 1.2-1.2 1.2"/>'),
+    off:  svg('<rect x="1.8" y="2.4" width="15.4" height="6.1" rx="1.4"/><rect x="1.8" y="10.5" width="15.4" height="6.1" rx="1.4"/>' +
+              '<path d="M4.3 5.4h6.2M4.3 13.5h8.6"/>'),
+    kit:  svg('<path d="M9.5 1.9 17 5.6 9.5 9.3 2 5.6z"/><path d="M2 9.5l7.5 3.7L17 9.5"/><path d="M2 13.2l7.5 3.7 7.5-3.7"/>'),
+    anz:  svg('<rect x="1.9" y="10.6" width="6" height="6" rx="1.1"/><rect x="10.4" y="10.6" width="6" height="6" rx="1.1"/>' +
+              '<rect x="1.9" y="2.2" width="6" height="6" rx="1.1"/><circle cx="13.4" cy="5.2" r="3"/><path d="M15.6 7.4 17.3 9.1"/>'),
+    cfg:  svg('<path d="M2 5.6h8.1M14.3 5.6h2.7M2 13.4h3.1M9.3 13.4h7.7"/><circle cx="12.2" cy="5.6" r="2"/><circle cx="7.2" cy="13.4" r="2"/>'),
+    ajt:  svg('<circle cx="9.5" cy="9.5" r="7.1"/><path d="M7.4 7.3a2.15 2.15 0 1 1 2.7 2.35v1.25"/>' +
+              '<circle cx="10.1" cy="13.5" r=".8" fill="currentColor" stroke="none"/>'),
+    tema: svg('<path d="M14.6 11.4A6 6 0 0 1 7.3 4.1a6.2 6.2 0 1 0 7.3 7.3z"/>')
+  };
+
+  var ZONE = [
+    { grup: 'Lucru' },
+    { id: 'conexiuni', et: 'Conexiuni',         ic: 'conn', stare: true },
+    { id: 'comparare', et: 'Comparare obiecte', ic: 'cmp' },
+    { id: 'offline',   et: 'Comparare offline', ic: 'off' },
+    { grup: 'In curand' },
+    { id: 'kit',       et: 'Kit SQL pe baza',   ic: 'kit', curand: true },
+    { id: 'analiza',   et: 'Analiza initiala',  ic: 'anz', curand: true }
+  ];
+  var JOS = [
+    { id: 'configurare', et: 'Configurare', ic: 'cfg' },
+    { id: 'ajutor',      et: 'Ajutor',      ic: 'ajt', kbd: 'F1' }
+  ];
+
+  function randZona(z) {
+    var b = document.createElement('button');
+    b.className = 'zrand' + (z.curand ? ' curand' : '');
+    b.dataset.zona = z.id;
+    b.innerHTML = IC[z.ic] + '<span class="et doar-lat">' + z.et + '</span>' +
+      (z.curand ? '<span class="pil doar-lat">in curand</span>' : '') +
+      (z.kbd ? '<kbd class="doar-lat">' + z.kbd + '</kbd>' : '');
+    b.title = z.et;
+    return b;
+  }
+
+  var elZone = document.getElementById('zone'), elJos = document.getElementById('jos');
+  ZONE.forEach(function (z) {
+    if (z.grup) {
+      var h = document.createElement('div');
+      h.className = 'titlu-grup'; h.textContent = z.grup;
+      elZone.appendChild(h); return;
+    }
+    elZone.appendChild(randZona(z));
+    if (z.stare) {
+      var s = document.createElement('div');
+      s.id = 'stare-conn';
+      s.innerHTML =
+        '<span class="pc b"><span class="led"></span><span class="rol">Before</span><span class="dbn">ERP_REF</span></span>' +
+        '<span class="pc a nu"><span class="led"></span><span class="rol">After</span><span class="dbn">neconectat</span></span>';
+      elZone.appendChild(s);
+    }
+  });
+  JOS.forEach(function (z) { elJos.appendChild(randZona(z)); });
+  var randFinal = document.createElement('div');
+  randFinal.className = 'rand-control doar-lat';
+  randFinal.innerHTML =
+    '<span class="seg"><span class="pe">Intunecat</span><span>Luminos</span></span>' +
+    '<span class="seg"><span class="pe">RO</span><span>EN</span></span>';
+  elJos.appendChild(randFinal);
+
+  // ======================================================= ecranele =======
+  var ECRANE = {};
+
+  ECRANE.conexiuni = `
+    <div class="cap">
+      <h1>Conexiuni</h1>
+      <span class="sub">Serverele si bazele pe care lucreaza toate modulele. Se citeste, nu se scrie nimic.</span>
+      <span class="dr"><span class="bifa"><i></i>Aceeasi conexiune pe ambele parti</span></span>
+    </div>
+    <div class="doua">
+      <section class="zona">
+        <div class="rol-cap"><span class="rol-et b">Before</span><span class="mic">starea de dinainte</span></div>
+        <div class="fila" style="margin-bottom:11px"><span class="pe">SQL Server</span><span>Windows</span></div>
+        <div class="camp"><label>Server</label><div class="intrare">SRV-DEV\\SQL2019
+          <span style="margin-left:auto;color:#5d6687">cauta</span></div></div>
+        <div class="randuri2">
+          <div class="camp"><label>Utilizator</label><div class="intrare">sa</div></div>
+          <div class="camp"><label>Parola</label><div class="intrare">••••••••••</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;margin:2px 0 12px">
+          <span class="pc b" style="font-size:11.5px"><span class="led"></span>conectat in 240 ms</span>
+          <a class="legatura" style="margin-left:auto">Testeaza din nou</a>
+        </div>
+        <div class="camp" style="margin:0"><label>Baza de date</label><div class="intrare">ERP_REF
+          <span style="margin-left:auto;color:var(--accent)">Schimba</span></div></div>
+      </section>
+      <section class="zona">
+        <div class="rol-cap"><span class="rol-et a">After</span><span class="mic">starea de dupa</span></div>
+        <div class="fila" style="margin-bottom:11px"><span class="pe">SQL Server</span><span>Windows</span></div>
+        <div class="camp"><label>Server</label><div class="intrare">SRV-DEV\\SQL2019
+          <span style="margin-left:auto;color:#5d6687">cauta</span></div></div>
+        <div class="randuri2">
+          <div class="camp"><label>Utilizator</label><div class="intrare">sa</div></div>
+          <div class="camp"><label>Parola</label><div class="intrare gol">cere parola</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;margin:2px 0 12px">
+          <span class="pc a nu" style="font-size:11.5px"><span class="led"></span>neconectat</span>
+          <a class="legatura" style="margin-left:auto">Testeaza</a>
+        </div>
+        <div class="camp" style="margin:0"><label>Baza de date</label>
+          <div class="intrare gol">conecteaza-te intai</div></div>
+      </section>
+    </div>
+    <section class="zona creste">
+      <h2>Conexiuni tinute minte</h2>
+      <table class="tbl">
+        <tr><th style="width:30%">Nume</th><th style="width:30%">Server</th><th>Baza</th><th style="text-align:right">Folosita</th></tr>
+        <tr class="ales"><td>Referinta dev</td><td class="mono">SRV-DEV\\SQL2019</td><td class="mono">ERP_REF</td><td class="nr">azi</td></tr>
+        <tr><td>Client 2026</td><td class="mono">SRV-DEV\\SQL2019</td><td class="mono">ERP_CLIENT_2026</td><td class="nr">ieri</td></tr>
+        <tr><td>Productie (citire)</td><td class="mono">srv.domeniu.local,1433</td><td class="mono">ERP_PROD</td><td class="nr">acum 6 zile</td></tr>
+      </table>
+    </section>
+    <section class="zona">
+      <h2>Jurnal</h2>
+      <div style="font:400 12px/1.8 var(--f-mono);color:var(--t3)">
+        <div><span style="color:#5d6687">14:02:11</span>  deschid conexiunea Before &rarr; SRV-DEV\\SQL2019 &middot; ERP_REF</div>
+        <div><span style="color:#5d6687">14:02:11</span>  <span style="color:var(--ok)">conectat</span> in 240 ms &middot; 3.617 obiecte vazute</div>
+      </div>
+    </section>`;
+
+  ECRANE.comparare = `
+    <div class="cap">
+      <h1>Comparare obiecte</h1>
+      <span class="sub">Porneste de la perechea din Conexiuni, sau reia o sesiune salvata.</span>
+    </div>
+    <section class="zona">
+      <h2>Perechea curenta</h2>
+      <div class="pereche">
+        <div class="fata"><span class="rol-et b">Before</span>
+          <div class="srv">SRV-DEV\\SQL2019</div><div class="db">ERP_REF</div></div>
+        <div class="sag">&rarr;</div>
+        <div class="fata"><span class="rol-et a">After</span>
+          <div class="srv">SRV-DEV\\SQL2019</div><div class="db">ERP_CLIENT_2026</div></div>
+        <a class="legatura" style="margin-left:auto;align-self:flex-start">Schimba in Conexiuni</a>
+      </div>
+      <div class="optiuni">
+        <span class="bifa pe"><i></i>Proceduri</span>
+        <span class="bifa pe"><i></i>Functii</span>
+        <span class="bifa pe"><i></i>Vederi</span>
+        <span class="bifa pe"><i></i>Tabele</span>
+        <span class="bifa"><i></i>Declansatoare</span>
+        <span class="sep"></span>
+        <span class="bifa pe"><i></i>Ignora spatiile</span>
+        <span class="bifa"><i></i>Ignora comentariile</span>
+      </div>
+      <div class="centru">
+        <button class="buton primar mare">Compara</button>
+        <span class="nota">Se citeste, nu se scrie nimic. Ultima rulare a durat 9 s.</span>
+      </div>
+    </section>
+    <section class="zona creste">
+      <h2>Sesiuni salvate</h2>
+      <table class="tbl">
+        <tr><th style="width:120px">Cand</th><th>Perechea</th><th style="text-align:right">Obiecte</th>
+            <th style="text-align:right">Difera</th><th style="text-align:right">Revizuite</th><th></th></tr>
+        <tr class="ales"><td class="mono">azi 14:02</td>
+          <td class="mono">ERP_REF &rarr; ERP_CLIENT_2026</td>
+          <td class="nr">3.617</td><td class="nr">412</td><td class="nr">18 / 412</td>
+          <td style="text-align:right"><button class="buton" style="padding:5px 11px;font-size:12px">Deschide</button></td></tr>
+        <tr><td class="mono">ieri 17:40</td>
+          <td class="mono">ERP_REF &rarr; ERP_CLIENT_2026</td>
+          <td class="nr">3.611</td><td class="nr">408</td><td class="nr">408 / 408</td>
+          <td style="text-align:right"><span class="avert">7 obiecte validate s-au schimbat &middot; reia</span></td></tr>
+        <tr><td class="mono">2 dec 09:12</td>
+          <td class="mono">ERP_REF &rarr; ERP_PROD</td>
+          <td class="nr">3.598</td><td class="nr">96</td><td class="nr">96 / 96</td>
+          <td style="text-align:right"><button class="buton sters" style="padding:5px 11px;font-size:12px">Reia</button></td></tr>
+      </table>
+    </section>`;
+
+  ECRANE.offline = `
+    <div class="cap">
+      <h1>Comparare offline</h1>
+      <span class="sub">Doua texte, fara conexiune la baza. Acelasi motor de diferente.</span>
+    </div>
+    <div class="doua creste">
+      <section class="zona">
+        <div class="rol-cap"><span class="rol-et b">Before</span>
+          <div class="fila" style="margin-left:auto"><span class="pe">Text</span><span>Fisier .sql</span><span>Instantaneu</span></div></div>
+        <div class="caseta"><span class="k">CREATE</span> <span class="k">PROCEDURE</span> dbo.Factura_Validare
+    <span class="v">@IdFactura</span> <span class="k">INT</span>,
+    <span class="v">@Plafon</span> <span class="k">MONEY</span> = <span class="s">5000</span>
+<span class="k">AS</span>
+<span class="k">BEGIN</span>
+    <span class="k">SET</span> <span class="k">NOCOUNT</span> <span class="k">ON</span>;
+
+    <span class="c">-- plafonul vine din parametrul procedurii</span>
+    <span class="k">DECLARE</span> <span class="v">@Limita</span> <span class="k">MONEY</span> = <span class="v">@Plafon</span>;
+
+    <span class="k">SELECT</span> f.Id, f.Total, f.DataEmitere
+    <span class="k">FROM</span> dbo.Factura f
+    <span class="k">WHERE</span> f.Total &lt;= <span class="v">@Limita</span>
+      <span class="k">AND</span> f.Id = <span class="v">@IdFactura</span>;
+<span class="k">END</span></div>
+        <div class="sub-caseta">34 de linii &middot; lipit din clipboard</div>
+      </section>
+      <section class="zona">
+        <div class="rol-cap"><span class="rol-et a">After</span>
+          <div class="fila" style="margin-left:auto"><span class="pe">Text</span><span>Fisier .sql</span><span>Instantaneu</span></div></div>
+        <div class="caseta gol">
+          <div class="pic">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5V4m0 0L8 8m4-4 4 4"/><path d="M3.5 15v3.5a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V15"/></svg>
+            <div style="font-size:13.5px;color:var(--t2);margin-top:4px">Lipeste textul, sau trage aici un fisier .sql</div>
+            <div style="font-size:12px">Accepta si un instantaneu .json facut cu <span style="font-family:var(--f-mono);font-size:11.5px">gmotion instantaneu</span></div>
+          </div>
+        </div>
+        <div class="sub-caseta">gol</div>
+      </section>
+    </div>
+    <div class="centru">
+      <button class="buton primar mare">Compara</button>
+      <span class="nota">Nu are nevoie de conexiune. Rezultatul se deschide in acelasi ecran de comparare.</span>
+    </div>`;
+
+  ECRANE.kit = `
+    <div class="cap">
+      <h1>Kit SQL pe baza</h1>
+      <span class="sub">Nu e gata inca.</span>
+    </div>
+    <section class="zona curand-corp creste">
+      <h2>Ce va face</h2>
+      <p>Un script de livrare (CREATE / ALTER / DROP / INSERT) citit si impartit in obiecte,
+         apoi pus fata in fata cu baza de destinatie: ce exista deja, ce se aduce nou, ce se schimba.</p>
+      <ol class="lista-pasi">
+        <li>Alegi scriptul de livrare si baza pe care se aplica.</li>
+        <li>Scriptul se taie in obiecte, cu acelasi segmentator ca la comparare.</li>
+        <li>Fiecare obiect ajunge in lista, cu starea lui: nou, modificat sau identic.</li>
+      </ol>
+      <div style="margin-top:22px;display:flex;align-items:center;gap:12px">
+        <button class="buton sters">Anunta-ma cand intra</button>
+        <span class="nota">Pana atunci, acelasi lucru se poate face din <span style="font-family:var(--f-mono);font-size:12px">gmotion compara --sursa</span>.</span>
+      </div>
+    </section>`;
+
+  ECRANE.progres = `
+    <div class="cap">
+      <h1>Compar</h1>
+      <span class="sub">ERP_REF &rarr; ERP_CLIENT_2026 &middot; SRV-DEV\\SQL2019</span>
+      <span class="dr"><button class="buton sters">Opreste</button></span>
+    </div>
+    <section class="zona card-centrat">
+      <div class="sina"><i style="width:62%"></i></div>
+      <div style="display:flex;justify-content:space-between;font:400 12px/1 var(--f-mono);color:var(--t3);margin-bottom:6px">
+        <span>2.248 din 3.617 obiecte</span><span>62%</span></div>
+      <div style="margin-top:14px">
+        <div class="pas-mare gata"><span class="b"></span><span>citesc lista de obiecte din Before</span><span class="t">1,9 s</span></div>
+        <div class="pas-mare gata"><span class="b"></span><span>citesc lista de obiecte din After</span><span class="t">2,1 s</span></div>
+        <div class="pas-mare gata"><span class="b"></span><span>aduc codul, 8 fire in paralel</span><span class="t">3,4 s</span></div>
+        <div class="pas-mare acum"><span class="b"></span><span>normalizez si compar</span><span class="t">1,6 s</span></div>
+        <div class="pas-mare"><span class="b"></span><span>asez rezultatele in lista</span><span class="t">&mdash;</span></div>
+      </div>
+    </section>`;
+
+  ECRANE.analiza = ECRANE.kit
+    .replace('Kit SQL pe baza', 'Analiza initiala')
+    .replace(/Un script de livrare[^<]*/,
+      'Ce s-a personalizat intr-o baza de ERP, inainte de un upgrade sau de o implementare: obiectele proprii fata de standard, tranzactiile folosite, exemple de date de unde pleaca personalizarea.')
+    .replace('Alegi scriptul de livrare si baza pe care se aplica.', 'Alegi baza si versiunea de standard cu care se compara.')
+    .replace('Scriptul se taie in obiecte, cu acelasi segmentator ca la comparare.', 'Obiectele proprii se despart de cele standard.')
+    .replace('Fiecare obiect ajunge in lista, cu starea lui: nou, modificat sau identic.', 'Iese un raport: ce e propriu, cat de mult s-a schimbat, ce atinge.');
+  ECRANE.configurare = `
+    <div class="cap"><h1>Configurare</h1><span class="sub">Tema, limba, jurnal, cat se asteapta la conectare.</span></div>
+    <section class="zona creste"><h2>Deocamdata o macheta</h2>
+      <p style="color:var(--t2)">Ecranul exista ca sa se vada locul lui in bara. Continutul se face la etapa lui.</p></section>`;
+  ECRANE.ajutor = `
+    <div class="cap"><h1>Ajutor</h1><span class="sub">Scurtaturi, unde e jurnalul, versiunea.</span></div>
+    <section class="zona creste"><h2>Deocamdata o macheta</h2>
+      <p style="color:var(--t2)">Ecranul exista ca sa se vada locul lui in bara. Continutul se face la etapa lui.</p></section>`;
+
+
+  // --------------------------------------- ecranul alaturat (side by side)
+  // Cele doua coloane se construiesc din aceeasi lista de randuri, ca sa nu
+  // poata iesi din aliniere: un rand e ori cod, ori banda de bloc, ori
+  // hasura (gaura care tine locul randului din cealalta parte).
+  function cod(txt) {
+    return txt
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/(--[^\n]*)/g, '<span class="cm">$1</span>')
+      .replace(/('[^']*')/g, '<span class="st">$1</span>')
+      .replace(/\b(CREATE|PROCEDURE|AS|BEGIN|END|SET|DECLARE|SELECT|FROM|WHERE|AND|IF|THROW|NOCOUNT|ON)\b/g,
+               '<span class="k">$1</span>')
+      .replace(/\b(INT|BIT|MONEY)\b/g, '<span class="ti">$1</span>')
+      .replace(/\b(ISNULL)\(/g, '<span class="nu">$1</span>(');
+  }
+  function randuri(lista) {
+    return lista.map(function (r) {
+      if (r[0] === 'banda') return '<div class="banda ' + r[1] + '"><span class="tx">' + r[2] +
+        '</span><span class="nr">' + r[3] + '</span></div>';
+      if (r[0] === 'gol') return '<div class="hasura"></div>';
+      if (r[0] === 'bandagol') return '<div class="banda b-gol"><span class="tx">&nbsp;</span><span class="nr"></span></div>';
+      return '<div class="lin ' + (r[2] || '') + '"><span class="g">' + (r[0] || '') +
+             '</span><span class="c">' + cod(r[1]) + '</span></div>';
+    }).join('');
+  }
+
+  var BEFORE = [
+    [1, 'CREATE PROCEDURE dbo.Factura_Validare'],
+    [2, '    @IdFactura INT,'],
+    ['banda', 'b-mod', 'bloc 1 &middot; modificat &rarr; inlocuieste blocul 1 din After', '1 / 4'],
+    [3, '    @Plafon MONEY = 5000', 'mod'],
+    [4, 'AS'],
+    [5, 'BEGIN'],
+    [6, '    SET NOCOUNT ON;'],
+    [7, ''],
+    [8, '    -- plafonul vine din parametrul procedurii', 'mod'],
+    ['banda', 'b-bef', 'bloc 2 &middot; doar in Before &rarr; se insereaza', '2 / 4'],
+    [9, '    DECLARE @Limita MONEY = @Plafon;', 'sters'],
+    ['gol'], ['gol'],
+    [10, ''],
+    [11, 'SELECT f.Id, f.Total, f.DataEmitere'],
+    [12, 'FROM dbo.Factura f'],
+    [13, 'WHERE f.Total <= @Limita', 'mod'],
+    [14, '    AND f.Id = @IdFactura;'],
+    [15, ''],
+    ['bandagol'], ['gol'], ['gol'],
+    [16, ''],
+    [17, 'END']
+  ];
+  var AFTER = [
+    [1, 'CREATE PROCEDURE dbo.Factura_Validare'],
+    [2, '    @IdFactura INT,'],
+    ['banda', 'b-mod', 'bloc 1 &middot; modificat', '1 / 4'],
+    [3, '    @Strict BIT = 0', 'mod'],
+    [4, 'AS'],
+    [5, 'BEGIN'],
+    [6, '    SET NOCOUNT ON;'],
+    [7, ''],
+    [8, '    -- plafonul vine din dbo.Parametru', 'mod'],
+    ['banda', 'b-aft', 'bloc 2 &middot; inlocuieste blocul 2 din Before', '2 / 4'],
+    [9,  '    DECLARE @Limita MONEY;', 'adaug'],
+    [10, '    SELECT @Limita = Valoare FROM dbo.Parametru', 'adaug'],
+    [11, '     WHERE Cod = \'PLAFON_FACTURA\';', 'adaug'],
+    [12, ''],
+    [13, 'SELECT f.Id, f.Total, f.DataEmitere'],
+    [14, 'FROM dbo.Factura f'],
+    [15, 'WHERE f.Total <= ISNULL(@Limita, 5000)', 'mod'],
+    [16, '    AND f.Id = @IdFactura;'],
+    [17, ''],
+    ['banda', 'b-aft', 'bloc 3 &middot; doar in After', '3 / 4'],
+    [18, '    IF @Strict = 1 AND @@ROWCOUNT = 0', 'adaug'],
+    [19, '        THROW 51001, \'Peste plafonul curent\', 1;', 'adaug'],
+    [20, ''],
+    [21, 'END']
+  ];
+
+
+  // Varianta unificata: aceeasi diferenta pe o singura coloana. Pe telefon e
+  // singura care are sens - doua coloane puse una sub alta nu mai sunt o
+  // comparatie, ci doua liste (Mihai, 2026-12-05).
+  function randuriUni(lista) {
+    return lista.map(function (r) {
+      if (r[0] === 'banda') return '<div class="banda ' + r[1] + '"><span class="tx">' + r[2] +
+        '</span><span class="nr">' + r[3] + '</span></div>';
+      return '<div class="lin uni ' + (r[3] || '') + '"><span class="g g1">' + (r[0] === null ? '' : r[0]) +
+             '</span><span class="g g2">' + (r[1] === null ? '' : r[1]) +
+             '</span><span class="sm">' + (r[3] === 'min' ? '-' : (r[3] === 'plus' ? '+' : ' ')) +
+             '</span><span class="c">' + cod(r[2]) + '</span></div>';
+    }).join('');
+  }
+
+  var UNIFICAT = [
+    [1, 1, 'CREATE PROCEDURE dbo.Factura_Validare'],
+    [2, 2, '    @IdFactura INT,'],
+    ['banda', 'b-mod', 'bloc 1 &middot; modificat', '1 / 4'],
+    [3, null, '    @Plafon MONEY = 5000', 'min'],
+    [null, 3, '    @Strict BIT = 0', 'plus'],
+    [4, 4, 'AS'],
+    [5, 5, 'BEGIN'],
+    [6, 6, '    SET NOCOUNT ON;'],
+    [7, 7, ''],
+    [8, null, '    -- plafonul vine din parametrul procedurii', 'min'],
+    [null, 8, '    -- plafonul vine din dbo.Parametru', 'plus'],
+    ['banda', 'b-mod', 'bloc 2 &middot; blocul din Before se inlocuieste', '2 / 4'],
+    [9, null, '    DECLARE @Limita MONEY = @Plafon;', 'min'],
+    [null, 9,  '    DECLARE @Limita MONEY;', 'plus'],
+    [null, 10, '    SELECT @Limita = Valoare FROM dbo.Parametru', 'plus'],
+    [null, 11, '     WHERE Cod = \'PLAFON_FACTURA\';', 'plus'],
+    [10, 12, ''],
+    [11, 13, 'SELECT f.Id, f.Total, f.DataEmitere'],
+    [12, 14, 'FROM dbo.Factura f'],
+    [13, null, 'WHERE f.Total <= @Limita', 'min'],
+    [null, 15, 'WHERE f.Total <= ISNULL(@Limita, 5000)', 'plus'],
+    [14, 16, '    AND f.Id = @IdFactura;'],
+    [15, 17, ''],
+    ['banda', 'b-aft', 'bloc 3 &middot; doar in After', '3 / 4'],
+    [null, 18, '    IF @Strict = 1 AND @@ROWCOUNT = 0', 'plus'],
+    [null, 19, '        THROW 51001, \'Peste plafonul curent\', 1;', 'plus'],
+    [16, 20, ''],
+    [17, 21, 'END']
+  ];
+
+  var OBIECTE = [
+    ['PROCEDURI', [
+      ['mod', 'dbo.Factura_Validare', '+12 -5', 'activ'],
+      ['mod', 'dbo.Comanda_Inchide', '+3 -1', ''],
+      ['bef', 'dbo.Stoc_Rezerva', 'doar Before', ''],
+      ['mod', 'dbo.Pret_Calcul', '+41 -18', 'vazut'],
+      ['ok',  'dbo.Client_Sterge', 'identic', 'vazut']
+    ]],
+    ['FUNCTII', [
+      ['aft', 'dbo.fn_Plafon', 'doar After', ''],
+      ['mod', 'dbo.fn_TvaLinie', '+2 -2', '']
+    ]],
+    ['VIZUALIZARI', [
+      ['mod', 'dbo.v_FacturiDeschise', '+7 -0', ''],
+      ['ok',  'dbo.v_SoldClient', 'identic', 'vazut']
+    ]]
+  ];
+
+  ECRANE.rezultat =
+    '<div class="lucru-doua">' +
+      '<aside class="lista-ob" id="lista-ob">' +
+        '<div class="lo-cap">' +
+          '<div class="lo-cauta"><input placeholder="cauta obiect" aria-label="cauta obiect"><kbd>Ctrl K</kbd></div>' +
+          '<div class="lo-filtre">' +
+            '<button class="fchip activ">Toate<b>3.617</b></button>' +
+            '<button class="fchip">Modificate<b>128</b></button>' +
+            '<button class="fchip">Doar Before<b>14</b></button>' +
+            '<button class="fchip">Doar After<b>31</b></button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="lo-corp">' +
+          OBIECTE.map(function (gr) {
+            return '<div class="lo-grup">' + gr[0] + '</div>' +
+              gr[1].map(function (o) {
+                return '<button class="lo-rand ' + o[3] + '"><span class="pct ' + o[0] + '"></span>' +
+                       '<span class="lo-n">' + o[1] + '</span><span class="lo-d">' + o[2] + '</span></button>';
+              }).join('');
+          }).join('') +
+        '</div>' +
+        '<div class="lo-jos"><span>18 din 3.617 revizuite</span>' +
+          '<span class="sina mini"><i style="width:1%"></i></span></div>' +
+      '</aside>' +
+      '<div class="lucru">' +
+        '<div class="taburi">' +
+          '<button class="tab activ"><i class="pct mod"></i><span class="nm">Factura_Validare</span><span class="x">&times;</span></button>' +
+          '<button class="tab"><i class="pct aft"></i><span class="nm">Aviz_Export_Linii</span><span class="x">&times;</span></button>' +
+          '<button class="tab"><span class="nm">+3</span></button>' +
+        '</div>' +
+        '<div class="cap-diff">' +
+          '<button class="buton ic" id="comuta-lista" title="Lista de obiecte (Esc)">' +
+            '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">' +
+            '<path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg></button>' +
+          '<span class="nume"><span class="sch">dbo.</span>Factura_Validare</span>' +
+          '<span class="nr-add">+12</span><span class="nr-del">&minus;5</span>' +
+          '<span class="et">difera in cod si comentarii</span>' +
+          '<span class="imp"></span>' +
+          '<span class="nav-bloc"><button>&uarr;</button>2 / 4<button>&darr;</button></span>' +
+          '<span class="seg-mic"><button class="pe">Alaturat</button><button>Unificat</button></span>' +
+          '<button class="buton">Ascunde identicul</button>' +
+          '<button class="buton primar">Revizuit <kbd>Ctrl R</kbd></button>' +
+        '</div>' +
+        '<div class="panouri vederi e-alaturat" id="vederi">' +
+          '<div class="alaturat">' +
+          '<div class="panou">' +
+            '<div class="p-cap"><span class="rol-et b">Before</span><span class="db">ERP_REF</span>' +
+              '<span class="met">SRV-DEV\\SQL2019 &middot; 34 de linii</span><span class="imp"></span>' +
+              '<span class="met">doar citire</span></div>' +
+            '<div class="p-cod">' + randuri(BEFORE) + '</div>' +
+          '</div>' +
+          '<div class="panou">' +
+            '<div class="p-cap"><span class="rol-et a">After</span><span class="db">ERP_CLIENT_2026</span>' +
+              '<span class="met">SRV-DEV\\SQL2019 &middot; 36 de linii</span><span class="imp"></span>' +
+              '<span class="met">doar citire</span></div>' +
+            '<div class="p-cod">' + randuri(AFTER) + '</div>' +
+          '</div>' +
+          '</div>' +
+          '<div class="unificat">' +
+            '<div class="panou">' +
+              '<div class="p-cap"><span class="rol-et b">Before</span>' +
+                '<span class="met">ERP_REF</span><span class="sag">&rarr;</span>' +
+                '<span class="rol-et a">After</span><span class="met">ERP_CLIENT_2026</span>' +
+                '<span class="imp"></span><span class="met">doar citire</span></div>' +
+              '<div class="p-cod">' + randuriUni(UNIFICAT) + '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+
+  // ======================================================== regia =========
+  var scena = document.getElementById('scena');
+  var cer = document.getElementById('cer');
+  var app = document.getElementById('app');
+  var bara = document.getElementById('bara');
+  var continut = document.getElementById('continut');
+  var lockup = document.getElementById('lockup');
+  var glifa = lockup.querySelector('.glifa');
+  var cuib = document.getElementById('cuib');
+  var cuvant = lockup.querySelector('.cuvant');
+  var marcaMini = document.getElementById('marca-mini');
+  var elPasi = document.getElementById('pasi');
+  var sari = document.getElementById('sari');
+  var sferaCv = document.getElementById('sfera');
+  var sferaBaraCv = document.getElementById('sfera2');
+  // Doua instante ale aceleiasi sfere. `mic` taie doar ce nu se vede la 36 px
+  // (jetoanele T-SQL, scanerul, cioburile), nu geometria.
+  var sferaMare = new Sfera(sferaCv, { r: 196 / 900, parallax: true });
+  var sferaMica = new Sfera(sferaBaraCv, { r: 196 / 260, detaliu: 'mic' });
+  var sferaBara = document.getElementById('sfera-bara');
+  var pin = document.getElementById('pin');
+
+  [cuvant, marcaMini.querySelector('.cuvant')].forEach(function (el) {
+    'Motion'.split('').forEach(function (ch) {
+      var sp = document.createElement('span'); sp.textContent = ch; el.appendChild(sp);
+    });
+  });
+  var litere = Array.prototype.slice.call(cuvant.children);
+
+  // Pasii adevarati de pornire (texte.rs::pas_pornire). Duratele de aici sunt
+  // de machetare; in aplicatie se scriu cele masurate, ca acum.
+  var PASI = [
+    { t: 'pornesc jurnalul',          ms: '3 ms' },
+    { t: 'deschid sesiunile salvate', ms: '4 ms' },
+    { t: 'citesc configurarea',       ms: '2 ms' },
+    { t: 'inregistrez modulele',      ms: '1 ms' },
+    { t: 'pornesc interfata',         ms: '112 ms' }
+  ];
+  PASI.forEach(function (p) {
+    var d = document.createElement('div');
+    d.className = 'pas';
+    d.innerHTML = '<span class="bul"></span><span class="nm">' + p.t + '</span><span class="ms">' + p.ms + '</span>';
+    elPasi.appendChild(d);
+  });
+  var elPas = Array.prototype.slice.call(elPasi.children);
+
+  var stare = 'intrare', zonaActiva = 'conexiuni', mic = false;
+  var asamblare = 0, progresPornire = 0, tInghetat = null, t0 = 0;
+
+  // Ritmul intrarii, intr-un singur loc. Prima varianta trecea in 2.8 s si nu
+  // se vedea nici sfera adunandu-se, nici pasii citindu-se (Mihai, 2026-12-04).
+  var RITM = {
+    par: 820,          // < si >
+    glifa: 1120,       // g-ul
+    litere: 1380,      // Motion
+    listaPasi: 1680,   // apare lista de pasi
+    pasi: 1900,        // primul pas
+    pas: 420,          // cat sta un pas
+    zborStea: 1100,    // cat ii ia stelii sa ajunga
+    respiro: 760,      // pauza dupa ultimul pas, inainte de trecerea in app
+    adunare: 2.6       // secunde pana cand sfera e adunata pe fond
+  };
+  var cronometre = [];
+  function dupa(ms, fn) { cronometre.push(setTimeout(fn, REDUS ? 1 : ms)); }
+  function curata() { cronometre.forEach(clearTimeout); cronometre = []; }
+
+  // Sub pragul asta bara nu mai poate sta lata: ar manca ecranul.
+  function ingusta() { return window.innerWidth < 1120; }
+
+  function aplicaStareBara() {
+    if (ingusta()) mic = true;
+    app.classList.toggle('mic', mic);
+    pin.title = mic ? 'Tine bara lata' : 'Ingusteaza bara';
+    pin.style.transform = mic ? 'scaleX(-1)' : 'none';
+  }
+
+  // ecrane fara padding, care isi iau toata inaltimea
+  var PLINE = { rezultat: 1 };
+
+  function laZona(id) {
+    if (!ECRANE[id]) return;
+    zonaActiva = id;
+    continut.innerHTML = '<div class="ecran' + (PLINE[id] ? ' plin' : '') + '">' + ECRANE[id] + '</div>';
+    continut.scrollTop = 0;
+    if (id === 'rezultat') legPanouri();
+    // progresul si rezultatul sunt tot zona Comparare: randul ei ramane aprins
+    var randAprins = (id === 'progres' || id === 'rezultat') ? 'comparare' : id;
+    Array.prototype.forEach.call(document.querySelectorAll('.zrand'), function (b) {
+      b.classList.toggle('activ', b.dataset.zona === randAprins);
+    });
+    // prima oara bara e lata; cum intri in alt modul, se stramteaza
+    if (id !== 'conexiuni' && !mic) { mic = true; aplicaStareBara(); }
+  }
+
+  function deschideApp(dinIntrare) {
+    stare = 'app';
+    app.classList.add('pe');
+    app.classList.add('b-ok');
+    laZona('conexiuni');
+    if (dinIntrare) {
+      requestAnimationFrame(function () {
+        var A = lockup.getBoundingClientRect();
+        var B = marcaMini.getBoundingClientRect();
+        if (A.width && B.width) {
+          var k = B.width / A.width;
+          lockup.style.transform =
+            'translate(' + ((B.left + B.width / 2) - (A.left + A.width / 2)).toFixed(1) + 'px,' +
+            ((B.top + B.height / 2) - (A.top + A.height / 2)).toFixed(1) + 'px) scale(' + k.toFixed(4) + ')';
+        }
+        lockup.classList.add('plecat');
+        cer.classList.add('stins');
+      });
+    } else {
+      lockup.classList.add('plecat'); cer.classList.add('stins');
+    }
+  }
+
+  function joacaIntrarea() {
+    curata();
+    stare = 'intrare';
+    asamblare = 0; progresPornire = 0; mic = false;
+    stea = null; steaDe = null; sferaMare.lovitLa = -999; sferaMare.cioburi.length = 0;
+    aplicaStareBara();
+    app.classList.remove('pe');
+    cer.classList.remove('stins');
+    lockup.classList.remove('plecat');
+    lockup.style.transition = 'none'; lockup.style.transform = 'none';
+    void lockup.offsetWidth; lockup.style.transition = '';
+    lockup.classList.remove('pe-par'); glifa.classList.remove('pe');
+    litere.forEach(function (l) { l.classList.remove('pe'); });
+    elPasi.classList.remove('pe'); sari.classList.remove('pe');
+    elPas.forEach(function (d) { d.className = 'pas'; });
+    t0 = performance.now() * 0.001;
+
+    document.getElementById('praf').classList.add('pe');
+    dupa(RITM.par,     function () { lockup.classList.add('pe-par'); });
+    dupa(RITM.glifa,   function () { glifa.classList.add('pe'); });
+    dupa(RITM.litere,  function () { litere.forEach(function (l) { l.classList.add('pe'); }); });
+    dupa(RITM.listaPasi, function () { elPasi.classList.add('pe'); sari.classList.add('pe'); });
+    PASI.forEach(function (p, i) {
+      dupa(RITM.pasi + i * RITM.pas, function () {
+        elPas[i].classList.add('pe', 'acum');
+        if (i > 0) { elPas[i - 1].classList.remove('acum'); elPas[i - 1].classList.add('gata'); }
+        progresPornire = (i + 1) / PASI.length;
+      });
+    });
+    var tUltimPas = RITM.pasi + PASI.length * RITM.pas;
+    dupa(tUltimPas, function () {
+      elPas[PASI.length - 1].classList.remove('acum');
+      elPas[PASI.length - 1].classList.add('gata');
+    });
+    // steaua pleaca asa incat sa ajunga fix la ultimul pas
+    steaDe = (performance.now() + tUltimPas - RITM.zborStea) * 0.001;
+    dupa(tUltimPas + RITM.respiro, function () { deschideApp(true); });
+  }
+
+  // ---------------------------------------------------------- bucla ------
+  var tUltim = 0;
+  function cadru(ms) {
+    var t = tInghetat !== null ? tInghetat : ms * 0.001;
+    var dt = Math.min(0.05, Math.max(0.001, t - tUltim));
+    tUltim = t;
+    if (stare === 'intrare' && tInghetat === null) {
+      // sfera se strange pe masura ce trec pasii: ea e bara de incarcare
+      var tinta = Math.min(1, (t - t0) / RITM.adunare) * 0.34 + progresPornire * 0.66;
+      asamblare += (tinta - asamblare) * 0.085;
+    }
+    if (!cer.classList.contains('stins')) {
+      fundal(t);
+      steaCazatoare(t);
+      sferaMare.deseneaza(t, dt, { asamblare: asamblare });
+    }
+    if (app.classList.contains('pe')) {
+      sferaMica.deseneaza(t, dt, {
+        asamblare: 1,
+        bLit: app.classList.contains('b-ok'),
+        aLit: app.classList.contains('a-ok')
+      });
+    }
+    requestAnimationFrame(cadru);
+  }
+
+  function masoara() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    aplicaStareBara();
+    masoaraPraf();
+    sferaMare.masoara(); sferaMica.masoara();
+  }
+
+  // ------------------------------------------------- bara: hover si pin --
+  // Apasarea pe bara stransa o DESCHIDE; nu o comuta. Comutarea era bug-ul:
+  // pe mouse hover-ul o deschidea deja, iar clicul o inchidea inapoi, iar pe
+  // ecran tactil hover-ul emulat facea acelasi lucru inainte de click - de
+  // aia parea ca "nu se deschide mereu" (Mihai, 2026-12-05).
+  var cronHover = null, ultimaAtingere = -1e9;
+  var areMouse = window.matchMedia('(hover: hover)').matches;
+  function tactil() { return performance.now() - ultimaAtingere < 900; }
+  function deschideBara() { clearTimeout(cronHover); bara.classList.add('deschisa'); }
+  function inchideBara() { clearTimeout(cronHover); bara.classList.remove('deschisa'); }
+
+  window.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') ultimaAtingere = performance.now();
+  }, true);
+
+  bara.addEventListener('mouseenter', function () {
+    if (!mic || !areMouse || tactil()) return;
+    clearTimeout(cronHover);
+    cronHover = setTimeout(deschideBara, 110);
+  });
+  bara.addEventListener('mouseleave', function () {
+    if (!areMouse || tactil()) return;
+    clearTimeout(cronHover);
+    cronHover = setTimeout(inchideBara, 170);
+  });
+  pin.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (ingusta()) { bara.classList.toggle('deschisa'); return; }
+    mic = !mic; inchideBara(); aplicaStareBara();
+  });
+  document.getElementById('umbra').addEventListener('click', inchideBara);
+  bara.addEventListener('click', function (e) {
+    if (e.target.closest('#pin')) return;
+    // Stransa, bara arata doar icoane: prima apasare o deschide, oriunde ar
+    // cadea - inclusiv pe o icoana. Abia a doua alege zona. Altfel apasarea
+    // pe o icoana alegea o zona pe nevazute si bara parea ca nu se deschide.
+    if (mic && !bara.classList.contains('deschisa')) { deschideBara(); return; }
+    var b = e.target.closest('.zrand');
+    if (b && b.dataset.zona) { laZona(b.dataset.zona); inchideBara(); }
+  });
+  // panourile se deruleaza impreuna; altfel alinierea linie-cu-linie e degeaba
+  function legPanouri() {
+    var pc = continut.querySelectorAll('.p-cod');
+    if (pc.length !== 2) return;
+    var blocat = false;
+    Array.prototype.forEach.call(pc, function (a, i) {
+      a.addEventListener('scroll', function () {
+        if (blocat) return;
+        blocat = true;
+        pc[1 - i].scrollTop = a.scrollTop;
+        pc[1 - i].scrollLeft = a.scrollLeft;
+        requestAnimationFrame(function () { blocat = false; });
+      });
+    });
+  }
+
+  continut.addEventListener('click', function (e) {
+    var cl = e.target.closest('#comuta-lista');
+    if (cl) {
+      var l0 = continut.querySelector('.lista-ob');
+      l0.classList.toggle('ascunsa'); l0.classList.toggle('peste');
+      return;
+    }
+    var btn = e.target.closest('.buton.primar');
+    if (btn && (zonaActiva === 'comparare' || zonaActiva === 'offline')) {
+      sferaMica.loveste(performance.now() * 0.001);
+      laZona('progres');
+      // in macheta progresul tine 2,2 s si trece singur in rezultat
+      cronometre.push(setTimeout(function () {
+        if (zonaActiva === 'progres') laZona('rezultat');
+      }, REDUS ? 1 : 2200));
+      return;
+    }
+    if (zonaActiva === 'progres' && e.target.closest('.buton.sters')) { laZona('comparare'); return; }
+    var r = e.target.closest('.lo-rand');
+    if (r) {
+      Array.prototype.forEach.call(continut.querySelectorAll('.lo-rand'), function (x) { x.classList.remove('activ'); });
+      r.classList.add('activ');
+      var n = r.querySelector('.lo-n').textContent;
+      var tit = continut.querySelector('.cap-diff .nume');
+      if (tit) tit.innerHTML = '<span class="sch">' + n.split('.')[0] + '.</span>' + n.split('.').slice(1).join('.');
+      var tab = continut.querySelector('.tab.activ .nm');
+      if (tab) tab.textContent = n.split('.').slice(1).join('.');
+      return;
+    }
+    var f = e.target.closest('.fchip');
+    if (f) {
+      Array.prototype.forEach.call(continut.querySelectorAll('.fchip'), function (x) { x.classList.remove('activ'); });
+      f.classList.add('activ');
+      return;
+    }
+    var sg = e.target.closest('.seg-mic button');
+    if (sg) {
+      Array.prototype.forEach.call(sg.parentNode.children, function (x) { x.classList.remove('pe'); });
+      sg.classList.add('pe');
+      var v = continut.querySelector('.vederi');
+      if (v) {
+        var uni = sg.textContent.indexOf('Unificat') === 0;
+        v.classList.toggle('e-unificat', uni);
+        v.classList.toggle('e-alaturat', !uni);
+      }
+    }
+  });
+  scena.addEventListener('click', function (e) {
+    if (stare === 'intrare' && !e.target.closest('#unelte')) { curata(); asamblare = 1; progresPornire = 1; deschideApp(true); }
+  });
+  window.addEventListener('keydown', function (e) {
+    if (e.target.closest('#unelte')) return;
+    if (stare === 'intrare') { e.preventDefault(); curata(); asamblare = 1; progresPornire = 1; deschideApp(true); return; }
+    if (e.key === 'Escape' && bara.classList.contains('deschisa')) { inchideBara(); return; }
+    if (e.key === 'Escape' && zonaActiva === 'rezultat') {
+      var l = continut.querySelector('.lista-ob');
+      if (l) { l.classList.toggle('ascunsa'); l.classList.toggle('peste'); }
+    }
+  });
+  window.addEventListener('mousemove', function (e) {
+    var r = cuib.getBoundingClientRect();
+    if (r.width < 4) return;
+    sferaMare.tinteste((e.clientX - (r.left + r.width / 2)) / Math.max(r.width * 1.4, 180),
+                       (e.clientY - (r.top + r.height / 2)) / Math.max(r.height * 1.4, 180));
+  });
+  window.addEventListener('resize', masoara);
+
+  // --------------------------------------------- unelte (nu e in aplicatie)
+  var UNELTE = [
+    ['reia', 'reia pornirea'], ['conexiuni', 'conexiuni'], ['comparare', 'comparare'],
+    ['offline', 'offline'], ['progres', 'progres'], ['kit', 'in curand'],
+    ['lat', 'bara lata'], ['mic', 'bara mica'], ['hover', 'mic + hover']
+  ];
+  var ue = document.getElementById('unelte');
+  var comut = document.createElement('button');
+  comut.id = 'comutator'; comut.textContent = 'machete';
+  comut.addEventListener('click', function () { ue.classList.toggle('pe'); });
+  var lista = document.createElement('div');
+  lista.className = 'lista';
+  ue.appendChild(lista); ue.appendChild(comut);
+  UNELTE.forEach(function (u) {
+    var b = document.createElement('button');
+    b.textContent = u[1];
+    b.addEventListener('click', function () {
+      if (u[0] === 'reia') { joacaIntrarea(); return; }
+      if (stare !== 'app') { curata(); asamblare = 1; progresPornire = 1; deschideApp(false); }
+      if (u[0] === 'lat')   { mic = false; bara.classList.remove('deschisa'); aplicaStareBara(); return; }
+      if (u[0] === 'mic')   { mic = true;  bara.classList.remove('deschisa'); aplicaStareBara(); return; }
+      if (u[0] === 'hover') { mic = true;  aplicaStareBara(); bara.classList.add('deschisa'); return; }
+      laZona(u[0]);
+    });
+    lista.appendChild(b);
+  });
+
+  // ------------------------------------------------------- pornirea ------
+  var P = new URLSearchParams(location.search);
+
+  // Pornim abia cand fonturile sunt la locul lor. Altfel lockup-ul se asaza
+  // cu fontul de rezerva, apoi sare cand intra Outfit: inca un glitch, mai mic.
+  function porneste() {
+    lockup.classList.add('gata-fonturi');
+    masoara();
+    porneste2();
+    requestAnimationFrame(cadru);
+  }
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(porneste);
+    setTimeout(function () { if (!lockup.classList.contains('gata-fonturi')) porneste(); }, 1500);
+  } else { porneste(); }
+
+  function porneste2() {
+  if (P.has('t')) { tInghetat = parseFloat(P.get('t')) || 0; }
+  if (P.has('capturare')) document.body.classList.add('capturare');
+
+  if (P.has('ecran')) {
+    var cheie = P.get('ecran');
+    if (cheie === 'intrare') {
+      joacaIntrarea();
+      if (P.has('faza')) {
+        // cadru fix din pornire, pentru capturi: 0 = se aduna, 1 = pasii
+        var faza = +P.get('faza');
+        curata();
+        document.getElementById('praf').classList.add('pe');
+        asamblare = faza === 0 ? 0.30 : (faza === 1 ? 0.74 : 1);
+        progresPornire = faza === 0 ? 0 : (faza === 1 ? 0.6 : 1);
+        if (faza === 2) sferaMare.lovitLa = (tInghetat !== null ? tInghetat : performance.now() * 0.001) - 0.22;
+        if (faza > 0) {
+          lockup.classList.add('pe-par'); glifa.classList.add('pe');
+          litere.forEach(function (l) { l.classList.add('pe'); });
+          elPasi.classList.add('pe'); sari.classList.add('pe');
+          elPas.forEach(function (d, i) {
+            if (faza === 2) d.className = 'pas pe gata';
+            else if (i < 3) d.className = 'pas pe gata';
+            else if (i === 3) d.className = 'pas pe acum';
+            else d.className = 'pas pe';
+          });
+        }
+      }
+    } else {
+      curata(); asamblare = 1; progresPornire = 1;
+      deschideApp(false);
+      laZona(cheie);
+      mic = P.get('bara') !== 'lat';
+      if (cheie === 'conexiuni' && !P.has('bara')) mic = false;
+      aplicaStareBara();
+      if (P.has('deschisa')) bara.classList.add('deschisa');
+    }
+  } else {
+    joacaIntrarea();
+  }
+  }
+  window.goMotion = { reia: joacaIntrarea, zona: laZona };
+})();
+</script>
+
+<style>
+  /* bucatile de stil ale ecranelor, tinute langa ecranele care le folosesc */
+  .pereche { display: flex; align-items: center; gap: 18px; margin-bottom: 16px; }
+  .pereche .fata { display: grid; gap: 4px; min-width: 210px; }
+  .pereche .fata .rol-et { justify-self: start; margin-bottom: 3px; }
+  .pereche .fata .srv { font: 400 11.5px/1.2 var(--f-mono); color: var(--t3); }
+  .pereche .fata .db { font: 500 15px/1.2 var(--f-mono); color: var(--text); }
+  .pereche .sag { font-size: 20px; color: var(--t3); }
+  .optiuni { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px;
+             padding: 13px 0 0; border-top: 1px solid var(--linie-slaba); }
+  .optiuni .sep { width: 1px; height: 15px; background: var(--linie-slaba); }
+  .centru { display: grid; justify-items: center; gap: 9px; padding: 20px 0 4px; }
+  .rand-control { display: flex; gap: 8px; padding: 10px 14px 6px 17px; }
+  .rand-control .seg { display: inline-flex; border: 1px solid var(--linie-slaba); border-radius: 6px; overflow: hidden; }
+  .rand-control .seg span { padding: 4px 9px 3px; font: 500 10.5px/1.3 var(--f-mono); letter-spacing: .06em;
+                            color: #626b8d; cursor: pointer; white-space: nowrap; }
+  .rand-control .seg span.pe { background: var(--strat); color: var(--t2); }
+  .sub-caseta { font: 400 11px/1 var(--f-mono); color: #5d6687; padding-top: 9px; }
+
+  /* ---------------------------------------- ecranul alaturat (side by side)
+     Categoria lui de bug: aliniere. Doua coloane de cod trebuie sa ramana
+     linie-cu-linie chiar cand una are hasura in locul celeilalte. */
+  #continut:has(> .ecran.plin) { overflow: hidden; }
+  .ecran.plin { padding: 0; gap: 0; height: 100%; }
+  .lucru-doua { position: relative; display: flex; height: 100%; min-height: 0; }
+
+  .lista-ob { flex: none; width: 262px; display: flex; flex-direction: column;
+              border-right: 1px solid var(--linie-slaba); background: #111627; min-height: 0; }
+  .lista-ob.ascunsa { display: none; }
+  .lo-cap { flex: none; padding: 12px 12px 10px; border-bottom: 1px solid var(--linie-slaba); display: grid; gap: 9px; }
+  .lo-cauta { display: flex; align-items: center; gap: 7px; padding: 0 9px; height: 30px;
+              background: var(--cod-fundal); border: 1px solid var(--linie); border-radius: 7px; }
+  .lo-cauta input { flex: 1; min-width: 0; border: 0; background: none; outline: none;
+                    font: 400 12.5px/1 var(--f-mono); color: var(--text); }
+  .lo-cauta input::placeholder { color: #5d6687; }
+  .lo-cauta kbd { font: 500 9.5px/1 var(--f-mono); color: var(--t3); border: 1px solid var(--linie);
+                  border-radius: 4px; padding: 3px 4px; }
+  .lo-filtre { display: flex; flex-wrap: wrap; gap: 5px; }
+  .fchip { font: 500 11px/1 var(--f-ui); color: var(--t2); background: var(--strat);
+           border: 1px solid transparent; border-radius: 999px; padding: 5px 9px; cursor: pointer; }
+  .fchip b { font-weight: 600; color: var(--t3); margin-left: 5px; }
+  .fchip.activ { background: rgba(255,181,71,.14); border-color: rgba(255,181,71,.4); color: var(--accent); }
+  .fchip.activ b { color: var(--accent); }
+  .lo-corp { flex: 1; min-height: 0; overflow: auto; padding: 6px 0 10px; }
+  .lo-grup { font: 600 9.5px/1 var(--f-mono); letter-spacing: .2em; color: #5d6687;
+             padding: 12px 14px 7px; }
+  .lo-rand { width: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 11px;
+             border: 0; background: none; cursor: pointer; text-align: left; border-left: 2px solid transparent; }
+  .lo-rand:hover { background: rgba(255,255,255,.035); }
+  .lo-rand.activ { background: rgba(255,181,71,.09); border-left-color: var(--accent); }
+  .lo-n { flex: 1; min-width: 0; font: 400 12.5px/1.25 var(--f-mono); color: var(--t2);
+          overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lo-rand.activ .lo-n { color: var(--text); }
+  .lo-rand.vazut .lo-n { color: #6b7498; }
+  .lo-d { flex: none; font: 400 10.5px/1 var(--f-mono); color: #5d6687; }
+  .pct { flex: none; width: 6px; height: 6px; border-radius: 50%; }
+  .pct.mod { background: var(--accent); }
+  .pct.bef { background: var(--rau); }
+  .pct.aft { background: var(--ok); }
+  .pct.ok  { background: #39415f; }
+  .lo-jos { flex: none; padding: 9px 12px 11px; border-top: 1px solid var(--linie-slaba);
+            font: 400 10.5px/1 var(--f-mono); color: var(--t3); display: grid; gap: 7px; }
+  .sina.mini { height: 3px; }
+
+  .lucru { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+
+  .taburi { flex: none; display: flex; align-items: stretch; gap: 1px; height: 36px;
+            background: #0f1424; border-bottom: 1px solid var(--linie-slaba); overflow: hidden; }
+  .tab { display: flex; align-items: center; gap: 7px; padding: 0 11px; background: none; border: 0;
+         border-right: 1px solid var(--linie-slaba); cursor: pointer;
+         font: 400 12px/1 var(--f-mono); color: #6b7498; max-width: 210px; }
+  .tab .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tab.activ { background: var(--cod-fundal); color: var(--text); box-shadow: inset 0 2px 0 var(--accent); }
+  .tab .x { color: #5d6687; font-size: 13px; }
+  .tab i.pct { margin-right: -1px; }
+
+  .cap-diff { flex: none; display: flex; align-items: center; gap: 12px; padding: 0 14px;
+              height: 46px; border-bottom: 1px solid var(--linie-slaba); background: var(--suprafata); }
+  .cap-diff .nume { font: 600 15px/1 var(--f-ui); color: var(--text); letter-spacing: -.01em; }
+  .cap-diff .nume .sch { color: var(--t3); font-weight: 400; }
+  .cap-diff .imp { flex: 1; }
+  .nr-add { font: 600 12px/1 var(--f-mono); color: var(--ok); }
+  .nr-del { font: 600 12px/1 var(--f-mono); color: var(--rau); }
+  .cap-diff .et { font: 400 11.5px/1 var(--f-ui); color: var(--t3); }
+  .seg-mic { display: inline-flex; background: var(--strat); border-radius: 7px; padding: 2px; }
+  .seg-mic button { border: 0; background: none; cursor: pointer; border-radius: 5px; padding: 5px 10px;
+                    font: 500 11.5px/1 var(--f-ui); color: var(--t3); }
+  .seg-mic button.pe { background: var(--fundal); color: var(--text); }
+  .nav-bloc { display: inline-flex; align-items: center; gap: 6px; font: 400 11.5px/1 var(--f-mono); color: var(--t2); }
+  .nav-bloc button { width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid var(--linie);
+                     border-radius: 6px; background: none; color: var(--t2); cursor: pointer; }
+  .nav-bloc button:hover { background: var(--strat); color: var(--text); }
+
+  .panouri { flex: 1; min-height: 0; display: flex; }
+  /* alaturat / unificat: amandoua sunt in pagina, se vede doar una */
+  .vederi > .alaturat { flex: 1; min-width: 0; display: flex; }
+  .vederi > .unificat { flex: 1; min-width: 0; display: flex; }
+  .vederi.e-alaturat > .unificat { display: none; }
+  .vederi.e-unificat > .alaturat { display: none; }
+  .lin.uni .g { width: 34px; padding-right: 7px; }
+  .lin.uni .g1 { color: #4a5272; }
+  .lin.uni .g2 { color: #4a5272; border-right: 1px solid var(--linie-slaba); padding-right: 9px; }
+  .lin.uni .sm { flex: none; width: 18px; text-align: center; color: #5d6687; user-select: none; }
+  .lin.uni.min { background: rgba(255,107,129,.09); box-shadow: inset 2px 0 0 var(--rau); }
+  .lin.uni.min .sm { color: var(--rau); }
+  .lin.uni.plus { background: rgba(61,220,151,.085); box-shadow: inset 2px 0 0 var(--ok); }
+  .lin.uni.plus .sm { color: var(--ok); }
+  .unificat .p-cap .sag { color: var(--t3); font: 400 12px/1 var(--f-mono); }
+
+  .panou { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--cod-fundal); }
+  .panou + .panou { border-left: 1px solid var(--linie); }
+  .p-cap { flex: none; display: flex; align-items: center; gap: 9px; padding: 0 12px; height: 34px;
+           border-bottom: 1px solid var(--linie-slaba); background: #121729; }
+  .p-cap .db { font: 500 12px/1 var(--f-mono); color: var(--text); }
+  .p-cap .met { font: 400 11px/1 var(--f-mono); color: #5d6687; }
+  .p-cap .imp { flex: 1; }
+  .p-cod { flex: 1; min-height: 0; overflow: auto; padding: 7px 0 24px; }
+
+  .lin { display: flex; align-items: flex-start; font: 400 12.5px/20px var(--f-mono); }
+  .lin .g { flex: none; width: 44px; text-align: right; padding-right: 12px; color: #4a5272;
+            font-size: 11.5px; user-select: none; }
+  .lin .c { flex: 1; min-width: 0; padding-right: 14px; white-space: pre; }
+  .lin.mod { background: rgba(255,181,71,.075); box-shadow: inset 2px 0 0 var(--accent); }
+  .lin.sters { background: rgba(255,107,129,.09); box-shadow: inset 2px 0 0 var(--rau); }
+  .lin.adaug { background: rgba(61,220,151,.085); box-shadow: inset 2px 0 0 var(--ok); }
+  .hasura { height: 20px; background: repeating-linear-gradient(135deg,
+            rgba(255,255,255,.028) 0 6px, transparent 6px 12px); }
+  /* Banda nu are voie sa curga pe doua randuri: ar muta toate randurile de
+     sub ea din aliniere fata de cealalta parte. De aia are inaltime fixa. */
+  .banda { display: flex; align-items: center; gap: 8px; padding: 0 10px 0 8px; height: 22px;
+           font: 600 9.5px/22px var(--f-mono); letter-spacing: .08em; text-transform: uppercase;
+           white-space: nowrap; overflow: hidden; }
+  .banda .tx { overflow: hidden; text-overflow: ellipsis; }
+  .banda .nr { margin-left: auto; padding-left: 10px; font-weight: 400; letter-spacing: .04em; opacity: .75; }
+  .banda.b-mod { background: rgba(255,181,71,.17); color: #ffd79a; border-top: 1px solid rgba(255,181,71,.4); }
+  .banda.b-bef { background: rgba(255,107,129,.17); color: #ffb3bf; border-top: 1px solid rgba(255,107,129,.4); }
+  .banda.b-aft { background: rgba(61,220,151,.15); color: #9ff0cd; border-top: 1px solid rgba(61,220,151,.4); }
+  /* banda goala: tine exact inaltimea benzii din cealalta parte */
+  .banda.b-gol { background: repeating-linear-gradient(135deg, rgba(255,255,255,.028) 0 6px, transparent 6px 12px);
+                 border-top: 1px solid var(--linie-slaba); color: transparent; }
+  .p-cap .met, .p-cap .db { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cap-diff > * { flex: none; }
+  .buton.ic { padding: 0; width: 28px; height: 28px; display: grid; place-items: center; }
+  .lista-ob.ascunsa { display: none; }
+  .cap-diff .imp { flex: 1 1 auto; }
+  .nav-bloc, .cap-diff .et, .cap-diff .nume { white-space: nowrap; }
+
+  .k { color: #7aa2ff; } .ti { color: #5fd4e8; } .st { color: #f0a868; }
+  .cm { color: #5d6687; font-style: italic; } .nu { color: #c3a6ff; }
+
+  /* pe masura ce se stramteaza, capul pierde ce se poate deduce din alta parte */
+  @media (max-width: 1340px) { .cap-diff .et { display: none; } }
+  @media (max-width: 1240px) { .cap-diff .buton kbd { display: none; } }
+  @media (max-width: 1180px) { .lista-ob { width: 224px; }
+                               .cap-diff .buton:not(.primar):not(.ic) { display: none; } }
+  /* stramt, lista nu mai incape alaturi: butonul din cap o aduce peste cod */
+  @media (max-width: 1100px) {
+    .lista-ob { display: none; }
+    .lista-ob.peste { display: flex; position: absolute; left: 0; top: 0; bottom: 0; z-index: 6;
+                      width: 262px; box-shadow: 18px 0 44px rgba(0,0,0,.6); }
+  }
+  @media (max-width: 980px)  {
+    .lista-ob { display: none; }
+    .vederi > .alaturat { display: none !important; }
+    .vederi > .unificat { display: flex !important; }
+    .cap-diff .seg-mic { display: none; }
+  }
+</style>
+</body>
+</html>

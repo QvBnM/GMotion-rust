@@ -46,6 +46,11 @@ Decizia si limitele: `JURNAL.md`, 2026-11-28. Machetele:
 - [x] ~~**Meniul dupa macheta din 2026-12-04**~~ — **anulat in aceeasi zi**:
       macheta cu previzualizare nu i-a placut lui Mihai. Vezi criteriul de mai
       jos si `JURNAL.md`.
+- [x] ~~**Meniul de pe tot ecranul**, in oricare din formele lui~~ —
+      **anulat 2026-12-05**: Mihai a cerut sa renuntam la modelul de meniu si
+      sa trecem pe zone intr-o bara laterala permanenta. Criteriile de mai jos
+      care priveau meniul raman marcate, dar nu mai sunt tinta; vezi
+      `JURNAL.md` 2026-12-05 si criteriile noi de la finalul listei.
 - [ ] **Meniul mic** (Mihai, 2026-12-04, seara): o singura coloana ingusta pe
       mijloc — marca sus cu animatia ei, categoriile dedesubt, fara
       previzualizare. Clicul pe rand alege; deschide doar butonul sau Enter;
@@ -70,6 +75,24 @@ Decizia si limitele: `JURNAL.md`, 2026-11-28. Machetele:
       pereche. Fara asta etapa nu se bifeaza, oricat de complet ar fi codul.
       *Capturile sunt facute (`cercetare/machete/tema-spatiala/aplicatie-*.png`,
       1440x900, langa machetele HTML la aceeasi rezolutie); ramane „da"-ul.*
+### Criterii noi, dupa trecerea pe zone (2026-12-05)
+
+- [x] **Macheta zonelor, validata de Mihai inainte de orice cod.**
+      `cercetare/machete/zone/` — bara laterala cu zonele, cele sase ecrane,
+      intrarea, rezultatul alaturat si unificat. „E perfect. Imi place."
+      (Mihai, 2026-12-05).
+- [ ] Bara laterala in aplicatie, in locul meniului: zonele din `Registru`,
+      starea conexiunii sub `Conexiuni`, cele trei stari (lata / stransa /
+      desfasurata peste continut).
+- [ ] Zona `Comparare offline`: text lipit, fisier `.sql`, instantaneu `.json`,
+      fara conexiune la baza.
+- [ ] Ecranul de rezultat isi pierde antetul propriu (marca, `Lista Esc`, tema,
+      limba trec in bara) si capata `Alaturat | Unificat`.
+- [ ] Intrarea in trei timpi (nucleu, rotatie, carcasa) si fundalul cu panglici,
+      in `rust/fereastra`, cu acelasi motor, nu cu al doilea.
+- [ ] Captura din aplicatie langa fiecare captura din macheta, la aceeasi
+      rezolutie, si „da"-ul lui Mihai pe fiecare pereche.
+
 - [x] poarta verde: `unelte/verifica.sh` (inclusiv wasm32 si windows-msvc)
 - [x] `STARE.md` actualizat
 - [x] `JURNAL.md` completat
@@ -90,6 +113,38 @@ Decizia si limitele: `JURNAL.md`, 2026-11-28. Machetele:
 8. Capturile, langa machete, pentru „da"-ul lui Mihai.
 
 ## Jurnal de lucru
+
+- **2026-12-05 — se renunta la meniu; navigarea trece pe o bara laterala.**
+  Decizia si motivul: `JURNAL.md`, 2026-12-05. Macheta:
+  `cercetare/machete/zone/zone.html`, validata de Mihai. Nimic in `rust/` inca:
+  acesta e commit-ul machetei.
+
+  Ce s-a asezat, pe scurt: bara cu zonele `Conexiuni` / `Comparare obiecte` /
+  `Comparare offline`, apoi `Kit SQL pe baza` / `Analiza initiala` (in curand),
+  apoi `Configurare` / `Ajutor` / tema / limba. Sfera din capul barii e si
+  indicatorul de conexiune. Ecranul de rezultat are lista de obiecte, taburi,
+  si cele doua vederi (alaturat / unificat).
+
+  **Ce a iesit altfel decat planul**, adica ce am gasit doar uitandu-ma:
+
+  1. **Glitch la pornire.** In primele ~700 ms ieseau poligoane cat ecranul.
+     Doua cauze, amandoua reale: colturile celulelor se scalau fata de centrul
+     sferei (acum corpurile se imprastie rigid), si perspectiva impartea la un
+     numitor negativ cand `z` era mare (acum se plafoneaza la 0.4).
+  2. **Alinierea celor doua coloane de cod.** La 1024 px banda de bloc din
+     Before se rupea pe doua randuri si muta tot restul coloanei cu un rand
+     fata de After. Benzile au acum inaltime fixa si nu curg; unde o parte are
+     banda si cealalta nu, partea fara primeste o banda goala de aceeasi
+     inaltime.
+  3. **Bara nu se deschidea mereu la apasare.** Apasarea comuta: cu mouse-ul
+     hover-ul o deschidea si clicul o inchidea inapoi; pe tactil hover-ul
+     emulat facea acelasi lucru. Acum apasarea pe bara stransa o deschide,
+     oriunde ar cadea, si abia a doua alege zona.
+  4. **Pe telefon, alaturat nu e o comparatie.** Doua coloane puse una sub
+     alta sunt doua liste. Sub 980 px ramane numai vederea unificata.
+  5. **Intrarea era prea rapida** (2,8 s): nu se vedea nici sfera adunandu-se,
+     nici pasii citindu-se. Ritmul sta acum intr-un singur obiect, `RITM`, si
+     tine ~4,8 s.
 
 - **2026-12-04, dupa-amiaza — meniul nou e in aplicatie.** `meniu.slint`
   refacut pe cele trei zone: lista compacta la stanga (randul ales se

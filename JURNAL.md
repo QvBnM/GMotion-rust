@@ -2956,3 +2956,72 @@ tot din `Registru`, pe acelasi drum: o a doua lista scrisa de mana ar diverge.
 
 Clicul pe rand **alege**; deschide doar butonul sau Enter. Trecerea cu
 mouse-ul nu mai schimba nimic.
+
+---
+
+## 2026-12-05 — Navigarea: zone pe o bara laterala, in locul meniului de pe cer
+
+**Context.** Meniul pe tot ecranul (etapa 34) a fost aprobat, apoi refacut cu
+previzualizare, apoi refacut din nou ca meniu mic. La a treia iteratie Mihai a
+spus ca problema nu e asezarea, ci modelul: aplicatia are nevoie de conexiune
+la baza, dar modulul de comparare trebuie sa mearga si offline, intre doua
+texte. Un meniu care se arata o data si dispare nu poate tine starea
+conexiunii, si nici nu lasa comutarea intre module fara a trece prin el.
+
+**Alternative.** (a) inca o iteratie pe meniul de pe tot ecranul; (b) taburi
+sus; (c) o bara laterala permanenta, cu zonele si starea conexiunii pe ea.
+
+**Motiv.** (c). Bara e si navigare, si indicator de stare: sfera din capul ei
+arata ce e conectat (emisfera chihlimbar = Before, turcoaz = After). Zona
+`Conexiuni` tine perechea de baze pe care lucreaza toate modulele; `Comparare
+obiecte` arata perechea si porneste procesul; `Comparare offline` nu are nevoie
+de conexiune deloc. Meniul de pe cer dispare.
+
+**Consecinte.** Pornirea ramane, dar devine un singur gest care se termina cu
+lockup-ul aterizand in capul barii. Ecranul de comparare isi pierde antetul
+propriu (marca, `Lista Esc`, tema, limba): toate sunt in bara. Macheta si
+motivele detaliate: `cercetare/machete/zone/`. Criteriile ramase din etapa 34
+care priveau meniul de pe cer se anuleaza; ce le ia locul se scrie in etapa.
+
+---
+
+## 2026-12-05 — Un singur fundal de intrare, dupa cinci incercari
+
+**Context.** Fundalul de pornire era praf cosmic cu benzi de stele. Mihai:
+„as renunta la praful ala si as face ceva vectorial, abstract", apoi a trimis
+referinta cu panglicile parametrice.
+
+**Alternative.** Incercate si vazute toate cinci, la 1440x900 si pe telefon:
+praf (de pana acum), inele concentrice decalate pe diagonala sferei, maluri de
+lumina taiate pe aceeasi diagonala, plasa de noduri, coloane de T-SQL care
+curg.
+
+**Motiv.** Panglicile parametrice: doua manunchiuri de cate 11 fire, sus si
+jos, cu degrade chihlimbar -> verde -> turcoaz. Sunt exact referinta ceruta,
+sunt vectoriale, si lasa centrul complet liber pentru marca si lista de pasi.
+Coloanele de T-SQL intrau in concurenta cu lista; plasa semana cu orice fundal
+de particule.
+
+**Consecinte.** Celelalte patru s-au scos din cod — un singur motor de fundal,
+ca peste tot in proiect. Comparatia ramane in `cercetare/machete/zone/README.md`
+si in capturile `fundal-*.png`, ca sa nu se reia discutia de la zero.
+
+---
+
+## 2026-12-05 — Sfera se construieste in trei timpi: nucleu, rotatie, carcasa
+
+**Context.** La pornire sfera venea dintr-o bucata: celulele se adunau din
+departare si nucleul era acolo de la inceput. Mihai: „animatia sa porneasca de
+la crearea nucleului, iar dupa sa inceapa sa se invarta, iar el sa isi formeze
+restul globului".
+
+**Motiv.** Progresul de asamblare se imparte in trei ferestre care se
+suprapun: 0.01-0.30 se naste nucleul (reactorul-octaedru se deseneaza muchie cu
+muchie, apoi se aprinde magma), 0.26-0.50 prinde sa se invarta si apar inelele
+ecuatoriale, 0.38-1.00 se trage carcasa in jur. Asa pornirea spune ceva: intai
+motorul, apoi ce il imbraca.
+
+**Consecinte.** Haloul trebuie sa se stranga in jurul nucleului cat timp acesta
+se naste, altfel e o ceata lata peste un cristal mic si nu se vede nimic
+construindu-se. Cand asta ajunge in aplicatie, `cer`/`sfera` din `fereastra`
+trebuie sa capete acelasi impartit, nu un al doilea motor de animatie.

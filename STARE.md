@@ -6,9 +6,11 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-12-04 · etapa 34 ACTIVA, meniul se regandeste dupa macheta noua · branch `claude/clever-cerf-hjk2qh`
-(adus la zi cu `claude/admiring-mccarthy-o6s86e` prin `merge --ff-only`: branch-urile nu diverg)
-**Poarta:** verde aici (peste 825 de teste; `core` pe wasm32, tot codul si pe windows-msvc; paritate Python/Rust)
+**Actualizat:** 2026-12-05 · etapa 34 ACTIVA, **meniul se anuleaza: navigarea trece pe o bara laterala cu zone** · branch `claude/admiring-mccarthy-o6s86e`
+(identic cu `claude/clever-cerf-hjk2qh`: `ultima-versiune.sh` arata 0 commit-uri diferenta in ambele sensuri)
+**Poarta:** verde aici (872 de teste; paritate Python/Rust). Pe Linux sare wasm32
+si windows-msvc — tintele nu sunt instalate in container (`rustup target add`), deci
+`#[cfg(windows)]` ramane neverificat pana la o rulare pe Windows.
 
 > **Cele doua branch-uri sunt unite.** `claude/dreamy-ritchie-jdnfct` a intrat
 > aici pe 2026-11-24; nu mai e nimic de luat de acolo si nu se mai lucreaza pe
@@ -36,7 +38,31 @@ cd rust && cargo build --release -p gmotion-cli
 ./rust/target/release/gmotion --help
 ```
 
-**Etapa activa:** `etape/33-taburi-pozitie-cadre.md` — rularea lui Mihai
+## Urmatorul pas concret
+
+**Macheta zonelor e validata; codul nu e inceput.** Urmeaza portarea ei in
+`rust/fereastra`, in ordinea asta:
+
+1. Bara laterala in shell (`build_shell.rs`), cu zonele din `Registru` si cele
+   trei stari (lata / stransa / desfasurata peste continut). Meniul de pe tot
+   ecranul se scoate.
+2. Sfera din capul barii ca indicator de conexiune (emisfera chihlimbar =
+   Before, turcoaz = After).
+3. Intrarea in trei timpi (nucleu, rotatie, carcasa) si fundalul cu panglici,
+   cu acelasi motor de sfera, nu cu al doilea.
+4. Ecranul de rezultat fara antetul propriu, cu `Alaturat | Unificat`.
+5. `Comparare offline`, care nu cere conexiune.
+
+**Capcana activa:** macheta e HTML/canvas, aplicatia e Slint. Ce se poate
+calcula o data (fundalul, praful) se coace in imagine, ca la etapa 34; ce
+trebuie sa respire (sfera) se deseneaza. Cifra inainte de alegere, ca la
+`masura_ui`.
+
+**De la Mihai:** „E perfect. Imi place." pe macheta zonelor (2026-12-05).
+Ramane „da"-ul pe ecranele din aplicatie, pereche cu pereche, la aceeasi
+rezolutie.
+
+**Etapa activa (istoric):** `etape/33-taburi-pozitie-cadre.md` — rularea lui Mihai
 din 2026-11-25 15:32-15:39: tab nou din Object Explorer fara sa se piarda cel
 deschis, pozitia pastrata la transpunere, monitorul de cadre care nu mai
 deseneaza el insusi, salvarea pe alt fir, serverele filtrabile. Etapa 32 s-a
@@ -65,7 +91,7 @@ unelte\porneste.bat --previzualizare # instantaneul sintetic, fara server
 
 ---
 
-## Urmatorul pas concret
+## Meniul de pe tot ecranul (anulat 2026-12-05, vezi mai sus)
 
 **2026-12-04, seara, etapa 34 — meniul s-a facut mic, iar categoriile au
 ramas la indemana.** Macheta cu previzualizare (`cercetare/machete/
@@ -543,6 +569,12 @@ au primit raspuns pe 2026-11-19: vezi `JURNAL.md`.
 
 Lucruri care te-ar face sa gresesti chiar acum, daca nu le stii:
 
+- **Un fisier temporar de test cu nume previzibil pica poarta aleator.**
+  `platforma/tests/actualizare.rs` numea fisierul dupa lungimea octetilor, iar
+  doua teste paralele cu date de aceeasi marime isi suprascriau datele; poarta
+  cadea o rulare din cateva zeci, niciodata cand rulai testul singur. Reparat
+  cu un contor atomic in nume (2026-12-05). Daca mai vezi un esec „imposibil"
+  care nu se reproduce izolat, caut-o aici intai.
 - **Un fond rotunjit mare sau un `drop-shadow` pe o zona care se deruleaza
   costa la fiecare cadru** (software-renderer, desenare completa): ~1,5 ms
   fondul rotunjit de marimea listei, ~2 ms umbra cu blur, la 1920x1080. Zonele
