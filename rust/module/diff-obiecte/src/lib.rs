@@ -36,8 +36,8 @@ pub mod plan;
 pub mod revizuire;
 
 pub use comparare::{
-    compara, compara_cu_oprire, diferente_ascunse, pregateste, setari_diferite, Baza, Categorie,
-    Comparare, Numaratoare, Progres, Rand,
+    compara, compara_cu_oprire, compara_texte, diferente_ascunse, pregateste, setari_diferite,
+    Baza, Categorie, Comparare, Numaratoare, Progres, Rand, TexteComparate, NUME_TEXT_LIPIT,
 };
 pub use deploy::{
     aplica_create_or_alter, verifica_text_final, DeDeployat, ModImpartire, PasRevenire, Raport,

@@ -374,6 +374,50 @@ pub fn compara(
     }
 }
 
+/// Compararea a doua fisiere cu cod, fara server si fara instantaneu.
+///
+/// **Un singur motor**: pregatirea textelor si compararea lor stau in modul
+/// (`modul::compara_texte`), de unde intra si ecranul de comparare offline
+/// din fereastra. Daca drumul de aici si-ar face propriile obiecte, cele doua
+/// ar putea raspunde diferit pe acelasi cod.
+pub fn compara_texte(
+    before: &std::path::Path,
+    after: &std::path::Path,
+    detalii: bool,
+    format: Format,
+) -> Result<(), String> {
+    let citeste = |c: &std::path::Path| {
+        std::fs::read_to_string(c).map_err(|e| {
+            format!(
+                "[GM-CLI-003] {} nu se citeste: {e}",
+                afisare::fara_control(&c.display().to_string())
+            )
+        })
+    };
+    let (a, b) = (citeste(before)?, citeste(after)?);
+    let Some(t) = modul::compara_texte(&a, &b, "Before", "After") else {
+        return Err("[GM-CLI-006] amandoua fisierele trebuie sa aiba cod".to_string());
+    };
+    let r = Rulare {
+        comparare: t.comparare,
+        referinta: t.referinta,
+        altele: t.tinte,
+    };
+    let detalii = if detalii {
+        detalii_randuri(&r)
+    } else {
+        afisare::Detalii::new()
+    };
+    match format {
+        Format::Json => afisare::scrie_json(&afisare::comparare_json(&r.comparare, &detalii))
+            .map_err(|e| e.to_string()),
+        Format::Text => {
+            afisare::bucata(&afisare::comparare_text(&r.comparare, &detalii));
+            Ok(())
+        }
+    }
+}
+
 /// In ce difera fiecare obiect **diferit** si cate linii se misca. Numai
 /// pentru `Diferit`: la `Lipsa` / `Extra` / `Criptat` nu exista cu ce compara.
 fn detalii_randuri(r: &Rulare) -> afisare::Detalii {

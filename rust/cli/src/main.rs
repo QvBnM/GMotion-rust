@@ -139,6 +139,23 @@ enum Comanda {
         detalii: bool,
     },
 
+    /// Compara doua fisiere cu cod T-SQL, fara server si fara instantaneu:
+    /// acelasi drum pe care intra si ecranul de comparare offline din
+    /// fereastra (lipeste Before / After si apasa Compara).
+    ComparaTexte {
+        /// Fisierul cu codul de dinainte (Before).
+        #[arg(long, value_name = "CALE")]
+        before: PathBuf,
+
+        /// Fisierul cu codul de dupa (After).
+        #[arg(long, value_name = "CALE")]
+        after: PathBuf,
+
+        /// In ce difera obiectul si cate linii se misca, ca la `compara`.
+        #[arg(long)]
+        detalii: bool,
+    },
+
     /// Ce ai marcat ca revizuit, pe o comparare. Bifa e legata de continutul
     /// obiectului: daca definitia s-a schimbat pe server, bifa cade singura.
     Revizuire {
@@ -366,6 +383,11 @@ fn main() -> std::process::ExitCode {
             baze,
             detalii,
         } => comenzi::compara(sursa, referinta, baze.as_deref(), *detalii, format),
+        Comanda::ComparaTexte {
+            before,
+            after,
+            detalii,
+        } => comenzi::compara_texte(before, after, *detalii, format),
         Comanda::Revizuire {
             sursa,
             referinta,

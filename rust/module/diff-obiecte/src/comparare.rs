@@ -198,6 +198,61 @@ pub fn pregateste(obiecte: &[Obiect]) -> Baza {
         .collect()
 }
 
+/// Numele sub care intra un text lipit in comparare. Acelasi in fereastra
+/// si in `cli`, ca randul sa arate la fel pe amandoua drumurile.
+pub const NUME_TEXT_LIPIT: (&str, &str, &str) = ("dbo", "cod_lipit", "P");
+
+/// Compararea a doua texte, fara server si fara instantaneu: fiecare text e
+/// un singur obiect; martorul se numeste `nume_referinta`, baza modificata
+/// `nume_tinta`. Numele intra in rezultat, deci cine cheama le da in limba
+/// lui („Before" / „After" in `cli`).
+///
+/// **Un singur motor.** Fereastra (ecranul de comparare offline) si `cli`
+/// (`gmotion compara-texte`) intra amandoua pe aici; o a doua pregatire a
+/// textelor ar putea da alt rezultat pe un drum decat pe celalalt.
+/// `None` daca vreunul dintre texte e gol: ce raspunde omului tine de cine
+/// cheama, fiindca mesajul e in limba lui.
+/// Ce iese din `compara_texte`: comparatia si cele doua baze pregatite, in
+/// forma pe care o asteapta restul codului (lista, deploy, afisare).
+#[derive(Debug, Clone)]
+pub struct TexteComparate {
+    pub comparare: Comparare,
+    /// Martorul pregatit, cu un singur obiect.
+    pub referinta: Baza,
+    /// Baza modificata, sub numele dat. Una singura, dar in forma pe care o
+    /// asteapta restul codului.
+    pub tinte: Vec<(String, Baza)>,
+}
+
+pub fn compara_texte(
+    sursa: &str,
+    tinta: &str,
+    nume_referinta: &str,
+    nume_tinta: &str,
+) -> Option<TexteComparate> {
+    if sursa.trim().is_empty() || tinta.trim().is_empty() {
+        return None;
+    }
+    let (schema, nume, tip) = NUME_TEXT_LIPIT;
+    let obiect = |text: &str| Obiect {
+        schema: schema.into(),
+        nume: nume.into(),
+        tip: tip.into(),
+        definitie: text.to_string(),
+        setari: None,
+        modificat: None,
+        creat: None,
+    };
+    let s = pregateste(&[obiect(sursa)]);
+    let tinte = vec![(nume_tinta.to_string(), pregateste(&[obiect(tinta)]))];
+    let comparare = compara(nume_referinta, &s, &tinte, |_| {});
+    Some(TexteComparate {
+        comparare,
+        referinta: s,
+        tinte,
+    })
+}
+
 /// Rezultatul unei comparari complete.
 #[derive(Debug, Clone)]
 pub struct Comparare {
@@ -473,6 +528,30 @@ mod teste {
 
     fn fara_progres() -> impl FnMut(Progres) {
         |_| {}
+    }
+
+    /// `compara_texte`: acelasi drum pentru fereastra (comparare offline) si
+    /// pentru `cli` (`gmotion compara-texte`). Un text gol da `None`, fiindca
+    /// mesajul catre om e in limba celui care cheama.
+    #[test]
+    fn compararea_a_doua_texte_da_un_singur_rand() {
+        assert!(compara_texte("", "SELECT 1", "Before", "After").is_none());
+        assert!(compara_texte("SELECT 1", "   \n ", "Before", "After").is_none());
+
+        let r = compara_texte("SELECT 1", "SELECT 2", "Before", "After").expect("doua texte");
+        let (c, s, tinte) = (r.comparare, r.referinta, r.tinte);
+        assert_eq!(c.referinta, "Before");
+        assert_eq!(c.baze, vec!["After".to_string()]);
+        assert_eq!(c.randuri.len(), 1);
+        assert_eq!(c.randuri[0].obiect, "dbo.cod_lipit");
+        assert_eq!(c.randuri[0].baza, "After");
+        assert_eq!(s.len(), 1);
+        assert_eq!(tinte.len(), 1);
+        assert_eq!(tinte[0].0, "After");
+
+        // cod identic: niciun rand, ca la o comparare normala
+        let r = compara_texte("SELECT 1", "SELECT 1", "Before", "After").expect("identic");
+        assert!(r.comparare.randuri.is_empty());
     }
 
     /// Etapa 25: randul poarta ultima modificare a obiectului din baza

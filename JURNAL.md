@@ -3156,3 +3156,31 @@ bara. `AntetLista` a pierdut `sursa_baza` si `tinta_baza`. Ajutorul nu mai e
 „in curand": nu e un ecran, se deschide peste cel de acum, deci
 `Meniu::deschide_id` il refuza explicit. Trei teste de clic cautau butoane la
 coordonate scrise de mana si au cazut: cauta acum, ca restul.
+
+---
+
+## 2026-12-05 — Compararea offline intra prin modul, si prin `cli`
+
+**Context.** Panoul de comparare offline (doua texte lipite, fara conexiune)
+isi facea singur obiectele si isi chema singur compararea, in `app`. Deci
+exista doar in spatele unui buton: `cli` nu avea cum sa-l ruleze, si nimic
+din el nu era reproductibil fara mouse. CLAUDE.md §3 spune pe doua voci ca
+asta nu e in regula: **un singur motor**, si **orice face aplicatia se poate
+actiona din `cli`**.
+
+**Alternative.** (a) `cli` isi face si el obiectele, cu acelasi cod copiat;
+(b) drumul comun urca in modul, si amandoi intra pe el.
+
+**Motiv.** (b). (a) e exact mecanismul care a divergat cele doua motoare din
+v3.4: doua pregatiri ale aceluiasi text pot da doua rezultate, si cel care
+difera e descoperit tarziu, pe o baza reala.
+
+**Consecinte.** `modul::compara_texte(before, after, nume_referinta,
+nume_tinta)` e singurul loc unde un text lipit devine obiect; numele partilor
+vin de la cine cheama, fiindca sunt text pentru om („Lipit" in fereastra,
+„Before" / „After" in `cli`). `gmotion compara-texte --before A.sql --after
+B.sql` da aceeasi lista ca `compara`, cu `--detalii` si `--json`. Zona
+„Comparare offline" a trecut din `Grup::InCurand` in `Grup::Lucru`: exista.
+Nu e un ecran, insa — panoul sta peste conectare — deci `deschide_id` o
+refuza ca pe ajutor, iar `deseneaza` arata conectarea cat panoul e deschis,
+chiar daca o comparare e deja incarcata.

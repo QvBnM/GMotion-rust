@@ -1,6 +1,6 @@
 # gmotion-modul-diff-obiecte
 
-<!-- api-hash: ff1774d3d456822b -->
+<!-- api-hash: f8c1eb1c98ff7055 -->
 
 ## Rol
 
@@ -24,7 +24,7 @@ biblioteca** — fara nicio interfata.
 
 | Zona | Ce ofera |
 |---|---|
-| `comparare` | `pregateste(obiecte) -> Baza`, `compara(...) -> Comparare`, `compara_cu_oprire(..., continua) -> Option<Comparare>` (se opreste cel mult dupa un obiect, P8), `setari_diferite(a, b)`, `diferente_ascunse(a, b)` (setari + hinturi de blocare, F-M3, + amprenta comentariilor, etapa 30), `ObiectPregatit::hinturi`, `ObiectPregatit::comentarii`, `Rand` (cu `modificat` si `creat`: din baza comparata, la `Lipsa` din martor, etapa 25; `exacta_curent`, amprenta exacta a versiunii din baza, F-D5; si `schimbat`, cat la suta din obiect e atins, ponderat pe marimea blocurilor, etapa 30), `Categorie`, `Numaratoare`, `Progres` |
+| `comparare` | `pregateste(obiecte) -> Baza`, `compara(...) -> Comparare`, `compara_cu_oprire(..., continua) -> Option<Comparare>` (se opreste cel mult dupa un obiect, P8), `compara_texte(before, after, nume_referinta, nume_tinta) -> Option<TexteComparate>` (doua texte, fara server si fara instantaneu: acelasi drum pentru panoul de comparare offline din fereastra si pentru `gmotion compara-texte`; `None` daca un text e gol), `NUME_TEXT_LIPIT`, `setari_diferite(a, b)`, `diferente_ascunse(a, b)` (setari + hinturi de blocare, F-M3, + amprenta comentariilor, etapa 30), `ObiectPregatit::hinturi`, `ObiectPregatit::comentarii`, `Rand` (cu `modificat` si `creat`: din baza comparata, la `Lipsa` din martor, etapa 25; `exacta_curent`, amprenta exacta a versiunii din baza, F-D5; si `schimbat`, cat la suta din obiect e atins, ponderat pe marimea blocurilor, etapa 30), `Categorie`, `Numaratoare`, `Progres` |
 | `diferente` | `diferente_obiect(ref, cur) -> (Vec<Diferenta>, rezumat)`, `detalii_obiect(ref, cur, setari) -> Detalii` (in ce difera, linii +/-, `schimbat`, `mutate`, si cele doua semne de degradare: `segmente_pozitionale`, `instructiuni_retezate`), `plasari_obiect(ref, cur) -> Vec<Plasare>`, `Fel` (cu `Mutat`: acelasi bloc, in alt loc — vine pe doua randuri, ca in `core`), `Bucata`, `Marcaj` |
 
 | `deploy` | `aplica_create_or_alter`, `verifica_text_final(obiect, tip, text)`, `scrie(...)`, `scrie_cu_revenire(...)`, `DeDeployat`, `PasRevenire`, `ModImpartire`, `Raport` (cu `avertismente`), `avertismente(revenire) -> Vec<Avertisment>` (view-uri cu `SCHEMABINDING` si triggere existente in tinta: ce pierde `CREATE OR ALTER`, F-D8) |

@@ -259,31 +259,20 @@ fn durata_scurta(secunde: i64, l: Limba) -> String {
 /// Compararea offline din v3.4: doua bucati de cod lipite in ecran, fara
 /// server si fara instantaneu. Obiectul se numeste ca in machete.
 pub fn compara_offline(sursa: &str, tinta: &str, l: Limba) -> Result<Comparata, String> {
-    if sursa.trim().is_empty() || tinta.trim().is_empty() {
+    // pregatirea textelor si compararea lor stau in modul, nu aici: `cli`
+    // intra pe acelasi drum (`gmotion compara-texte`)
+    let Some(r) = modul::compara_texte(sursa, tinta, "Lipit", "Lipit") else {
         return Err(l
             .alege(
                 "lipeste cod in ambele panouri",
                 "paste code into both panels",
             )
             .to_string());
-    }
-    let obiect = |text: &str| gmotion_db::Obiect {
-        schema: "dbo".into(),
-        nume: "cod_lipit".into(),
-        tip: "P".into(),
-        definitie: text.to_string(),
-        setari: None,
-        modificat: None,
-        creat: None,
     };
-    let s = modul::pregateste(&[obiect(sursa)]);
-    let t = modul::pregateste(&[obiect(tinta)]);
-    let tinte = vec![("Lipit".to_string(), t)];
-    let comparare = modul::compara("Lipit", &s, &tinte, |_| {});
     Ok(Comparata {
-        randuri: comparare.randuri,
-        sursa: s,
-        tinte,
+        randuri: r.comparare.randuri,
+        sursa: r.referinta,
+        tinte: r.tinte,
         server: l
             .alege("comparare offline", "offline comparison")
             .to_string(),

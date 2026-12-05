@@ -2324,3 +2324,71 @@ fn json_da_json_si_cand_cade() {
     let o = ruleaza(&["baze", "--sursa", "/nu/exista.json"]);
     assert!(err(&o).starts_with("Eroare: "), "{}", err(&o));
 }
+
+/// CLAUDE.md §3: tot ce face fereastra se poate actiona si din `cli`.
+/// Compararea offline (lipeste Before / After si apasa Compara) intra pe
+/// `modul::compara_texte`, acelasi drum, deci `compara-texte` trebuie sa dea
+/// acelasi rand fara server si fara instantaneu.
+#[test]
+fn compara_texte_merge_fara_server_si_fara_instantaneu() {
+    let d = dir("compara-texte");
+    let before = d.join("before.sql");
+    let after = d.join("after.sql");
+    std::fs::write(&before, "CREATE PROC dbo.p AS\nSELECT 1\n").unwrap();
+    std::fs::write(&after, "CREATE PROC dbo.p AS\nSELECT 2\n").unwrap();
+    let (b, a) = (
+        before.to_str().unwrap().to_string(),
+        after.to_str().unwrap().to_string(),
+    );
+
+    let o = ruleaza(&["compara-texte", "--before", &b, "--after", &a]);
+    assert!(o.status.success(), "{}", err(&o));
+    let t = out(&o);
+    assert!(t.contains("dbo.cod_lipit"), "{t}");
+    assert!(t.contains("Martor: Before"), "{t}");
+    assert!(t.contains("diferit"), "{t}");
+
+    // `--json --detalii`: iesirea trebuie sa se parseze si sa spuna in ce difera
+    let o = ruleaza(&[
+        "--json",
+        "compara-texte",
+        "--before",
+        &b,
+        "--after",
+        &a,
+        "--detalii",
+    ]);
+    assert!(o.status.success(), "{}", err(&o));
+    let j: serde_json::Value = serde_json::from_str(&out(&o)).expect("JSON valid");
+    assert_eq!(j["referinta"], "Before");
+    assert_eq!(j["diferite"], 1);
+    assert_eq!(j["detalii"][0]["difera_in"], "cod");
+
+    // cod identic: niciun rand, dar cod de iesire 0
+    let o = ruleaza(&["compara-texte", "--before", &b, "--after", &b]);
+    assert!(o.status.success(), "{}", err(&o));
+    assert!(!out(&o).contains("dbo.cod_lipit"), "{}", out(&o));
+
+    // fisier gol si fisier lipsa: cod nenul si mesaj cu cod stabil pe erori
+    let gol = d.join("gol.sql");
+    std::fs::write(&gol, "   \n").unwrap();
+    let o = ruleaza(&[
+        "compara-texte",
+        "--before",
+        gol.to_str().unwrap(),
+        "--after",
+        &a,
+    ]);
+    assert!(!o.status.success());
+    assert!(err(&o).contains("GM-CLI-006"), "{}", err(&o));
+
+    let o = ruleaza(&[
+        "compara-texte",
+        "--before",
+        d.join("nu-exista.sql").to_str().unwrap(),
+        "--after",
+        &a,
+    ]);
+    assert!(!o.status.success());
+    assert!(err(&o).contains("GM-CLI-003"), "{}", err(&o));
+}

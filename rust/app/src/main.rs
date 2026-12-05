@@ -676,7 +676,10 @@ fn ruleaza() -> Result<(), String> {
                 arata(cu_ui.aplicatie(), FereastraCurand::ECRAN);
                 return;
             }
-            if s.app.is_none() {
+            // panoul de comparare offline sta peste ecranul de conectare, deci
+            // cat e deschis se arata conectarea, chiar daca o comparare e deja
+            // incarcata: altfel randul din bara s-ar aprinde degeaba
+            if s.app.is_none() || c_ui.get_offline() {
                 // Cat ruleaza compararea, formularul e blocat si nu se schimba:
                 // bataia ceasului (8 pe secunda) pune doar progresul. Pana pe
                 // 2026-11-25 refacea tot formularul (listele de baze, jurnalul)
@@ -1768,6 +1771,15 @@ fn ruleaza() -> Result<(), String> {
                         }
                     } else if let Some(u) = c_ui.upgrade() {
                         u.set_arata_ajutorul(true);
+                    }
+                }
+                // compararea offline: panoul peste ecranul de conectare. Se
+                // deschide si cand o comparare e deja incarcata — atunci
+                // `deseneaza` arata conectarea cat panoul e deschis.
+                if id == gmotion_app::meniu::ID_OFFLINE {
+                    if let Some(u) = c_ui.upgrade() {
+                        u.set_offline(true);
+                        u.set_offline_eroare(Default::default());
                     }
                 }
                 d();
