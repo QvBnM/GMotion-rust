@@ -54,9 +54,9 @@ pub const ECRANE: [EcranShell; 6] = [
         cu_taste: false,
     },
     EcranShell {
-        componenta: "FereastraMeniu",
-        prefix: "meniu",
-        fisier: "meniu.slint",
+        componenta: "FereastraIntrare",
+        prefix: "intrare",
+        fisier: "intrare.slint",
         numar: 4,
         cu_taste: true,
     },

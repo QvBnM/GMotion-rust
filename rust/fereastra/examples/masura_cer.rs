@@ -14,7 +14,7 @@
 use std::rc::Rc;
 use std::time::Instant;
 
-use gmotion_fereastra::{aplica_tema, CategorieMeniuUi, FereastraMeniu};
+use gmotion_fereastra::{aplica_tema, CategorieMeniuUi, FereastraIntrare};
 use slint::platform::software_renderer::{
     MinimalSoftwareWindow, PremultipliedRgbaColor, RepaintBufferType, TargetPixel,
 };
@@ -57,7 +57,7 @@ fn main() {
 
     let fereastra = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     slint::platform::set_platform(Box::new(Platforma(fereastra.clone()))).expect("platforma");
-    let ui = FereastraMeniu::new().expect("ecranul nu se creeaza");
+    let ui = FereastraIntrare::new().expect("ecranul nu se creeaza");
     aplica_tema(&ui, gmotion_fereastra::Mod::default());
     gmotion_fereastra::aplica_limba(&ui, Default::default());
     ui.set_categorii(categorii());

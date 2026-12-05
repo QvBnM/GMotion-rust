@@ -16,7 +16,7 @@ use std::rc::Rc;
 
 use gmotion_app::meniu::Meniu;
 use gmotion_fereastra::{
-    aplica_tema, AreAplicatie, CategorieMeniuUi, FereastraCurand, FereastraMeniu,
+    aplica_tema, AreAplicatie, CategorieMeniuUi, FereastraCurand, FereastraIntrare,
 };
 use gmotion_modul_diff_obiecte as modul;
 use slint::platform::software_renderer::{
@@ -64,7 +64,7 @@ fn main() {
 
     let fereastra = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     slint::platform::set_platform(Box::new(Platforma(fereastra.clone()))).expect("platforma");
-    let m = FereastraMeniu::new().expect("meniul nu se creeaza");
+    let m = FereastraIntrare::new().expect("meniul nu se creeaza");
     let c = FereastraCurand::din(m.aplicatie());
     aplica_tema(&m, tema);
     gmotion_fereastra::aplica_limba(&m, limba);
@@ -125,8 +125,8 @@ fn main() {
         println!("{} {w}x{h}", cale.display());
     };
     for (nume, ecran, intrare) in [
-        ("intrare.png", FereastraMeniu::ECRAN, true),
-        ("meniu.png", FereastraMeniu::ECRAN, false),
+        ("intrare.png", FereastraIntrare::ECRAN, true),
+        ("meniu.png", FereastraIntrare::ECRAN, false),
         ("curand.png", FereastraCurand::ECRAN, false),
     ] {
         m.set_intrare(intrare);
@@ -176,7 +176,7 @@ fn main() {
     // filmul: meniul, cadru la fiecare 500 ms
     if let Some(sec) = argument("--film").and_then(|s| s.parse::<u32>().ok()) {
         m.set_intrare(false);
-        m.aplicatie().set_ecran(FereastraMeniu::ECRAN);
+        m.aplicatie().set_ecran(FereastraIntrare::ECRAN);
         // steaua trece la 17 s in aplicatie; in film o cerem la 3 s, altfel
         // un film scurt n-ar prinde-o si n-am sti daca se deseneaza
         m.set_stea_la(3000);

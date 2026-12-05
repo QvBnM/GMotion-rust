@@ -2918,7 +2918,7 @@ mod teste {
         use std::cell::RefCell;
         let w = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
         let _ = slint::platform::set_platform(Box::new(Platforma(w)));
-        let ui = FereastraMeniu::new().expect("meniul de test");
+        let ui = FereastraIntrare::new().expect("meniul de test");
         aplica_tema(&ui, Mod::Intunecat);
         aplica_limba(&ui, texte::Limba::default());
         ui.set_categorii(slint::ModelRc::new(slint::VecModel::from(
@@ -3015,7 +3015,7 @@ mod teste {
     fn ecranele_spatiale_arata_la_fel_in_ambele_teme() {
         let w = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
         let _ = slint::platform::set_platform(Box::new(Platforma(w)));
-        let ui = FereastraMeniu::new().expect("meniul de test");
+        let ui = FereastraIntrare::new().expect("meniul de test");
         let sp = || {
             let g = slint::ComponentHandle::global::<Spatiu>(ui.aplicatie());
             (g.get_text(), g.get_rand(), g.get_accent(), g.get_linie())

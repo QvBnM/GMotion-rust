@@ -30,7 +30,7 @@ fn main() {
         "lista.slint",
         "editor.slint",
         "deploy.slint",
-        "meniu.slint",
+        "intrare.slint",
         "curand.slint",
     ] {
         for n in structuri_exportate(&citeste(f)) {

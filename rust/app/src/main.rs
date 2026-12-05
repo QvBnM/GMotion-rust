@@ -27,7 +27,7 @@ use gmotion_fereastra::{
     aplica_tema, goleste_previzualizarea, incarca_conectare, incarca_deploy, incarca_editarea,
     incarca_editor, incarca_jurnal, incarca_lista, incarca_previzualizare, AntetEditor, AntetLista,
     Aplicatie, AreAplicatie, CategorieMeniuUi, EditorDiferente, FereastraConectare,
-    FereastraCurand, FereastraDeploy, FereastraLista, FereastraMeniu, Mod, StareEditare,
+    FereastraCurand, FereastraDeploy, FereastraIntrare, FereastraLista, Mod, StareEditare,
 };
 use gmotion_modul_diff_obiecte as modul;
 use slint::ComponentHandle;
@@ -418,7 +418,7 @@ fn ruleaza() -> Result<(), String> {
     let lista_ui = FereastraLista::din(&aplicatie);
     let editor_ui = EditorDiferente::din(&aplicatie);
     let deploy_ui = FereastraDeploy::din(&aplicatie);
-    let meniu_ui = FereastraMeniu::din(&aplicatie);
+    let meniu_ui = FereastraIntrare::din(&aplicatie);
     let curand_ui = FereastraCurand::din(&aplicatie);
     // monitorul de cadre: ascuns implicit, `--fps` sau GMOTION_FPS=1
     let _ceas_cadre = porneste_monitorul_cadre(&aplicatie, &stare);
@@ -652,7 +652,7 @@ fn ruleaza() -> Result<(), String> {
                             };
                             m_ui.set_pas(text.into());
                         }
-                        arata(m_ui.aplicatie(), FereastraMeniu::ECRAN);
+                        arata(m_ui.aplicatie(), FereastraIntrare::ECRAN);
                     }
                 }
                 return;
@@ -1761,7 +1761,7 @@ fn ruleaza() -> Result<(), String> {
 /// fiecare cadru. La 1920x1080 facerea tine ~50 ms, iar desenarea imaginii
 /// costa ~2,7 ms pe cadru fata de un fond plin (`masura_cer`, 2026-11-28).
 /// De-aia ecranele de lucru n-o primesc: acolo se si deruleaza.
-fn asigura_cerul(m: &FereastraMeniu, c: &FereastraCurand, facut: &std::cell::Cell<(u32, u32)>) {
+fn asigura_cerul(m: &FereastraIntrare, c: &FereastraCurand, facut: &std::cell::Cell<(u32, u32)>) {
     let d = m.window().size();
     let (w, h) = (d.width.max(16), d.height.max(16));
     if facut.get() == (w, h) {
