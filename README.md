@@ -93,6 +93,21 @@ si trece. Detalii in `rust/core/CRATE.md`.
 
 ## Rulare
 
+**Fara compilare** (Windows 10/11): ultima versiune, compilata de GitHub la
+fiecare push, e mereu la acelasi link:
+
+```
+https://github.com/QvBnM/GMotion-rust/releases/download/ultima/gmotion-ui.exe
+```
+
+Se pune intr-un folder al tau si se porneste. De acolo inainte aplicatia
+verifica singura la pornire; cand exista o versiune noua, apare „Versiune
+noua" jos in bara laterala (si in Ajutor -> Despre): clic, si se
+actualizeaza si reporneste. Din linia de comanda: `gmotion actualizare`.
+Windows poate avertiza la prima pornire (exe nesemnat): More info -> Run
+anyway.
+
+
 **Aplicatia** (fara interfata grafica, functionala):
 
 ```

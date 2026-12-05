@@ -430,6 +430,8 @@ fn ruleaza() -> Result<(), String> {
     // Filtrul de evenimente se pune o singura data, mai jos, fiindca il
     // foloseste si tragerea fisierelor peste fereastra.
     let monitor_cadre = porneste_monitorul_cadre(&aplicatie, &stare);
+    // actualizarea: verificarea porneste acum, pe alt fir, si nu tine intrarea
+    let (reporneste, reface_actualizarea) = leaga_actualizarea(&aplicatie);
     // configurarea: un fisier stricat nu opreste fereastra, dar se spune
     let t = std::time::Instant::now();
     let cale_cfg = gmotion_platforma::cai::cale_configurare().ok();
@@ -568,6 +570,7 @@ fn ruleaza() -> Result<(), String> {
         let cer_facut = std::cell::Cell::new((0u32, 0u32));
         let sfera_barii: std::cell::Cell<Option<(bool, bool)>> = std::cell::Cell::new(None);
         let pasi_pornire = pasi_pornire.clone();
+        let reface_actualizarea = reface_actualizarea.clone();
         move || {
             // o redesenare cheama uneori alta din interiorul ei: un `changed`
             // din `.slint` (latimea de wrap) se declanseaza cand Rust citeste
@@ -614,6 +617,7 @@ fn ruleaza() -> Result<(), String> {
                 );
                 c_ui.set_text_despre(despre.as_str().into());
                 l_ui.set_text_despre(despre.into());
+                reface_actualizarea(c_ui.aplicatie());
             }
             // intrarea, o data pe sesiune, si ecranele „in curand" ale
             // zonelor care nu exista inca. Conectarea ramane exact ce era,
@@ -2022,7 +2026,168 @@ fn ruleaza() -> Result<(), String> {
     }
     // si cea care inca se scrie pe alt fir
     stare.borrow_mut().termina_salvarea();
+    // exe-ul a fost inlocuit: pornesc versiunea noua, cu aceleasi argumente
+    if reporneste.load(std::sync::atomic::Ordering::SeqCst) {
+        match gmotion_app::actualizare::reporneste() {
+            Ok(()) => tracing::info!(target: "gmotion::app", "repornesc pe versiunea noua"),
+            Err(e) => {
+                return Err(format!(
+                "Versiunea noua e pusa, dar nu am putut-o porni: {e}. Porneste aplicatia din nou."
+            ))
+            }
+        }
+    }
     Ok(())
+}
+
+/// Ce intoarce `leaga_actualizarea`: steagul de repornire si cum se rescrie
+/// textul din „Despre" in limba noua.
+type LegaturaActualizare = (
+    std::sync::Arc<std::sync::atomic::AtomicBool>,
+    Rc<dyn Fn(&Aplicatie)>,
+);
+
+/// Actualizarea (etapa 35): verificarea la pornire pe alt fir, butoanele
+/// globalului `Actualizare` (bara laterala si „Despre"), repornirea.
+/// Intoarce steagul pus cand exe-ul a fost inlocuit: dupa bucla de
+/// evenimente, aplicatia porneste versiunea noua.
+fn leaga_actualizarea(a: &Aplicatie) -> LegaturaActualizare {
+    use gmotion_app::actualizare as act;
+    use gmotion_fereastra::StareActualizare;
+    use std::sync::{atomic::AtomicBool, Arc, Mutex};
+
+    let reporneste = Arc::new(AtomicBool::new(false));
+    // versiunea de aplicat, gasita de ultima verificare
+    let de_aplicat: Arc<Mutex<Option<gmotion_platforma::actualizare::Manifest>>> = Arc::default();
+    let ruleaza = gmotion_platforma::actualizare::versiune_curenta().text();
+
+    // ultima stare: la schimbarea limbii, textul se scrie din nou
+    let ultima: Arc<Mutex<StareActualizare>> = Arc::new(Mutex::new(StareActualizare::Caut));
+    // textul se scrie in limba curenta a ferestrei
+    let pune_starea = {
+        let ruleaza = ruleaza.clone();
+        let ultima = ultima.clone();
+        move |a: &Aplicatie, s: &StareActualizare| {
+            if let Ok(mut u) = ultima.lock() {
+                *u = s.clone();
+            }
+            let l = gmotion_fereastra::texte::Limba::din_nume(
+                &a.global::<gmotion_fereastra::Texte>().get_cod_limba(),
+            )
+            .unwrap_or_default();
+            a.global::<gmotion_fereastra::Actualizare>()
+                .set_stare(gmotion_fereastra::text_actualizare(l, &ruleaza, s).into());
+        }
+    };
+
+    let cauta = {
+        let slab = a.as_weak();
+        let de_aplicat = de_aplicat.clone();
+        let pune_starea = pune_starea.clone();
+        move || {
+            let Some(a) = slab.upgrade() else { return };
+            let g = a.global::<gmotion_fereastra::Actualizare>();
+            if g.get_lucreaza() {
+                return;
+            }
+            g.set_lucreaza(true);
+            pune_starea(&a, &StareActualizare::Caut);
+            let slab = a.as_weak();
+            let de_aplicat = de_aplicat.clone();
+            let pune_starea = pune_starea.clone();
+            std::thread::spawn(move || {
+                let r = act::verifica();
+                let _ = slint::invoke_from_event_loop(move || {
+                    let Some(a) = slab.upgrade() else { return };
+                    let (s, m) = act::ce_arat(&r);
+                    let g = a.global::<gmotion_fereastra::Actualizare>();
+                    g.set_lucreaza(false);
+                    g.set_disponibila(m.is_some());
+                    g.set_versiune_noua(
+                        m.as_ref()
+                            .map(|m| m.commit_scurt().to_string())
+                            .unwrap_or_default()
+                            .into(),
+                    );
+                    if let Ok(mut d) = de_aplicat.lock() {
+                        *d = m;
+                    }
+                    pune_starea(&a, &s);
+                });
+            });
+        }
+    };
+
+    let aplica = {
+        let slab = a.as_weak();
+        let reporneste = reporneste.clone();
+        let pune_starea = pune_starea.clone();
+        move || {
+            let Some(a) = slab.upgrade() else { return };
+            let g = a.global::<gmotion_fereastra::Actualizare>();
+            let m = de_aplicat.lock().ok().and_then(|d| d.clone());
+            let Some(m) = m else { return };
+            if g.get_lucreaza() {
+                return;
+            }
+            g.set_lucreaza(true);
+            pune_starea(
+                &a,
+                &StareActualizare::Descarc {
+                    commit: m.commit_scurt().to_string(),
+                },
+            );
+            tracing::info!(target: "gmotion::app", commit = m.commit_scurt(), "actualizez");
+            let slab = a.as_weak();
+            let reporneste = reporneste.clone();
+            let pune_starea = pune_starea.clone();
+            std::thread::spawn(move || {
+                let r = act::aplica(&m);
+                let _ = slint::invoke_from_event_loop(move || {
+                    let Some(a) = slab.upgrade() else { return };
+                    match r {
+                        Ok(()) => {
+                            // inchiderea obisnuita (locul ferestrei, sesiunea),
+                            // apoi `ruleaza` porneste exe-ul nou
+                            reporneste.store(true, std::sync::atomic::Ordering::SeqCst);
+                            a.window()
+                                .dispatch_event(slint::platform::WindowEvent::CloseRequested);
+                        }
+                        Err(e) => {
+                            tracing::warn!(target: "gmotion::app", eroare = %e, "actualizarea a cazut");
+                            a.global::<gmotion_fereastra::Actualizare>()
+                                .set_lucreaza(false);
+                            pune_starea(&a, &StareActualizare::Eroare(e));
+                        }
+                    }
+                });
+            });
+        }
+    };
+
+    let g = a.global::<gmotion_fereastra::Actualizare>();
+    g.on_aplica(aplica);
+    g.on_cauta(cauta.clone());
+    act::curata_la_pornire();
+    if std::env::var_os(act::VAR_FARA_VERIFICARE).is_some() {
+        pune_starea(
+            a,
+            &StareActualizare::Eroare(format!(
+                "{} (verificarea la pornire e oprita)",
+                act::VAR_FARA_VERIFICARE
+            )),
+        );
+    } else {
+        cauta();
+    }
+    let reface: Rc<dyn Fn(&Aplicatie)> = Rc::new(move |a: &Aplicatie| {
+        let s = ultima
+            .lock()
+            .map(|u| u.clone())
+            .unwrap_or(StareActualizare::Caut);
+        pune_starea(a, &s);
+    });
+    (reporneste, reface)
 }
 
 /// Sfera din capul barii: aceeasi sfera ca marca, cu cupolele stinse cand

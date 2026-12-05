@@ -16,23 +16,23 @@ Decizia (varianta, costul, unde apare anuntul): `JURNAL.md`, 2026-12-04.
 
 ## Criterii de terminare
 
-- [ ] **Workflow** `.github/workflows/ultima-versiune.yml`: la push pe
+- [x] **Workflow** `.github/workflows/ultima-versiune.yml`: la push pe
       `main` sau `claude/**` compileaza pe Windows (release, `crt-static`, ca
       sa nu ceara Visual C++ Redistributable) si publica in release-ul
       `ultima`: `gmotion-ui.exe`, `gmotion.exe`, `versiune.json` (commit,
       branch, data commit-ului, marimea si SHA-256 ale fiecarui exe). Un
       push pe un branch mai vechi decat ce e publicat **nu** inlocuieste
       versiunea publicata (aceeasi regula ca `unelte/ultima-versiune`).
-- [ ] **Rularea vazuta verde pe GitHub**, si `versiune.json` din release
+- [x] **Rularea vazuta verde pe GitHub**, si `versiune.json` din release
       descarcat si citit de `gmotion actualizare --verifica` din container.
-- [ ] `platforma::actualizare`: citeste manifestul, compara cu commit-ul
+- [x] `platforma::actualizare`: citeste manifestul, compara cu commit-ul
       cu care a fost compilat binarul (`GMOTION_COMMIT`, pus de workflow),
       descarca, verifica marimea si SHA-256, inlocuieste exe-ul care ruleaza
       (redenumire, cu revenire daca pasul al doilea cade) si curata ce a
       ramas de la actualizarea trecuta. Teste pe fiecare ramura, fara retea.
-- [ ] Erori cu cod nou `GM-PLAT-*`, inregistrate in `JURNAL.md` si
+- [x] Erori cu cod nou `GM-PLAT-*`, inregistrate in `JURNAL.md` si
       `rust/platforma/CRATE.md`.
-- [ ] `cli`: `gmotion actualizare --verifica` si `gmotion actualizare`,
+- [x] `cli`: `gmotion actualizare --verifica` si `gmotion actualizare`,
       probate **pe binarul adevarat** cu o sursa locala
       (`GMOTION_ACTUALIZARE_URL=file://...`): versiune noua, aceeasi
       versiune, manifest stricat, exe cu SHA gresit (nu se inlocuieste
@@ -43,7 +43,7 @@ Decizia (varianta, costul, unde apare anuntul): `JURNAL.md`, 2026-12-04.
       doar atunci); acelasi lucru in Despre, unde se poate si cauta de mana.
       Dupa actualizare aplicatia reporneste singura. Fara retea sau fara
       GitHub: nimic in bara, motivul in jurnal si in Despre.
-- [ ] Textele noi trec prin `fereastra::texte`, in romana si engleza; fara
+- [x] Textele noi trec prin `fereastra::texte`, in romana si engleza; fara
       diacritice.
 - [ ] **Captura barii cu butonul**, in ambele teme, langa captura barii
       din `cercetare/machete/zone/aplicatie/`, si „da"-ul lui Mihai
@@ -72,6 +72,18 @@ Decizia (varianta, costul, unde apare anuntul): `JURNAL.md`, 2026-12-04.
 
 - **2026-12-05** Etapa pornita: Mihai a inchis etapa 34. Meniul nu mai
   exista (bara laterala cu zone), deci anuntul trece jos in bara (Mihai).
+
+- **2026-12-05** `gmotion actualizare` (probat pe binar: release fals prin
+  `file://`, si un binar compilat cu `GMOTION_COMMIT` vechi, care a gasit si
+  a pus versiunea noua). Workflow-ul: prima rulare verde (~20 min),
+  release-ul `ultima` are `gmotion-ui.exe` (20,7 MB), `gmotion.exe`,
+  `versiune.json`; exe-ul descarcat de la link are SHA-ul din manifest, iar
+  `gmotion actualizare --verifica` din container citeste release-ul real.
+  Fereastra: globalul `Actualizare`, butonul din josul barii, Despre,
+  repornirea dupa inchiderea obisnuita. Capturile in
+  `cercetare/machete/zone/aplicatie/bara-*-actualizare*.png`.
+  **Neprobat aici:** clicul real, descarcarea si repornirea in fereastra
+  (fara ecran); asta e proba lui Mihai.
 
 ## Ce a iesit altfel decat planul
 

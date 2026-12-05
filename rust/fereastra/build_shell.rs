@@ -264,10 +264,10 @@ pub fn shell_slint(
         importate.push("Tema");
     }
     s.push_str(&format!(
-        "import {{ Sfat, SfatAfisat, Cadre, MonitorCadre, BaraLaterala, ZonaUi }} from \"{ui}/comune.slint\";\n"
+        "import {{ Sfat, SfatAfisat, Cadre, MonitorCadre, BaraLaterala, ZonaUi, Actualizare }} from \"{ui}/comune.slint\";\n"
     ));
     // si in Rust: testele il citesc
-    s.push_str("export { Sfat, Cadre, ZonaUi }\n");
+    s.push_str("export { Sfat, Cadre, ZonaUi, Actualizare }\n");
     s.push_str(&format!(
         "import {{ {} }} from \"{ui}/fereastra.slint\";\n",
         importate.join(", ")

@@ -1,0 +1,178 @@
+//! Actualizarea din fereastra (etapa 35): verificarea la pornire, pe alt fir,
+//! textul din „Despre" si repornirea dupa inlocuire.
+//!
+//! **Se strica astfel:** verificarea tine firul ferestrei (pornirea asteapta
+//! reteaua), aplicatia anunta o versiune noua cand nu e (binar local, binar
+//! mai nou decat cel publicat), sau dupa inlocuire porneste fara argumentele
+//! cu care a fost pornita. Descarcarea si inlocuirea propriu-zise sunt in
+//! `platforma::actualizare`, aceleasi ca in `gmotion actualizare`.
+
+use gmotion_fereastra::StareActualizare;
+use gmotion_platforma::actualizare as act;
+
+/// Variabila care opreste verificarea de la pornire (probe, capturi, fara
+/// retea). Butonul din „Despre" merge si atunci.
+pub const VAR_FARA_VERIFICARE: &str = "GMOTION_FARA_ACTUALIZARE";
+
+/// Ce s-a aflat: verdictul, sau eroarea cu codul ei.
+pub type Rezultat = Result<act::Verdict, String>;
+
+/// Aduce manifestul publicat si il compara cu acest binar. Blocheaza: se
+/// cheama de pe alt fir.
+pub fn verifica() -> Rezultat {
+    let m = act::citeste_manifest(&act::Curl, &act::url_baza()).map_err(|e| e.to_string())?;
+    let v = act::compara(&act::versiune_curenta(), &m);
+    tracing::info!(target: "gmotion::app", verdict = ?verdict_scurt(&v), publicata = m.commit_scurt(), "actualizare verificata");
+    Ok(v)
+}
+
+fn verdict_scurt(v: &act::Verdict) -> &'static str {
+    match v {
+        act::Verdict::LaZi => "la_zi",
+        act::Verdict::Noua(_) => "noua",
+        act::Verdict::MaiNouaDecatPublicata(_) => "mai_noua",
+        act::Verdict::Local(_) => "local",
+    }
+}
+
+/// Ce se arata: starea din „Despre", si manifestul de aplicat daca exista o
+/// versiune noua (atunci apare butonul din bara). Doar `Noua` se anunta: un
+/// binar compilat local se inlocuieste din `gmotion actualizare --forteaza`.
+pub fn ce_arat(r: &Rezultat) -> (StareActualizare, Option<act::Manifest>) {
+    match r {
+        Err(e) => (StareActualizare::Eroare(e.clone()), None),
+        Ok(act::Verdict::LaZi) => (StareActualizare::LaZi, None),
+        Ok(act::Verdict::Noua(m)) => (
+            StareActualizare::Noua {
+                commit: m.commit_scurt().to_string(),
+                data: m.data.clone(),
+                mesaj: m.mesaj.clone(),
+            },
+            Some(m.clone()),
+        ),
+        Ok(act::Verdict::MaiNouaDecatPublicata(m)) => (
+            StareActualizare::MaiNoua {
+                commit: m.commit_scurt().to_string(),
+            },
+            None,
+        ),
+        Ok(act::Verdict::Local(m)) => (
+            StareActualizare::Local {
+                commit: m.commit_scurt().to_string(),
+                data: m.data.clone(),
+            },
+            None,
+        ),
+    }
+}
+
+/// Descarca si pune versiunea noua in locul executabilelor din directorul
+/// acestui program. Blocheaza: se cheama de pe alt fir.
+pub fn aplica(m: &act::Manifest) -> Result<(), String> {
+    let (director, nume) = unde_sunt().map_err(|e| e.to_string())?;
+    act::aplica(&act::Curl, &act::url_baza(), m, &director, &nume)
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+/// Sterge ce a ramas de la actualizarea trecuta (`*.vechi`). La pornire.
+pub fn curata_la_pornire() {
+    if let Ok((director, nume)) = unde_sunt() {
+        let n = act::curata(&director, &[nume.as_str(), "gmotion.exe", "gmotion"]);
+        if n > 0 {
+            tracing::info!(target: "gmotion::app", sterse = n, "curatat dupa actualizare");
+        }
+    }
+}
+
+/// Porneste din nou programul (exe-ul nou, acum la acelasi drum), cu
+/// aceleasi argumente.
+pub fn reporneste() -> std::io::Result<()> {
+    let exe = std::env::current_exe()?;
+    std::process::Command::new(exe)
+        .args(argumente_repornire(std::env::args()))
+        .spawn()
+        .map(|_| ())
+}
+
+/// Argumentele cu care repornesc: aceleasi, fara numele programului.
+pub fn argumente_repornire(toate: impl Iterator<Item = String>) -> Vec<String> {
+    toate.skip(1).collect()
+}
+
+fn unde_sunt() -> std::io::Result<(std::path::PathBuf, String)> {
+    let exe = std::env::current_exe()?;
+    let nume = exe
+        .file_name()
+        .and_then(|n| n.to_str())
+        .map(str::to_string)
+        .ok_or_else(|| std::io::Error::other("numele programului nu e text"))?;
+    let director = exe
+        .parent()
+        .map(std::path::Path::to_path_buf)
+        .ok_or_else(|| std::io::Error::other("programul nu are director"))?;
+    Ok((director, nume))
+}
+
+#[cfg(test)]
+mod teste {
+    use super::*;
+
+    fn manifest() -> act::Manifest {
+        act::Manifest {
+            format: 1,
+            commit: "b".repeat(40),
+            branch: "main".into(),
+            data: "2026-12-05T10:00:00Z".into(),
+            mesaj: "Bara".into(),
+            fisiere: Default::default(),
+        }
+    }
+
+    #[test]
+    fn doar_o_versiune_noua_se_anunta() {
+        let m = manifest();
+        let (s, de_aplicat) = ce_arat(&Ok(act::Verdict::Noua(m.clone())));
+        assert_eq!(de_aplicat, Some(m.clone()));
+        assert!(matches!(s, StareActualizare::Noua { ref commit, .. } if commit == "bbbbbbb"));
+        for v in [
+            act::Verdict::LaZi,
+            act::Verdict::Local(m.clone()),
+            act::Verdict::MaiNouaDecatPublicata(m.clone()),
+        ] {
+            assert_eq!(ce_arat(&Ok(v)).1, None);
+        }
+        let (s, de_aplicat) = ce_arat(&Err("[GM-PLAT-012] fara retea".into()));
+        assert_eq!(
+            s,
+            StareActualizare::Eroare("[GM-PLAT-012] fara retea".into())
+        );
+        assert_eq!(de_aplicat, None);
+    }
+
+    #[test]
+    fn repornirea_pastreaza_argumentele() {
+        let a = ["gmotion-ui.exe", "--tema", "luminos", "--fps"].map(String::from);
+        assert_eq!(
+            argumente_repornire(a.into_iter()),
+            vec!["--tema", "luminos", "--fps"]
+        );
+    }
+
+    #[test]
+    fn verificarea_spune_eroarea_cu_cod_fara_retea() {
+        // sursa locala inexistenta: fara retea, fara GitHub
+        static LACAT: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _l = LACAT.lock().unwrap_or_else(|e| e.into_inner());
+        std::env::set_var(act::VAR_URL, "file:///nu/exista/gmotion");
+        let r = verifica();
+        std::env::remove_var(act::VAR_URL);
+        if std::process::Command::new("curl")
+            .arg("--version")
+            .output()
+            .is_ok()
+        {
+            assert!(r.unwrap_err().contains("GM-PLAT-012"));
+        }
+    }
+}

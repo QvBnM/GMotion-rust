@@ -203,6 +203,27 @@ fn main() {
         scrie(&buf, nume);
     }
 
+    // etapa 35: butonul de versiune noua din josul barii, lata si stransa
+    {
+        let a = m.aplicatie();
+        let g = slint::ComponentHandle::global::<gmotion_fereastra::Actualizare>(a);
+        g.set_disponibila(true);
+        g.set_versiune_noua("1d4ce75".into());
+        a.set_zona_activa("conexiuni".into());
+        a.set_ecran(0);
+        for (nume, lata) in [
+            ("bara-lata-actualizare.png", true),
+            ("bara-stransa-actualizare.png", false),
+        ] {
+            a.set_bara_lata(lata);
+            a.set_bara_deschisa(false);
+            desen(&mut buf, 16);
+            scrie(&buf, nume);
+        }
+        g.set_disponibila(false);
+        a.set_bara_lata(true);
+    }
+
     // filmul: intrarea, cadru la fiecare 500 ms
     if let Some(sec) = argument("--film").and_then(|s| s.parse::<u32>().ok()) {
         m.aplicatie().set_ecran(FereastraIntrare::ECRAN);

@@ -28,6 +28,10 @@ export global Texte {
     in-out property <string> meniu-tagline;
     in-out property <string> bara-acasa;
     in-out property <string> bara-ingusteaza;
+    in-out property <string> actualizare-noua;
+    in-out property <string> actualizare-sfat;
+    in-out property <string> actualizare-cauta;
+    in-out property <string> actualizare-aplica;
     in-out property <string> bara-lateste;
     in-out property <string> grup-lucru;
     in-out property <string> grup-in-curand;
@@ -1152,6 +1156,70 @@ export component Marca inherits Rectangle {
     }
 }
 
+// ---- Actualizarea (etapa 35): starea vine din Rust (`gmotion_app`, care
+// verifica pe alt fir la pornire). Butonul din bara apare doar cand exista o
+// versiune noua; in „Despre" se vede mereu starea si se poate cauta de mana.
+export global Actualizare {
+    // ce scrie in „Despre": ce ruleaza, ce e publicat, sau de ce nu se stie
+    in-out property <string> stare;
+    // exista o versiune publicata mai noua: butonul din bara se arata
+    in-out property <bool> disponibila: false;
+    // commit-ul scurt al versiunii noi, langa eticheta din bara
+    in-out property <string> versiune-noua;
+    // se cauta sau se descarca: butoanele nu mai primesc clic
+    in-out property <bool> lucreaza: false;
+    callback cauta();
+    callback aplica();
+}
+
+// Butonul din josul barii laterale, deasupra temei: un punct chihlimbar si
+// „Versiune noua". Stransa, bara arata doar punctul; textul e in sfat.
+component ButonActualizare inherits Rectangle {
+    in property <bool> lat;
+    height: 34px;
+    background: za.has-hover && !Actualizare.lucreaza ? Tema.strat : transparent;
+    border-radius: 7px;
+    HorizontalLayout {
+        // punctul sta pe aceeasi verticala cu pictogramele zonelor
+        padding-left: root.lat ? 18px : 0;
+        padding-right: root.lat ? 10px : 0;
+        spacing: 17px;
+        alignment: root.lat ? LayoutAlignment.stretch : LayoutAlignment.center;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 8px; height: 8px; border-radius: 4px;
+                background: Tema.accent;
+                opacity: Actualizare.lucreaza ? 0.45 : 1;
+            }
+        }
+        if root.lat: Text {
+            text: Texte.actualizare-noua;
+            font-family: Tema.font-ui;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: Actualizare.lucreaza ? Tema.text-tert : Tema.text;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+        if root.lat: Text {
+            text: Actualizare.versiune-noua;
+            font-family: Tema.font-mono;
+            font-size: 10px;
+            color: Tema.text-tert;
+            vertical-alignment: center;
+        }
+    }
+    za := ZonaSfat {
+        sfat: Texte.actualizare-sfat;
+        mouse-cursor: Actualizare.lucreaza ? MouseCursor.default : MouseCursor.pointer;
+        clicked => {
+            if (!Actualizare.lucreaza) { Actualizare.aplica(); }
+        }
+    }
+}
+
 export component BaraLaterala inherits Rectangle {
     in property <[ZonaUi]> zone;
     // randurile de jos (configurare, ajutor), sub o linie
@@ -1340,6 +1408,13 @@ export component BaraLaterala inherits Rectangle {
                 activ: root.activa == z.id;
                 lat: root.cu-etichete;
                 apasat => { root.alege(z.id); }
+            }
+            // versiunea noua (etapa 35), doar cand exista: deasupra temei,
+            // ca sa nu mute tema si limba din locul lor obisnuit
+            if Actualizare.disponibila: VerticalLayout {
+                padding-left: root.cu-etichete ? 4px : 0;
+                padding-right: root.cu-etichete ? 8px : 0;
+                ButonActualizare { lat: root.cu-etichete; }
             }
             // tema si limba: ultimele din bara, sub zone. Stau unul sub
             // altul si lata, si stransa — in 64 px nu incap alaturi.
@@ -1892,6 +1967,28 @@ export component Despre inherits Rectangle {
                         font-size: 13px;
                         color: Tema.text-secundar;
                         wrap: word-wrap;
+                    }
+                    // actualizarea (etapa 35): starea si butoanele
+                    Text {
+                        text: Actualizare.stare;
+                        font-family: Tema.font-ui;
+                        font-size: 13px;
+                        color: Tema.text;
+                        wrap: word-wrap;
+                    }
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 8px;
+                        Buton {
+                            text: Texte.actualizare-cauta;
+                            apasabil: !Actualizare.lucreaza;
+                            apasat => { Actualizare.cauta(); }
+                        }
+                        if Actualizare.disponibila: ButonPrincipal {
+                            text: Texte.actualizare-aplica;
+                            activ: !Actualizare.lucreaza;
+                            apasat => { Actualizare.aplica(); }
+                        }
                     }
                     // `AboutSlint` are culorile lui, gandite pe fond deschis: in
                     // modul intunecat versiunea de sub sigla nu se vedea

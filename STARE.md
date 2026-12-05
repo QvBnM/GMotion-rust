@@ -6,7 +6,7 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-12-05 · etapa 35 ACTIVA (`etape/35-actualizare-automata.md`), actualizarea automata · branch `claude/clever-cerf-hjk2qh`
+**Actualizat:** 2026-12-05 · etapa 35 ACTIVA (`etape/35-actualizare-automata.md`), actualizarea automata: cod gata, release `ultima` publicat · branch `claude/clever-cerf-hjk2qh`
 (pornit din `claude/admiring-mccarthy-o6s86e`, acelasi commit; etapa 34 inchisa de Mihai)
 **Poarta:** verde (887 de teste; paritate Python/Rust). Pe Linux sare wasm32
 si windows-msvc — tintele nu sunt instalate in container (`rustup target add`), deci
@@ -40,11 +40,35 @@ cd rust && cargo build --release -p gmotion-cli
 
 ## Urmatorul pas concret
 
-**2026-12-05, etapa 35 — actualizarea automata, ACTIVA.** Mihai a inchis
-etapa 34. Exista `platforma::actualizare` cu teste. Raman, in ordine:
-`gmotion actualizare` in `cli`, workflow-ul GitHub (release `ultima`),
-butonul jos in bara laterala (aprobat de Mihai, vizibil doar cand exista
-versiune noua) si in Despre, repornirea.
+**2026-12-05, etapa 35 — actualizarea automata, ACTIVA. Codul e gata; ramane
+proba ta pe Windows si „da"-ul pe captura barii.**
+
+Exe-ul se compileaza pe GitHub la fiecare push (`.github/workflows/
+ultima-versiune.yml`, ~20 min) si sta mereu la acelasi link. Release-ul
+`ultima` exista deja (commit `1d4ce75`); urmatorul push il inlocuieste cu
+versiunea care are si butonul din bara.
+
+**Ce astept de la tine:**
+
+1. Dupa ce se termina build-ul acestui push (pagina Actions pe GitHub,
+   „ultima-versiune" verde), descarca o data, cu browserul:
+   `https://github.com/QvBnM/GMotion-rust/releases/download/ultima/gmotion-ui.exe`
+   intr-un folder al tau (nu `Program Files`) si porneste-l. Ajutor (F1) ->
+   Despre trebuie sa scrie `Versiunea: 0.1.0 <commit> (<data>)` si
+   „Rulezi ultima versiune publicata."
+2. La urmatorul meu push, dupa build, porneste-l din nou: jos in bara apare
+   „Versiune noua". Clic: se descarca, se inchide si porneste singur pe
+   versiunea noua. Daca nu, trimite-mi jurnalul (Despre arata calea) si
+   cauta in el `gmotion::platforma` si `actualizare`.
+3. „Da" pe captura barii cu butonul:
+   `cercetare/machete/zone/aplicatie/bara-lata-actualizare-1440x900.png`
+   (si `-stransa-`, si `-luminos`).
+
+**Capcane:** curl din Windows nu ia proxy-ul din setarile Windows; daca
+reteaua firmei cere proxy, Despre arata `GM-PLAT-012` cu mesajul lui curl
+(atunci se trece pe WinHTTP, `JURNAL.md` 2026-12-04). Un exe pornit din
+`unelte\porneste.bat` (compilat local) nu anunta niciodata versiune noua:
+nu stie din ce commit e. `GMOTION_FARA_ACTUALIZARE=1` opreste verificarea.
 
 **Etapa 34 (inchisa 2026-12-05), ce era aici inainte** — intrebarile 2-3 de
 mai jos raman deschise pentru Mihai:

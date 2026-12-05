@@ -15,6 +15,7 @@ diferenta se cere inainte, nu se explica dupa (CLAUDE.md §10).
 | `offline-1440x900.png` | `../capturi/offline.png` | `captura_conectare --offline` |
 | `offline-obiecte-1440x900.png` | (nu e in macheta) lista de obiecte a unui instantaneu | `captura_conectare --offline --obiecte` |
 | `curand-1440x900.png` | `../capturi/curand-kit.png` | `captura_intrare` |
+| `bara-lata-actualizare-1440x900.png`, `bara-stransa-actualizare-1440x900.png` (si `-luminos`) | `bara-lata` / `bara-stransa` de mai sus: aceeasi bara, cu butonul „Versiune noua" deasupra temei (etapa 35, abatere aprobata de Mihai) | `captura_intrare` (`--tema luminos`) |
 
 ```
 cargo run --release -p gmotion-app --example captura_intrare -- <director>

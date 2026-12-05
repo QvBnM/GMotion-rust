@@ -1,6 +1,6 @@
 # gmotion-fereastra
 
-<!-- api-hash: 649a4956e928c56d -->
+<!-- api-hash: 71d7905b5185a656 -->
 
 ## Rol
 
@@ -56,6 +56,7 @@ etapa care a atins-o: 28 (tabelele in comparare).
 | `incarca_coloana_lista(ui, lista)` | coloana ingusta din editor: aceleasi randuri ca lista intreaga, construite intr-un singur loc |
 | `ajutor(limba)`, `AJUTOR`, `AJUTOR_EN` | textul ferestrei de ajutor (F1), acelasi pe toate ecranele |
 | `text_despre(limba, versiune, jurnal, date)` | textul ecranului „Despre" (din Ajutor, etapa 25): versiunea, licentele componentelor terte, caile jurnalului si datelor; sub el, `AboutSlint` (atribuirea ceruta de licenta Slint) |
+| `StareActualizare`, `text_actualizare(limba, ruleaza, stare)`; globalul Slint `Actualizare` (`stare`, `disponibila`, `versiune-noua`, `lucreaza`, `cauta()`, `aplica()`) | actualizarea (etapa 35): textul din „Despre" (ce ruleaza, ce e publicat, eroarea cu cod) si butonul „Versiune noua" din josul barii laterale, aratat doar cand `disponibila`. Fereastra nu verifica nimic: starea o pune aplicatia |
 | `text_probleme(probleme, limba)`, `StareEditare::probleme` | mesajul „textul final nu se mai compileaza: linia N: ..." din editor, in limba aleasa (etapa 26); `RezultatDeploy::Scris::stricate` |
 | „Alege locul" (in `editor.slint`, `alege-*`) | un clic pe un bloc din Martor imparte Modificata in chenarele locurilor (din `loc` al randurilor, ca la tragere); un clic pe chenar cheama `plaseaza`; Esc renunta. Textele `alege_*` in `texte` |
 | `leaga_editarea(ui)`, `linii_editare_ui(text)`, `model_editor::{linii_sintaxa, LINII_SINTAXA_LA_SCRIERE}` | sintaxa cat scrii in campul de editare (etapa 25): randuri colorate desenate peste `TextInput`, pozitionate pe caractere si taburi; peste 5.000 de linii, text simplu |

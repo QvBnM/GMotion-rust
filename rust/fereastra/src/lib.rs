@@ -111,6 +111,88 @@ pub fn text_despre(
     )
 }
 
+/// Ce se stie despre actualizare, pentru textul din „Despre" (etapa 35).
+/// Datele vin din `platforma::actualizare`, traduse de aplicatie: fereastra
+/// nu depinde de platforma.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StareActualizare {
+    /// Verificarea ruleaza.
+    Caut,
+    LaZi,
+    /// Exista o versiune publicata mai noua: commit scurt, data, mesaj.
+    Noua {
+        commit: String,
+        data: String,
+        mesaj: String,
+    },
+    /// Ruleaza ceva mai nou decat ce e publicat.
+    MaiNoua {
+        commit: String,
+    },
+    /// Binar compilat local: nu se stie din ce commit.
+    Local {
+        commit: String,
+        data: String,
+    },
+    /// Se descarca versiunea noua.
+    Descarc {
+        commit: String,
+    },
+    /// Mesajul erorii, cu codul ei (`[GM-PLAT-012] ...`).
+    Eroare(String),
+}
+
+/// Textul starii actualizarii, in limba data: ce ruleaza si ce s-a aflat.
+pub fn text_actualizare(l: texte::Limba, ruleaza: &str, s: &StareActualizare) -> String {
+    let ce = match s {
+        StareActualizare::Caut => l
+            .alege(
+                "Caut versiunea publicata...",
+                "Looking for the published version...",
+            )
+            .to_string(),
+        StareActualizare::LaZi => l
+            .alege(
+                "Rulezi ultima versiune publicata.",
+                "You are running the latest published version.",
+            )
+            .to_string(),
+        StareActualizare::Noua {
+            commit,
+            data,
+            mesaj,
+        } => format!(
+            "{} {commit} ({}): {mesaj}",
+            l.alege("Versiune noua publicata:", "New version published:"),
+            data.get(..10).unwrap_or(data)
+        ),
+        StareActualizare::MaiNoua { commit } => format!(
+            "{} {commit}.",
+            l.alege(
+                "Rulezi o versiune mai noua decat cea publicata,",
+                "You are running a newer version than the published one,"
+            )
+        ),
+        StareActualizare::Local { commit, data } => format!(
+            "{} {commit} ({}).",
+            l.alege(
+                "Versiune compilata local, nu se stie din ce commit. Ultima publicata:",
+                "Locally built version, its commit is unknown. Latest published:"
+            ),
+            data.get(..10).unwrap_or(data)
+        ),
+        StareActualizare::Descarc { commit } => format!(
+            "{} {commit}...",
+            l.alege("Descarc si verific", "Downloading and checking")
+        ),
+        StareActualizare::Eroare(e) => format!(
+            "{} {e}",
+            l.alege("Nu s-a putut verifica:", "Could not check:")
+        ),
+    };
+    format!("{} {ruleaza}\n{ce}", l.alege("Versiunea:", "Version:"))
+}
+
 /// Ajutorul in romana.
 pub const AJUTOR: &str = "\
 GMotion compara obiectele programabile (proceduri, functii, view-uri, \
@@ -4585,6 +4667,44 @@ mod teste {
         assert!(ro.ends_with("(+2 altele)"), "{ro}");
         let en = text_probleme(&p, texte::Limba::Engleza);
         assert!(en.contains("line 1: BEGIN without END"), "{en}");
+    }
+
+    #[test]
+    fn actualizarea_spune_ce_ruleaza_si_ce_e_publicat() {
+        use StareActualizare as S;
+        let noua = S::Noua {
+            commit: "bbbbbbb".into(),
+            data: "2026-12-05T10:00:00Z".into(),
+            mesaj: "Bara".into(),
+        };
+        let t = text_actualizare(texte::Limba::Romana, "0.1.0 aaaaaaa", &noua);
+        assert_eq!(
+            t,
+            "Versiunea: 0.1.0 aaaaaaa\nVersiune noua publicata: bbbbbbb (2026-12-05): Bara"
+        );
+        for l in texte::Limba::toate() {
+            for s in [
+                S::Caut,
+                S::LaZi,
+                noua.clone(),
+                S::MaiNoua { commit: "c".into() },
+                S::Local {
+                    commit: "c".into(),
+                    data: "d".into(),
+                },
+                S::Descarc { commit: "c".into() },
+                S::Eroare("[GM-PLAT-012] x".into()),
+            ] {
+                let t = text_actualizare(l, "0.1.0", &s);
+                assert!(t.contains("0.1.0") && t.lines().count() == 2, "{t}");
+            }
+        }
+        assert!(text_actualizare(
+            texte::Limba::Engleza,
+            "1",
+            &S::Eroare("[GM-PLAT-012] x".into())
+        )
+        .contains("GM-PLAT-012"));
     }
 
     #[test]

@@ -3246,3 +3246,10 @@ dar evenimentul winit trece prin filtrul ferestrei
 
 Drop-ul nu se poate proba in containerul de Linux, fara ecran: logica
 alegerii are teste, dar ca evenimentul chiar ajunge se vede numai pe Windows.
+
+**Completare 2026-12-05.** Meniul de pe tot ecranul a disparut intre timp
+(bara laterala cu zone), deci anuntul trece jos in bara, deasupra temei
+(Mihai). Aplicatia nu anunta un binar compilat local (n-are commit) si nu
+„actualizeaza" inapoi unul mai nou decat cel publicat; din `cli`, ambele
+doar cu `--forteaza`. Dupa inlocuire, aplicatia se inchide pe drumul
+obisnuit (locul ferestrei, sesiunea) si abia apoi porneste exe-ul nou.
