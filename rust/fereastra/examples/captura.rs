@@ -116,8 +116,9 @@ fn main() {
             .iter()
             .map(|x| slint::SharedString::from(x.eticheta()))
             .collect();
-        ui.set_limbi(slint::ModelRc::new(slint::VecModel::from(etichete)));
-        ui.set_limba_aleasa(Limba::toate().iter().position(|x| *x == limba).unwrap_or(0) as i32);
+        let ap = gmotion_fereastra::AreAplicatie::aplicatie(&ui);
+        ap.set_limbi(slint::ModelRc::new(slint::VecModel::from(etichete)));
+        ap.set_limba_aleasa(Limba::toate().iter().position(|x| *x == limba).unwrap_or(0) as i32);
     }
     // fara lista, coloana din stanga ar iesi goala in captura
     ui.set_latime_lista(0.0);

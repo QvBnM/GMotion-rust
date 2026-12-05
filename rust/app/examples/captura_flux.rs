@@ -110,8 +110,6 @@ fn main() {
     incarca_lista(
         &lista_ui,
         &AntetLista {
-            sursa_baza: &a[2],
-            tinta_baza: &a[3],
             servere: &server,
             in_plan: app
                 .lista()

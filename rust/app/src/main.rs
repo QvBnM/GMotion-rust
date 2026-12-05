@@ -474,14 +474,13 @@ fn ruleaza() -> Result<(), String> {
             .map(|x| slint::SharedString::from(x.eticheta()))
             .collect();
         let indice = Limba::toate().iter().position(|x| *x == l).unwrap_or(0) as i32;
-        macro_rules! pe_fiecare {
-            ($($ui:expr),*) => {$({
-                gmotion_fereastra::aplica_limba(&$ui, l);
-                $ui.set_limbi(slint::ModelRc::new(slint::VecModel::from(etichete.clone())));
-                $ui.set_limba_aleasa(indice);
-            })*};
-        }
-        pe_fiecare!(conectare_ui, lista_ui, editor_ui, deploy_ui);
+        // textele sunt globale pe `Aplicatie`, deci ajunge un ecran; lista
+        // de limbi si cea aleasa stau si ele pe shell, fiindca de acolo le
+        // ia bara laterala (singurul loc cu comutatorul, 2026-12-05)
+        gmotion_fereastra::aplica_limba(&conectare_ui, l);
+        let a = gmotion_fereastra::AreAplicatie::aplicatie(&conectare_ui);
+        a.set_limbi(slint::ModelRc::new(slint::VecModel::from(etichete.clone())));
+        a.set_limba_aleasa(indice);
     };
     pune_limba(limba_aleasa);
 
@@ -493,12 +492,7 @@ fn ruleaza() -> Result<(), String> {
     // butonul de tema: schimba modul pe toate ecranele si il tine minte
     // comutatorul de limba: schimba textele pe toate ecranele si le tine minte
     let alege_limba = {
-        let (c_ui, l_ui, e_ui, d_ui) = (
-            conectare_ui.as_weak(),
-            lista_ui.as_weak(),
-            editor_ui.as_weak(),
-            deploy_ui.as_weak(),
-        );
+        let c_ui = conectare_ui.as_weak();
         let cale_cfg = cale_cfg.clone();
         Rc::new(move |i: i32| {
             use gmotion_fereastra::texte::Limba;
@@ -508,15 +502,10 @@ fn ruleaza() -> Result<(), String> {
             else {
                 return;
             };
-            macro_rules! pe_fiecare {
-                ($($ui:expr),*) => {$(
-                    if let Some(u) = $ui.upgrade() {
-                        gmotion_fereastra::aplica_limba(&u, l);
-                        u.set_limba_aleasa(i);
-                    }
-                )*};
+            if let Some(u) = c_ui.upgrade() {
+                gmotion_fereastra::aplica_limba(&u, l);
+                gmotion_fereastra::AreAplicatie::aplicatie(&u).set_limba_aleasa(i);
             }
-            pe_fiecare!(c_ui, l_ui, e_ui, d_ui);
             if let Some(cale) = cale_cfg.as_ref() {
                 stare::salveaza_in_configurare(cale, "limba", |c| c.limba = l.nume().to_string());
             }
@@ -652,7 +641,20 @@ fn ruleaza() -> Result<(), String> {
                 // fiecare rol. Asa se vede fara sa intri in zona de conexiuni.
                 let (b, t) = (&s.conectare.sursa, &s.conectare.baza);
                 a.set_before_nume(gmotion_app::meniu::nume_conexiune(b, limba).into());
-                a.set_after_nume(gmotion_app::meniu::nume_conexiune(t, limba).into());
+                // cu mai multe baze modificate incape doar numarul lor, ca
+                // in antetul listei de pana acum
+                let baze = s.baze();
+                a.set_after_nume(
+                    match baze.as_slice() {
+                        [] | [_] => gmotion_app::meniu::nume_conexiune(t, limba),
+                        multe => format!(
+                            "{} {}",
+                            multe.len(),
+                            s.conectare.limba.alege("baze", "databases")
+                        ),
+                    }
+                    .into(),
+                );
                 let (b_ok, t_ok) = (
                     gmotion_app::meniu::stare_buna(&b.stare),
                     gmotion_app::meniu::stare_buna(&t.stare),
@@ -731,19 +733,9 @@ fn ruleaza() -> Result<(), String> {
             // referinta cu care a rulat compararea, nu ce scrie acum in
             // formular: formularul se poate schimba intre timp (F-A3)
             let referinta = s.referinta.clone();
-            let baze = s.baze();
             let bara = s.text_bara_lista(limba);
             let verificare = s.text_verificare(limba);
             let progres = s.progres_recomparare(limba);
-            // antetul arata o singura tinta: cu mai multe, cate sunt
-            let baza = match baze.as_slice() {
-                [una] => una.clone(),
-                multe => format!(
-                    "{} {}",
-                    multe.len(),
-                    s.conectare.limba.alege("baze", "databases")
-                ),
-            };
             let server = s.server.clone();
             let app = s.app.as_mut().expect("verificat mai sus");
             // timpii pe bucati (debug): o redesenare lenta spune unde a stat
@@ -761,8 +753,6 @@ fn ruleaza() -> Result<(), String> {
                 incarca_lista(
                     &l_ui,
                     &AntetLista {
-                        sursa_baza: &referinta,
-                        tinta_baza: &baza,
                         servere: &server,
                         in_plan: app.lista().in_plan().len(),
                     },
@@ -1040,26 +1030,26 @@ fn ruleaza() -> Result<(), String> {
         }};
     }
 
-    // Comutatorul de limba si butonul de tema, la fel pe fiecare ecran: schimba
-    // toate ecranele, tin minte alegerea, redeseneaza.
-    macro_rules! limba_si_tema {
-        ($ui:expr, $ecran:literal) => {{
-            let al = alege_limba.clone();
-            let d = deseneaza.clone();
-            $ui.on_alege_limba(move |i| {
-                actiune($ecran, "alege_limba", &format!("{:?}", (&i,)), false);
-                al(i);
-                d();
-            });
-            let a = alege_tema.clone();
-            let d = deseneaza.clone();
-            $ui.on_alege_tema(move |intunecat| {
-                actiune($ecran, "alege_tema", &format!("{:?}", (&intunecat,)), false);
-                a(intunecat);
-                // hasura e pictata in culorile modului
-                d();
-            });
-        }};
+    // Comutatorul de limba si butonul de tema: un singur loc, in josul barii
+    // laterale (macheta zonelor, 2026-12-05). Pana atunci erau in antetul
+    // fiecarui ecran, adica patru locuri pentru acelasi comutator.
+    {
+        let bara = gmotion_fereastra::AreAplicatie::aplicatie(&conectare_ui);
+        let al = alege_limba.clone();
+        let d = deseneaza.clone();
+        bara.on_alege_limba(move |i| {
+            actiune("bara", "alege_limba", &format!("{:?}", (&i,)), false);
+            al(i);
+            d();
+        });
+        let a = alege_tema.clone();
+        let d = deseneaza.clone();
+        bara.on_alege_tema(move |intunecat| {
+            actiune("bara", "alege_tema", &format!("{:?}", (&intunecat,)), false);
+            a(intunecat);
+            // hasura e pictata in culorile modului
+            d();
+        });
     }
 
     // --- ecranul de conectare
@@ -1079,7 +1069,6 @@ fn ruleaza() -> Result<(), String> {
         let timeout = std::time::Duration::from_millis(cfg.timeout_descoperire_ms);
         pe_stare!(conectare_ui.on_cauta_servere(|st, sursa| st.cauta_servere(sursa, timeout)));
         pe_stare!(conectare_ui.on_server_ales(|st, sursa, server| st.server_ales(sursa, &server)));
-        limba_si_tema!(conectare_ui, "conectare");
         pe_stare!(conectare_ui.on_aceeasi_conexiune_comutata(|st| st.comuta_aceeasi_conexiune()));
         pe_stare!(conectare_ui.on_schimba_certificatul(|st| st.comuta_certificatul()));
         let d = deseneaza.clone();
@@ -1276,7 +1265,6 @@ fn ruleaza() -> Result<(), String> {
         // recompararea: acelasi drum ca prima comparare, revizuirea ramane
         pe_stare!(lista_ui.on_recompara(|st| st.compara()));
         pe_stare!(lista_ui.on_anuleaza_recompararea(|st| st.anuleaza()));
-        limba_si_tema!(lista_ui, "lista");
         // indicele randului apasat, nu cel selectat (V9)
         pe_comanda!(lista_ui.on_comuta_revizuit(|i| match indice(i) {
             Some(p) => Comanda::ComutaRevizuitLa(p),
@@ -1378,7 +1366,6 @@ fn ruleaza() -> Result<(), String> {
         pe_comanda!(deploy_ui.on_scoate_din_plan(|baza, id| {
             Comanda::ScoateDinPlan(baza.to_string(), id.to_string())
         }));
-        limba_si_tema!(deploy_ui, "deploy");
         // garda: se recitesc ambele baze si se compara amprentele
         pe_stare!(deploy_ui.on_verifica_baza(|st| st.porneste_garda()));
         // textul final la SQL Server, fara efecte (etapa 26)
@@ -1634,7 +1621,6 @@ fn ruleaza() -> Result<(), String> {
                 },
             );
         });
-        limba_si_tema!(editor_ui, "editor");
     }
 
     // ceasul care aduce progresul compararii de pe celalalt fir. Bate tot
@@ -1758,9 +1744,35 @@ fn ruleaza() -> Result<(), String> {
     }
     {
         // bara laterala: zonele, si cele trei stari ale barii
-        pe_stare!(aplicatie.on_alege_zona(|st, id| {
-            st.meniu.deschide_id(&id);
-        }));
+        {
+            // Ajutorul nu e un ecran: se deschide peste cel de acum, acolo
+            // unde exista (conectare si lista). Restul id-urilor sunt zone.
+            let s = stare.clone();
+            let d = deseneaza.clone();
+            let (c_ui, l_ui) = (conectare_ui.as_weak(), lista_ui.as_weak());
+            aplicatie.on_alege_zona(move |id| {
+                actiune("bara", "alege_zona", &format!("{:?}", (&id,)), false);
+                let pe_lista = {
+                    let st = &mut *s.borrow_mut();
+                    let pe_lista = st
+                        .app
+                        .as_ref()
+                        .is_some_and(|a| a.ecran() == gmotion_app::rutare::Ecran::Lista);
+                    st.meniu.deschide_id(&id);
+                    pe_lista
+                };
+                if id == gmotion_app::meniu::ID_AJUTOR {
+                    if pe_lista {
+                        if let Some(u) = l_ui.upgrade() {
+                            u.set_arata_ajutorul(true);
+                        }
+                    } else if let Some(u) = c_ui.upgrade() {
+                        u.set_arata_ajutorul(true);
+                    }
+                }
+                d();
+            });
+        }
         pe_stare!(aplicatie.on_deschide_bara(|st| st.meniu.deschide_bara()));
         pe_stare!(aplicatie.on_inchide_bara(|st| st.meniu.inchide_bara()));
         pe_stare!(aplicatie.on_comuta_latimea_barii(|st| st.meniu.comuta_latimea()));

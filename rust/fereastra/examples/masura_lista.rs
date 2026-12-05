@@ -116,8 +116,6 @@ fn main() {
         lista.filtreaza_stare(None);
 
         let antet = AntetLista {
-            sursa_baza: "CharismaDev",
-            tinta_baza: "CharismaProd",
             servere: "srv-dev → srv-prod · comparat la 14:32",
             in_plan: 12,
         };

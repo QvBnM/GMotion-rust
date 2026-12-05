@@ -3131,3 +3131,28 @@ mobila; stergerea ar scoate plasa de siguranta.
 Rust-ul trece paritatea pe baze reale.
 
 ---
+
+---
+
+## 2026-12-05 — Ecranele de lucru n-au antet propriu: marca, bazele, tema si limba stau in bara
+
+**Context.** Cu bara laterala permanenta, fiecare ecran isi mai purta inca o
+data identitatea: semnul `g•motion` in antet, Before / After cu numele
+bazelor, si cate un comutator de tema si de limba. Pe editor, numele bazelor
+apareau de trei ori: in antet, in bara, si in capul fiecarui panou.
+
+**Alternative.** (a) raman si in antet, ca sa se vada si cu bara stransa;
+(b) un singur loc, bara.
+
+**Motiv.** (b). Macheta zonelor nu are antet pe ecranele de lucru, iar patru
+comutatoare de limba inseamna patru locuri unde se poate strica acelasi
+lucru. `Semn` s-a sters cu totul: marca are o singura implementare, `Marca`,
+in capul barii.
+
+**Consecinte.** `Antet` pastreaza numele locului si comenzile ecranului;
+ecranul listei nu mai are antet deloc. `limbi` / `limba-aleasa` /
+`alege-tema` / `alege-limba` au urcat pe `Aplicatie` (shell), de unde le ia
+bara. `AntetLista` a pierdut `sursa_baza` si `tinta_baza`. Ajutorul nu mai e
+„in curand": nu e un ecran, se deschide peste cel de acum, deci
+`Meniu::deschide_id` il refuza explicit. Trei teste de clic cautau butoane la
+coordonate scrise de mana si au cazut: cauta acum, ca restul.

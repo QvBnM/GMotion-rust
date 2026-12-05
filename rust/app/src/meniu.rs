@@ -36,8 +36,11 @@ const ZONE_FIXE: [(&str, Grup, bool, &str, &str); 5] = [
     ("configurare", Grup::Jos, false, "cfg", ""),
 ];
 
-/// Zona de ajutor, ultima, cu tasta ei.
-const AJUTOR: (&str, Grup, bool, &str, &str) = ("ajutor", Grup::Jos, false, "ajt", "F1");
+/// Ajutorul, ultimul, cu tasta lui. **Nu e un ecran**: se deschide peste cel
+/// de acum, deci nu poarta pastila „in curand" si nu devine zona aleasa
+/// (vezi `deschide_id`).
+pub const ID_AJUTOR: &str = "ajutor";
+const AJUTOR: (&str, Grup, bool, &str, &str) = (ID_AJUTOR, Grup::Jos, true, "ajt", "F1");
 
 /// O zona din bara laterala.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -203,6 +206,13 @@ impl Meniu {
 
     /// Deschide zona cu id-ul dat. Intoarce `true` daca exista.
     pub fn deschide_id(&mut self, id: &str) -> bool {
+        // ajutorul se arata peste ecranul de acum, nu in locul lui: daca ar
+        // deveni zona aleasa, randul lui ar ramane aprins peste ecranul
+        // celeilalte zone
+        if id == ID_AJUTOR {
+            self.bara.deschisa = false;
+            return false;
+        }
         let Some(i) = self.zone.iter().position(|z| z.id == id) else {
             return false;
         };
@@ -411,6 +421,21 @@ mod teste {
         assert!(m.in_curand().is_none(), "conexiunile exista");
         assert!(m.deschide_id("kit-sql"));
         assert_eq!(m.in_curand().map(|z| z.id.as_str()), Some("kit-sql"));
+    }
+
+    #[test]
+    fn ajutorul_nu_devine_zona_aleasa() {
+        // se deschide peste ecranul de acum: randul lui nu se aprinde si
+        // zona ramane cea dinainte. Si nu poarta pastila „in curand".
+        let mut m = meniu();
+        m.sari_intrarea();
+        m.deschide_id("conexiuni");
+        m.deschide_bara();
+        assert!(!m.deschide_id(ID_AJUTOR));
+        assert_eq!(m.zona().id, "conexiuni");
+        assert!(!m.bara.deschisa, "bara ramane deschisa peste ajutor");
+        let ajutor = m.zone().iter().find(|z| z.id == ID_AJUTOR).unwrap();
+        assert!(ajutor.disponibila, "ajutorul exista, nu e „in curand\"");
     }
 
     #[test]

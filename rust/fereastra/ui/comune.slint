@@ -610,27 +610,8 @@ export component Bifa inherits Rectangle {
     }
 }
 
-// --- piesele care tin ecranele impreuna: semnul, antetul, tema
-
-// Semnul g•motion: acelasi pe toate ecranele.
-export component Semn inherits HorizontalLayout {
-    in property <length> marime: 18px;
-    alignment: start;
-    spacing: 0px;
-    horizontal-stretch: 0;
-    Text { text: "g"; font-family: Tema.font-ui; font-size: root.marime; font-weight: 600; color: Tema.text; vertical-alignment: center; }
-    Rectangle {
-        width: root.marime * 0.47;
-        Rectangle {
-            width: root.marime * 0.37;
-            height: self.width;
-            y: parent.height / 2 - 1px;
-            border-radius: self.width / 2;
-            background: Tema.accent;
-        }
-    }
-    Text { text: "motion"; /* text-permis: marca */ font-family: Tema.font-ui; font-size: root.marime; font-weight: 600; color: Tema.text; vertical-alignment: center; letter-spacing: -0.4px; }
-}
+// --- piesele care tin ecranele impreuna: antetul si tema. Marca sta
+// intr-un singur loc, in capul barii laterale (`Marca`).
 
 // Butonul dedicat temei: o iconita (luna / soare); la clic arata cele doua
 // moduri si le alegi de acolo. Modul se schimba in Rust (`aplica_tema`).
@@ -1182,7 +1163,14 @@ export component BaraLaterala inherits Rectangle {
     in property <string> after-nume;
     in property <bool> before-ok;
     in property <bool> after-ok;
+    // limbile si cea aleasa, pentru comutatorul din josul barii
+    in property <[string]> limbi;
+    in property <int> limba-aleasa;
     callback alege(string);
+    // tema si limba stau in josul barii, nu in antetul fiecarui ecran: un
+    // singur loc pentru acelasi comutator (macheta zonelor, 2026-12-05)
+    callback alege-tema(bool /* intunecat */);
+    callback alege-limba(int);
     // apasare pe bara stransa: o deschide
     callback deschide();
     // butonul care ingusteaza / lateste bara
@@ -1339,11 +1327,35 @@ export component BaraLaterala inherits Rectangle {
             padding-top: 8px;
             padding-bottom: 8px;
             alignment: start;
+            // randurile de jos stau lipite de marginea de jos: spatiul gol
+            // il ia lista de zone de deasupra
+            vertical-stretch: 0;
             for z in root.jos: RandZona {
                 zona: z;
                 activ: root.activa == z.id;
                 lat: root.cu-etichete;
                 apasat => { root.alege(z.id); }
+            }
+            // tema si limba: ultimele din bara, sub zone. Stau unul sub
+            // altul si lata, si stransa — in 64 px nu incap alaturi.
+            VerticalLayout {
+                padding-top: 6px;
+                padding-left: root.cu-etichete ? 9px : 0;
+                spacing: 2px;
+                alignment: start;
+                vertical-stretch: 0;
+                HorizontalLayout {
+                    alignment: root.cu-etichete ? LayoutAlignment.start : LayoutAlignment.center;
+                    ButonTema { alege(i) => { root.alege-tema(i); } }
+                }
+                HorizontalLayout {
+                    alignment: root.cu-etichete ? LayoutAlignment.start : LayoutAlignment.center;
+                    ButonLimba {
+                        limbi: root.limbi;
+                        aleasa: root.limba-aleasa;
+                        alege(i) => { root.alege-limba(i); }
+                    }
+                }
             }
         }
     }
@@ -1382,10 +1394,14 @@ export component EticRol inherits HorizontalLayout {
     }
 }
 
+// Antetul unui ecran de lucru: numele locului si comenzile lui.
+//
+// **Fara marca si fara numele bazelor**: de cand exista bara laterala, ea
+// poarta si marca, si Before / After, pe toate ecranele. Un al doilea semn
+// si inca o pereche de nume in fiecare antet insemnau acelasi lucru spus de
+// doua sau de trei ori (macheta zonelor, 2026-12-05).
 export component Antet inherits Rectangle {
     in property <string> loc;
-    in property <string> sursa;
-    in property <string> tinta;
     // acelasi material ca ecranul (Mihai, 2026-11-27: „sculptat"); jos, o
     // muchie fina, fara umbra
     in property <brush> fond: Tema.suprafata;
@@ -1395,20 +1411,7 @@ export component Antet inherits Rectangle {
         padding-left: 24px;
         padding-right: 16px;
         spacing: 22px;
-        VerticalLayout { alignment: center; Semn { } }
         if root.loc != "": Text { text: root.loc; font-family: Tema.font-ui; font-size: 13px; color: Tema.text-secundar; vertical-alignment: center; }
-        if root.sursa != "": HorizontalLayout {
-            spacing: 10px;
-            alignment: start;
-            horizontal-stretch: 0;
-            // rolurile, pe fiecare ecran (Mihai, 2026-11-25): martorul e baza
-            // de referinta, modificata e cea care a primit schimbari
-            EticRol { text: Texte.martor; martor: true; }
-            Text { text: root.sursa; font-family: Tema.font-ui; font-size: 13px; font-weight: 500; color: Tema.text; vertical-alignment: center; }
-            Text { text: "→"; font-family: Tema.font-mono; font-size: 13px; color: Tema.text-tert; vertical-alignment: center; }
-            EticRol { text: Texte.modificata; martor: false; }
-            Text { text: root.tinta; font-family: Tema.font-ui; font-size: 13px; font-weight: 500; color: Tema.text; vertical-alignment: center; }
-        }
         Rectangle { horizontal-stretch: 1; }
         @children
     }

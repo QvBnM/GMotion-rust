@@ -8,7 +8,7 @@
 // (`deploy::StareDeploy::poate_scrie`), al doilea din `model_deploy::rezumat`.
 
 import { ListView } from "std-widgets.slint";
-import { Texte, Tema, ButonLimba, Buton, Antet, ButonTema, Card, Zona, BaraDerulare, ButonInchide } from "comune.slint";
+import { Texte, Tema, Buton, Antet, Card, Zona, BaraDerulare, ButonInchide } from "comune.slint";
 
 export struct PasDeployUi {
     nr: string,
@@ -104,11 +104,6 @@ export component FereastraDeploy inherits Rectangle {
     callback scoate-din-plan(string /* baza */, string /* schema.nume */);
     // planul acopera mai multe baze: randurile arata in care se scriu
     in property <bool> mai-multe-baze;
-    callback alege-tema(bool);
-    // comutatorul de limba: etichetele si indicele ales vin din Rust
-    in property <[string]> limbi;
-    in property <int> limba-aleasa;
-    callback alege-limba(int);
     callback ecran-complet();
 
     FocusScope {
@@ -120,18 +115,11 @@ export component FereastraDeploy inherits Rectangle {
 
         VerticalLayout {
             Antet {
-                sursa: root.referinta;
-                tinta: root.tinta;
                 VerticalLayout {
                     alignment: center;
                     Text { text: Texte.doar-scripturi; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; }
                 }
                 VerticalLayout { alignment: center; Buton { text: Texte.inapoi-la-lista; apasat => { root.inapoi-lista(); } } }
-                VerticalLayout { alignment: center; ButonTema { alege(i) => { root.alege-tema(i); } }
-                }
-                VerticalLayout {
-                    alignment: center;
-                    ButonLimba { limbi: root.limbi; aleasa: root.limba-aleasa; alege(i) => { root.alege-limba(i); } } }
             }
 
             HorizontalLayout {

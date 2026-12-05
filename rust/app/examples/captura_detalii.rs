@@ -104,15 +104,14 @@ fn main() {
             .iter()
             .map(|x| slint::SharedString::from(x.eticheta()))
             .collect();
-        ui.set_limbi(slint::ModelRc::new(slint::VecModel::from(etichete)));
-        ui.set_limba_aleasa(Limba::toate().iter().position(|x| *x == limba).unwrap_or(0) as i32);
+        let ap = gmotion_fereastra::AreAplicatie::aplicatie(&ui);
+        ap.set_limbi(slint::ModelRc::new(slint::VecModel::from(etichete)));
+        ap.set_limba_aleasa(Limba::toate().iter().position(|x| *x == limba).unwrap_or(0) as i32);
     }
     let incarca = |ui: &FereastraLista, app: &Aplicatie| {
         incarca_lista(
             ui,
             &AntetLista {
-                sursa_baza: &a[2],
-                tinta_baza: &a[3],
                 servere: &server,
                 in_plan: app.lista().in_plan().len(),
             },

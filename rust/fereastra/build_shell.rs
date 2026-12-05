@@ -294,6 +294,10 @@ pub fn shell_slint(
     s.push_str("    in property <image> sfera-bara;\n");
     s.push_str("    in property <bool> bara-lata: true;\n");
     s.push_str("    in property <bool> bara-deschisa;\n");
+    s.push_str("    in property <[string]> limbi;\n");
+    s.push_str("    in property <int> limba-aleasa;\n");
+    s.push_str("    callback alege-tema(bool);\n");
+    s.push_str("    callback alege-limba(int);\n");
     s.push_str("    in property <string> before-nume;\n");
     s.push_str("    in property <string> after-nume;\n");
     s.push_str("    in property <bool> before-ok;\n");
@@ -339,7 +343,7 @@ pub fn shell_slint(
     // umbra peste continut, cat bara stransa e deschisa: un clic pe ea o
     // inchide, ca in macheta
     s.push_str("    if root.bara-deschisa && !root.bara-lata: Rectangle {\n        x: root.bara-lat; y: 0; width: root.width - root.bara-lat; height: root.height;\n        background: #0508119e;\n        TouchArea { clicked => { root.inchide-bara(); } }\n    }\n");
-    s.push_str("    if root.bara-lat > 0px: BaraLaterala {\n        x: 0; y: 0; width: root.bara-desen; height: root.height;\n        zone: root.zone-bara;\n        jos: root.zone-bara-jos;\n        activa: root.zona-activa;\n        sfera: root.sfera-bara;\n        lata: root.bara-lata;\n        deschisa: root.bara-deschisa;\n        before-nume: root.before-nume;\n        after-nume: root.after-nume;\n        before-ok: root.before-ok;\n        after-ok: root.after-ok;\n        alege(id) => { root.alege-zona(id); }\n        deschide => { root.deschide-bara(); }\n        comuta-latimea => { root.comuta-latimea-barii(); }\n    }\n");
+    s.push_str("    if root.bara-lat > 0px: BaraLaterala {\n        x: 0; y: 0; width: root.bara-desen; height: root.height;\n        zone: root.zone-bara;\n        jos: root.zone-bara-jos;\n        activa: root.zona-activa;\n        sfera: root.sfera-bara;\n        lata: root.bara-lata;\n        deschisa: root.bara-deschisa;\n        before-nume: root.before-nume;\n        after-nume: root.after-nume;\n        before-ok: root.before-ok;\n        after-ok: root.after-ok;\n        limbi: root.limbi;\n        limba-aleasa: root.limba-aleasa;\n        alege-tema(i) => { root.alege-tema(i); }\n        alege-limba(i) => { root.alege-limba(i); }\n        alege(id) => { root.alege-zona(id); }\n        deschide => { root.deschide-bara(); }\n        comuta-latimea => { root.comuta-latimea-barii(); }\n    }\n");
     // sfatul la hover, unul pentru toata fereastra, deasupra ecranelor
     s.push_str("    SfatAfisat { x: 0; y: 0; width: root.width; height: root.height; }\n");
     // monitorul de cadre (`--fps`), deasupra a tot

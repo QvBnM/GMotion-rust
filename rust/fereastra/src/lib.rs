@@ -1611,8 +1611,6 @@ pub fn incarca_editarea(ui: &EditorDiferente, e: &StareEditare) {
 
 /// Datele din antetul listei.
 pub struct AntetLista<'a> {
-    pub sursa_baza: &'a str,
-    pub tinta_baza: &'a str,
     /// „srv-dev → srv-prod · comparat la 14:32"
     pub servere: &'a str,
     /// Cate obiecte sunt in planul de deploy.
@@ -1830,8 +1828,6 @@ pub fn incarca_lista(ui: &FereastraLista, antet: &AntetLista, lista: &model_list
     let (revizuite, total) = lista.progres_revizuire();
 
     ui.set_tigla_hasura(tigla_hasura(mod_curent(ui)));
-    ui.set_sursa_baza(antet.sursa_baza.into());
-    ui.set_tinta_baza(antet.tinta_baza.into());
     ui.set_servere(antet.servere.into());
     ui.set_numar_deploy(antet.in_plan.to_string().into());
     ui.set_progres_revizuite(format!("{revizuite}/{total}").into());
@@ -4296,8 +4292,6 @@ mod teste {
 
     fn antet_lista() -> AntetLista<'static> {
         AntetLista {
-            sursa_baza: "CharismaDev",
-            tinta_baza: "CharismaProd",
             servere: "srv-dev → srv-prod",
             in_plan: 2,
         }
@@ -5006,9 +5000,14 @@ mod teste {
             ["baza true Prod", "baza false Test", "bifa"]
         );
 
-        // Setari din antet, apoi „Schimba" din fereastra lui
+        // Setari din antet, apoi „Schimba" din fereastra lui. Locul lui nu
+        // se scrie de mana: legaturile din antet se muta ori de cate ori
+        // intra sau iese ceva din banda de sus.
         assert!(!ui.get_arata_setarile());
-        clic(1187.0, 30.0);
+        (900..1440).step_by(4).any(|x| {
+            clic(x as f32, 30.0);
+            ui.get_arata_setarile()
+        });
         assert!(ui.get_arata_setarile(), "Setari se deschide din antet");
         // de la mijloc in jos: un clic in afara ferestrei mici o inchide
         let apasat = (440..520).step_by(4).any(|y| {
@@ -5276,8 +5275,11 @@ mod teste {
         };
 
         // unde e campul serverului sursa nu se scrie de mana: se cauta, cu
-        // clicuri pe coloana din stanga si o tasta de proba
-        let gasit = (0..800)
+        // clicuri pe coloana din stanga si o tasta de proba. Cautarea
+        // incepe **sub antet**: de cand marca a plecat de acolo (bara
+        // laterala o poarta), taburile Conectare / Sesiuni stau in stanga,
+        // iar un clic orb in banda de sus ar schimba tabul.
+        let gasit = (70..800)
             .step_by(4)
             .map(|y| y as f32)
             .find(|&y| {
@@ -5315,7 +5317,8 @@ mod teste {
         ui.on_parola_schimbata(move |sursa, t| pa.borrow_mut().push((sursa, t.to_string())));
         let mut gasit = false;
         for x in [160.0f32, 360.0, 560.0, 760.0, 960.0] {
-            for y in (0..800).step_by(4).map(|y| y as f32) {
+            // tot sub antet, din acelasi motiv
+            for y in (70..800).step_by(4).map(|y| y as f32) {
                 clic(x, y);
                 tasteaza("s");
                 gasit = parole.borrow().last().is_some_and(|(sursa, _)| *sursa);
@@ -5860,12 +5863,14 @@ mod teste {
         tasta(Key::Escape.into());
         assert!(!ui.get_arata_harta(), "Esc inchide harta");
 
-        // butonul din bara: primul buton din dreapta progresului
+        // butonul din bara: primul buton din dreapta progresului. Randul e
+        // primul din ecran: lista nu mai are antet propriu (bara laterala
+        // poarta marca si bazele), deci banda incepe de sus.
         let x = (600..1440)
             .step_by(4)
             .map(|x| x as f32)
             .find(|&x| {
-                clic(x, 60.0 + 22.0);
+                clic(x, 6.0 + 22.0);
                 ui.get_arata_harta()
             })
             .expect("butonul Harta raspunde la clic");

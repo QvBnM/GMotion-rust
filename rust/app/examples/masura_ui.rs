@@ -73,8 +73,6 @@ fn main() {
         gmotion_fereastra::incarca_lista(
             &ui,
             &AntetLista {
-                sursa_baza: "Ref",
-                tinta_baza: "C1",
                 servere: "S",
                 in_plan: 0,
             },

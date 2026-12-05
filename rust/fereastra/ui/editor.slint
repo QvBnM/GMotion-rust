@@ -20,7 +20,7 @@ export struct TabUi {
     previzualizare: bool,
     editat: bool,
 }
-import { Texte, Tema, ButonLimba, Semn, ButonTema, Bucati, Jumatate, RandUi, MarcajUi, LiniePrevizualizareUi, CampText, PastilaBloc, Chenar, LinieUi, BucatiEditare, BaraDerulare, EticRol, ZonaSfat, ButonInchide, Sapat } from "comune.slint";
+import { Texte, Tema, Bucati, Jumatate, RandUi, MarcajUi, LiniePrevizualizareUi, CampText, PastilaBloc, Chenar, LinieUi, BucatiEditare, BaraDerulare, EticRol, ZonaSfat, ButonInchide, Sapat } from "comune.slint";
 
 // Insula care pluteste peste panza.
 component Tasta inherits Rectangle {
@@ -305,11 +305,6 @@ export component EditorDiferente inherits Rectangle {
     callback comuta-plierea(bool);
     callback comuta-alaturat(bool);
     callback editeaza-textul-final();
-    callback alege-tema(bool);
-    // comutatorul de limba: etichetele si indicele ales vin din Rust
-    in property <[string]> limbi;
-    in property <int> limba-aleasa;
-    callback alege-limba(int);
     callback ecran-complet();
     callback comuta-omis();
     callback aplica-diferenta(int);
@@ -1862,22 +1857,15 @@ export component EditorDiferente inherits Rectangle {
                 padding-left: 18px;
                 padding-right: 14px;
                 spacing: 10px;
-                VerticalLayout { alignment: center; Semn { marime: 17px; } }
-                Despartitor { }
                 VerticalLayout { alignment: center; ButonInsula { height: 32px; text: Texte.lista-scurt; tasta: "Esc"; apasat => { root.inapoi-lista(); } } }
                 VerticalLayout { alignment: center; ButonInsula { height: 32px; text: "‹"; tasta: "Ctrl K"; apasat => { root.obiect-anterior(); } } }
                 VerticalLayout { alignment: center; ButonInsula { height: 32px; text: "›"; tasta: "Ctrl J"; apasat => { root.obiect-urmator(); } } }
                 Despartitor { }
-                HorizontalLayout {
-                    spacing: 8px;
-                    horizontal-stretch: 1;
-                    alignment: start;
-                    EticRol { text: Texte.martor; martor: true; }
-                    Text { text: root.sursa-baza; font-family: Tema.font-mono; font-size: 13px; color: Tema.text; vertical-alignment: center; overflow: elide; }
-                    Text { text: "→"; font-family: Tema.font-ui; font-size: 13px; color: Tema.text-secundar; vertical-alignment: center; }
-                    EticRol { text: Texte.modificata; martor: false; }
-                    Text { text: root.tinta-baza; font-family: Tema.font-mono; font-size: 13px; color: Tema.text; vertical-alignment: center; overflow: elide; }
-                }
+                // Numele bazelor nu mai stau aici: fiecare panou isi poarta
+                // rolul si baza lui (`p-cap` din macheta), iar bara laterala
+                // le arata pe amandoua. De trei ori acelasi lucru pe acelasi
+                // ecran era prea mult (macheta zonelor, 2026-12-05).
+                Rectangle { horizontal-stretch: 1; }
                 // progresul revizuirii; pe ecrane inguste lasa loc numelor
                 if root.width > 1200px: VerticalLayout {
                     width: 150px;
@@ -1898,8 +1886,6 @@ export component EditorDiferente inherits Rectangle {
                 VerticalLayout { alignment: center; ButonInsula { height: 32px; text: root.revizuit ? Texte.revizuit-bifat : Texte.revizuit; tasta: "Ctrl R"; fel: root.revizuit ? 2 : 0; apasat => { root.comuta-revizuit(); } } }
                 VerticalLayout { alignment: center; ButonInsula { height: 32px; text: root.in-plan ? Texte.in-plan-bifat : Texte.in-plan; tasta: "Ctrl I"; fel: 1; apasat => { root.adauga-in-plan(); } } }
                 VerticalLayout { alignment: center; ButonInsula { height: 32px; text: Texte.deploy + " (" + root.numar-deploy + ")"; activ: root.numar-deploy > 0; apasat => { root.deschide-deploy(); } } }
-                VerticalLayout { alignment: center; ButonTema { alege(i) => { root.alege-tema(i); } } }
-                VerticalLayout { alignment: center; ButonLimba { limbi: root.limbi; aleasa: root.limba-aleasa; alege(i) => { root.alege-limba(i); } } }
             }
         }
 

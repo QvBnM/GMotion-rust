@@ -11,7 +11,7 @@
 // ecran, in `src/scara.rs`.
 
 import { ListView } from "std-widgets.slint";
-import { Texte, Tema, ButonLimba, Buton, ButonPrincipal, Antet, ButonTema, Card, Zona, Ajutor, Despre, Rotitor, BaraDerulare, ZonaSfat } from "comune.slint";
+import { Texte, Tema, Buton, ButonPrincipal, Antet, Card, Zona, Ajutor, Despre, Rotitor, BaraDerulare, ZonaSfat } from "comune.slint";
 
 // Un server gasit in retea, cu etichetele din raspunsul SSRP.
 export struct ServerGasitUi {
@@ -765,11 +765,6 @@ export component FereastraConectare inherits Rectangle {
     // etapele compararii, cu durata fiecareia
     in property <[EtapaUi]> etape;
     callback reia(int);
-    callback alege-tema(bool);
-    // comutatorul de limba: etichetele si indicele ales vin din Rust
-    in property <[string]> limbi;
-    in property <int> limba-aleasa;
-    callback alege-limba(int);
     callback ecran-complet();
     // fereastra s-a redimensionat: Rust pune scara (`src/scara.rs`)
     callback dimensiune-schimbata();
@@ -840,11 +835,6 @@ export component FereastraConectare inherits Rectangle {
             }
             VerticalLayout { alignment: center; Legatura { text: Texte.setari; apasat => { root.arata-setarile = true; } } }
             VerticalLayout { alignment: center; Legatura { text: Texte.ajutor-tasta; apasat => { root.arata-ajutorul = true; root.ajutor(); } } }
-            VerticalLayout { alignment: center; ButonTema { alege(i) => { root.alege-tema(i); } } }
-            VerticalLayout {
-                alignment: center;
-                ButonLimba { limbi: root.limbi; aleasa: root.limba-aleasa; alege(i) => { root.alege-limba(i); } }
-            }
         }
 
         // corpul, cel mult 1760 px, centrat: pe un monitor lat nu se intinde

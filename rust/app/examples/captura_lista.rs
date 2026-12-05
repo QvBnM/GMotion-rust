@@ -137,14 +137,40 @@ fn main() {
         .and_then(|n| gmotion_fereastra::texte::Limba::din_nume(n))
         .unwrap_or_default();
     gmotion_fereastra::aplica_limba(&ui, limba);
+    // bara laterala, ca in aplicatie: de cand exista ea, ecranele de lucru
+    // n-au marca in antet. O captura fara bara ar arata alt ecran decat
+    // vede omul.
+    {
+        let m = gmotion_app::meniu::Meniu::nou(&[modul::NUME]);
+        let (lucru, jos) = gmotion_app::meniu::zone_ui(&m, limba);
+        let ap = gmotion_fereastra::AreAplicatie::aplicatie(&ui);
+        ap.set_zone_bara(lucru);
+        ap.set_zone_bara_jos(jos);
+        ap.set_zona_activa(modul::NUME.into());
+        ap.set_bara_lata(true);
+        ap.set_sfera_bara(gmotion_fereastra::cer::sfera_stare(160, 0.09, true, true));
+        ap.set_before_nume(a[2].clone().into());
+        ap.set_after_nume(tinta_baza.clone().into());
+        ap.set_before_ok(true);
+        ap.set_after_ok(true);
+        let etichete: Vec<slint::SharedString> = gmotion_core::Limba::toate()
+            .iter()
+            .map(|x| slint::SharedString::from(x.eticheta()))
+            .collect();
+        ap.set_limbi(slint::ModelRc::new(slint::VecModel::from(etichete)));
+        ap.set_limba_aleasa(
+            gmotion_core::Limba::toate()
+                .iter()
+                .position(|x| *x == limba)
+                .unwrap_or(0) as i32,
+        );
+    }
     // fereastra are marime inainte de incarcare: latimea de wrap vine din ea
     ui.show().expect("fereastra nu se arata");
     fereastra.set_size(slint::PhysicalSize::new(w, h));
     incarca_lista(
         &ui,
         &AntetLista {
-            sursa_baza: &a[2],
-            tinta_baza: &tinta_baza,
             servere: &server,
             in_plan: lista.in_plan().len(),
         },
@@ -188,8 +214,18 @@ fn main() {
     fereastra.draw_if_needed(|rd| {
         rd.render(&mut buf, w as usize);
     });
-    // dupa primul cadru panoul are latimea adevarata: ca in aplicatie
-    // (`changed coloane-wrap`), previzualizarea se reface la ea
+    // dupa primul cadru coloanele au latimea adevarata: ca in aplicatie
+    // (`changed coloane-wrap`), lista si previzualizarea se refac la ea.
+    // Fara asta, numele obiectelor ies taiate la cateva litere, fiindca
+    // bugetul de caractere s-a calculat pe o coloana de latime zero.
+    incarca_lista(
+        &ui,
+        &AntetLista {
+            servere: &server,
+            in_plan: lista.in_plan().len(),
+        },
+        lista,
+    );
     if let Some((sursa, tinta, setari)) = app.texte_obiect() {
         incarca_previzualizare(&ui, sursa, tinta, &setari);
     }
