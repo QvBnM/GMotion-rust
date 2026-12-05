@@ -2390,7 +2390,7 @@ fn compara_texte_merge_fara_server_si_fara_instantaneu() {
         &a,
     ]);
     assert!(!o.status.success());
-    assert!(err(&o).contains("GM-PLAT-016"), "{}", err(&o));
+    assert!(err(&o).contains("GM-DB-015"), "{}", err(&o));
 
     // UTF-16LE cu BOM (asa salveaza SSMS „Unicode"): acelasi cititor ca in
     // fereastra, deci acelasi rezultat. Cu `read_to_string` ar fi cazut.
@@ -2409,4 +2409,85 @@ fn compara_texte_merge_fara_server_si_fara_instantaneu() {
     ]);
     assert!(o.status.success(), "{}", err(&o));
     assert!(out(&o).contains("dbo.cod_lipit"), "{}", out(&o));
+}
+
+/// Instantaneul ca sursa a unei singure parti, ca in panoul offline din
+/// fereastra: `--before fisier.json --before-obiect BAZA:schema.nume`.
+#[test]
+fn compara_texte_ia_un_obiect_dintr_un_instantaneu() {
+    let d = dir("compara-texte-instantaneu");
+    let snap = d.join("snap.json");
+    scrie_instantaneu(&snap);
+    let s = snap.to_str().unwrap().to_string();
+
+    // fara --before-obiect, un .json nu se ghiceste: mesajul listeaza ce are
+    let o = ruleaza(&["compara-texte", "--before", &s, "--after", &s]);
+    assert!(!o.status.success());
+    let e = err(&o);
+    assert!(e.contains("--before-obiect"), "{e}");
+    assert!(e.contains("Referinta:dbo.pClienti"), "{e}");
+
+    // un obiect care nu e acolo: tot cu lista, nu doar „nu exista"
+    let o = ruleaza(&[
+        "compara-texte",
+        "--before",
+        &s,
+        "--before-obiect",
+        "Referinta:dbo.nuExista",
+        "--after",
+        &s,
+        "--after-obiect",
+        "Client1:dbo.pClienti",
+    ]);
+    assert!(!o.status.success());
+    assert!(err(&o).contains("GM-CLI-005"), "{}", err(&o));
+
+    // acelasi obiect din doua baze: exact compararea din panoul offline
+    let o = ruleaza(&[
+        "--json",
+        "compara-texte",
+        "--before",
+        &s,
+        "--before-obiect",
+        "Referinta:dbo.pClienti",
+        "--after",
+        &s,
+        "--after-obiect",
+        "Client1:dbo.pClienti",
+    ]);
+    assert!(o.status.success(), "{}", err(&o));
+    let j: serde_json::Value = serde_json::from_str(&out(&o)).expect("JSON valid");
+    assert_eq!(j["diferite"], 1);
+
+    // acelasi text pe amandoua partile: nicio diferenta
+    let o = ruleaza(&[
+        "--json",
+        "compara-texte",
+        "--before",
+        &s,
+        "--before-obiect",
+        "Referinta:dbo.pStoc",
+        "--after",
+        &s,
+        "--after-obiect",
+        "Referinta:dbo.pStoc",
+    ]);
+    assert!(o.status.success(), "{}", err(&o));
+    let j: serde_json::Value = serde_json::from_str(&out(&o)).expect("JSON valid");
+    assert_eq!(j["diferite"], 0);
+
+    // --before-obiect pe un .sql: argumente care nu merg impreuna
+    let sql = d.join("x.sql");
+    std::fs::write(&sql, "SELECT 1").unwrap();
+    let o = ruleaza(&[
+        "compara-texte",
+        "--before",
+        sql.to_str().unwrap(),
+        "--before-obiect",
+        "A:dbo.p",
+        "--after",
+        sql.to_str().unwrap(),
+    ]);
+    assert!(!o.status.success());
+    assert!(err(&o).contains("GM-CLI-001"), "{}", err(&o));
 }

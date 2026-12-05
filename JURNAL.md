@@ -1377,8 +1377,8 @@ cautabil in jurnale vechi si in rapoarte de bug.
 | Prefix | Zona |
 |---|---|
 | `GM-CORE-*` | motorul de comparare |
-| `GM-DB-*` | conexiune, driver, citire obiecte — **alocate 001-012**, vezi `rust/db/CRATE.md` |
-| `GM-PLAT-*` | configurare, sesiuni, rutare — **alocate 001-017** (012-015: actualizarea; 016-017: citirea unui fisier dat de utilizator), vezi `rust/platforma/CRATE.md` |
+| `GM-DB-*` | conexiune, driver, citire obiecte — **alocate 001-016**, vezi `rust/db/CRATE.md` |
+| `GM-PLAT-*` | configurare, sesiuni, rutare — **alocate 001-015** (012-015: actualizarea), vezi `rust/platforma/CRATE.md` |
 | `GM-MOD-*` | module — **diff-obiecte: 001-018**, vezi `rust/module/diff-obiecte/CRATE.md` |
 | `GM-CLI-*` | linia de comanda — **alocate 001-008**, vezi `rust/cli/CRATE.md` |
 | `GM-UI-*` | fereastra, randare |
@@ -3187,28 +3187,62 @@ chiar daca o comparare e deja incarcata.
 
 ---
 
-## 2026-12-05 — Fisierul `.sql` se citeste intr-un singur loc, si in UTF-16
+## 2026-12-05 — Fisierul `.sql` se citeste cu regula instantaneului
 
 **Context.** Panoul de comparare offline primeste acum si un fisier de pe
-disc, nu doar text lipit. `cli` citea deja fisiere, cu `read_to_string`.
+disc, nu doar text lipit, iar `cli` citea fisiere cu `read_to_string`. Asta
+cade pe un `.sql` salvat de SSMS ca „Unicode” (UTF-16LE cu BOM) — un fisier
+care chiar exista pe discul lui Mihai.
 
-**Alternative.** (a) fiecare isi citeste fisierul cum stie; (b) citirea urca
-in `platforma::fisiere`.
+**Alternative.** (a) fiecare isi citeste fisierul cum stie; (b) un cititor
+nou in `platforma`; (c) cel care exista deja in `db`.
 
-**Motiv.** (b), din doua motive. Unul e regula: ce au nevoie doua parti
-apartine platformei (CLAUDE.md §3). Al doilea e concret: `read_to_string`
-cade pe un `.sql` salvat de SSMS ca „Unicode” (UTF-16LE cu BOM), si asta e
-un fisier care chiar exista pe disc. Daca fereastra ar sti sa-l citeasca si
-`cli` nu, acelasi fisier ar da doua raspunsuri.
+**Motiv.** (c). Am scris intai (b) si era deja gresit: `db::text_din_octeti`
+facea de mult exact asta, pentru instantaneele salvate din Notepad sau
+PowerShell. Doua reguli de decodare inseamna ca acelasi fisier poate fi citit
+in doua feluri — bug-ul din v3.4, la scara mica.
 
-**Consecinte.** `platforma::fisiere::citeste_text` citeste UTF-8 si UTF-16
-cu BOM si taie BOM-ul — altfel ar fi primul caracter al primei linii, si
-linia ar iesi diferita degeaba. Coduri noi: `GM-PLAT-016` (nu se citeste),
-`GM-PLAT-017` (nu e text). `app::pornire::citeste_sql` ramane doar invelisul
-care traduce mesajul in limba omului.
+**Consecinte.** `db::citeste_text(cale)` = `std::fs::read` + `text_din_octeti`,
+cu coduri noi `GM-DB-015` (nu se citeste) si `GM-DB-016` (nu e text).
+Fereastra si `cli` intra amandoua pe el; `app::pornire::citeste_sql` ramane
+doar invelisul care traduce mesajul in limba omului.
 
-**Instantaneul `.json`** din panoul offline **nu** devine a doua cale: un
-instantaneu are baze intregi, nu un text, deci butonul intra pe drumul
-obisnuit al instantaneului (`alege_instantaneul`) si inchide panoul. Macheta
-il arata ca a treia fila a panoului; asta e diferenta, si e de cerut lui
-Mihai.
+---
+
+## 2026-12-05 — Panoul offline: trei surse pe fiecare parte, si tragerea fisierului
+
+**Context.** Macheta zonelor pune trei file pe fiecare caseta a compararii
+offline: `Text`, `Fisier .sql`, `Instantaneu`. Aplicatia avea doar text
+lipit, si un singur buton de instantaneu, care ducea la compararea intreaga.
+
+**Alternative.** (a) instantaneul ramane „compara tot", cum era; (b) din
+instantaneu se alege **un** obiect, si textul lui intra in panou.
+
+**Motiv.** (b), fiindca asta cere macheta si asta lipsea: compararea intreaga
+exista deja („Deschide un instantaneu"), deci butonul vechi nu aducea nimic
+nou in panou. Alegerea se face dintr-o lista `BAZA · schema.nume`, iar
+textul ales intra in partea de unde s-a apasat.
+
+**Consecinte.** `db::SursaFixture::toate_obiectele()` da perechile, intr-un
+singur loc, pentru fereastra si pentru `cli`
+(`--before fisier.json --before-obiect BAZA:schema.nume`; fara obiect,
+mesajul listeaza primele 12 si cate mai sunt). In fereastra, lista si textele
+stau intr-un singur tip (`ObiecteInstantaneu`), ca indicele ales sa nu poata
+arata alt obiect decat cel apasat.
+
+**Tragerea unui fisier peste fereastra.** Slint 1.19 nu are drop de fisiere,
+dar evenimentul winit trece prin filtrul ferestrei
+(`on_winit_window_event`), deci se poate prinde acolo. Doua lucruri de stiut:
+
+1. **Filtrul e unul singur pe fereastra** — `on_winit_window_event` il
+   inlocuieste pe cel dinainte. Monitorul de cadre il punea pe al lui; acum
+   monitorul doar **intoarce** ce are de facut, si filtrul se pune o singura
+   data, cu amandoua.
+2. `DroppedFile` nu poarta pozitia cursorului, deci se tine minte ultima de
+   la `CursorMoved`: partea in care cade fisierul e cea in care e cursorul
+   (`pornire::fisier_tras`, cu teste). Un `.sql` tras cu panoul inchis il
+   deschide, in Before — altfel tragerea n-ar face nimic si ar parea
+   stricata.
+
+Drop-ul nu se poate proba in containerul de Linux, fara ecran: logica
+alegerii are teste, dar ca evenimentul chiar ajunge se vede numai pe Windows.

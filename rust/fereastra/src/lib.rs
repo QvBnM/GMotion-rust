@@ -5017,6 +5017,89 @@ mod teste {
         assert!(apasat, "„Schimba” din Setari schimba certificatul");
     }
 
+    /// Panoul de comparare offline: cele doua surse de pe fiecare parte
+    /// („Fisier .sql", „Instantaneu .json") si alegerea obiectului din
+    /// instantaneu. Butoanele se cauta, nu se scriu la coordonate: panoul
+    /// se mai muta.
+    #[test]
+    fn panoul_offline_are_cele_doua_surse_pe_fiecare_parte() {
+        use model_conectare::Conectare;
+        use slint::platform::{PointerEventButton, WindowEvent};
+        use slint::LogicalPosition;
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        let ui = fereastra_conectare();
+        incarca_conectare(&ui, &Conectare::noua());
+        ui.set_offline(true);
+        ui.show().expect("fereastra se arata");
+        ui.window().set_size(slint::PhysicalSize::new(1440, 900));
+
+        let apeluri: Rc<RefCell<Vec<String>>> = Rc::default();
+        let a = apeluri.clone();
+        ui.on_incarca_sql_offline(move |after| a.borrow_mut().push(format!("sql {after}")));
+        let a = apeluri.clone();
+        ui.on_incarca_instantaneu_offline(move |after| {
+            a.borrow_mut().push(format!("instantaneu {after}"))
+        });
+        let a = apeluri.clone();
+        ui.on_alege_obiect_offline(move |i| a.borrow_mut().push(format!("obiect {i}")));
+
+        let clic = |x: f32, y: f32| {
+            let position = LogicalPosition::new(x, y);
+            ui.window()
+                .dispatch_event(WindowEvent::PointerMoved { position });
+            ui.window().dispatch_event(WindowEvent::PointerPressed {
+                position,
+                button: PointerEventButton::Left,
+            });
+            ui.window().dispatch_event(WindowEvent::PointerReleased {
+                position,
+                button: PointerEventButton::Left,
+            });
+        };
+        // randul cu etichetele si butoanele e deasupra casetelor de cod; se
+        // baleiaza pe x, pe fiecare jumatate, pana raspunde fiecare buton
+        let gaseste = |de_la: u32, pana: u32, ce: &str| -> bool {
+            (de_la..pana).step_by(6).any(|x| {
+                for y in [237, 240, 244, 248, 252] {
+                    clic(x as f32, y as f32);
+                    if apeluri.borrow().last().is_some_and(|u| u == ce) {
+                        return true;
+                    }
+                }
+                false
+            })
+        };
+        assert!(
+            gaseste(240, 720, "sql false"),
+            "butonul de fisier pe Before"
+        );
+        assert!(
+            gaseste(240, 720, "instantaneu false"),
+            "butonul de instantaneu pe Before"
+        );
+        assert!(gaseste(730, 1210, "sql true"), "butonul de fisier pe After");
+        assert!(
+            gaseste(730, 1210, "instantaneu true"),
+            "butonul de instantaneu pe After"
+        );
+
+        // lista obiectelor unui instantaneu: clicul pe un rand da indicele lui
+        let obiecte: Vec<slint::SharedString> = ["A · dbo.p", "A · dbo.q", "B · dbo.p"]
+            .iter()
+            .map(|x| slint::SharedString::from(*x))
+            .collect();
+        ui.set_offline_obiecte(slint::ModelRc::new(slint::VecModel::from(obiecte)));
+        ui.set_offline_alege_obiect(true);
+        apeluri.borrow_mut().clear();
+        let ales = (260..640).step_by(6).any(|y| {
+            clic(720.0, y as f32);
+            apeluri.borrow().last().is_some_and(|u| u == "obiect 1")
+        });
+        assert!(ales, "al doilea rand din lista da indicele 1");
+    }
+
     /// Progresul compararii si etichetele serverelor gasite ajung pe ecran.
     #[test]
     fn progresul_si_etichetele_serverelor_ajung_in_fereastra() {

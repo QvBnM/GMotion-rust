@@ -101,11 +101,18 @@ fn argumente_necunoscute() -> Vec<String> {
 /// repaus nu e niciun cadru si nu se scrie nimic. O data pe secunda, daca s-a
 /// desenat ceva, textul ajunge in fereastra si in jurnal (`gmotion::cadre`).
 /// Intoarce ceasul, care trebuie tinut in viata.
-fn porneste_monitorul_cadre(
-    aplicatie: &Aplicatie,
-    stare: &Rc<RefCell<Stare>>,
-) -> Option<slint::Timer> {
-    use slint::winit_030::{winit, EventResult, WinitWindowAccessor};
+/// Ce intoarce: ceasul (de tinut in viata) si ce are de facut la fiecare
+/// eveniment al ferestrei. Filtrul de evenimente winit e **unul singur** pe
+/// fereastra (`on_winit_window_event` il inlocuieste pe cel dinainte), deci
+/// monitorul nu si-l pune singur: il pune `leaga_evenimentele_ferestrei`,
+/// impreuna cu tragerea fisierelor.
+type Monitor = (
+    slint::Timer,
+    Rc<dyn Fn(&slint::winit_030::winit::event::WindowEvent)>,
+);
+
+fn porneste_monitorul_cadre(aplicatie: &Aplicatie, stare: &Rc<RefCell<Stare>>) -> Option<Monitor> {
+    use slint::winit_030::winit;
     let argumente: Vec<String> = std::env::args().collect();
     let variabila = std::env::var("GMOTION_FPS").ok();
     if !gmotion_app::cadre::cerut(&argumente, variabila.as_deref()) {
@@ -127,7 +134,7 @@ fn porneste_monitorul_cadre(
             st.dupa(acum);
         })
     };
-    aplicatie.window().on_winit_window_event(move |_, ev| {
+    let pe_eveniment: Rc<dyn Fn(&winit::event::WindowEvent)> = Rc::new(move |ev| {
         STATISTICA.with_borrow_mut(|st| {
             let acum = std::time::Instant::now();
             st.eveniment_sfarsit(acum);
@@ -139,7 +146,6 @@ fn porneste_monitorul_cadre(
             }
         });
         let _ = slint::invoke_from_event_loop(sfarsit);
-        EventResult::Propagate
     });
     aplicatie
         .global::<gmotion_fereastra::Cadre>()
@@ -168,7 +174,7 @@ fn porneste_monitorul_cadre(
             }
         },
     );
-    Some(ceas)
+    Some((ceas, pe_eveniment))
 }
 
 fn main() {
@@ -420,8 +426,10 @@ fn ruleaza() -> Result<(), String> {
     let deploy_ui = FereastraDeploy::din(&aplicatie);
     let meniu_ui = FereastraIntrare::din(&aplicatie);
     let curand_ui = FereastraCurand::din(&aplicatie);
-    // monitorul de cadre: ascuns implicit, `--fps` sau GMOTION_FPS=1
-    let _ceas_cadre = porneste_monitorul_cadre(&aplicatie, &stare);
+    // monitorul de cadre: ascuns implicit, `--fps` sau GMOTION_FPS=1.
+    // Filtrul de evenimente se pune o singura data, mai jos, fiindca il
+    // foloseste si tragerea fisierelor peste fereastra.
+    let monitor_cadre = porneste_monitorul_cadre(&aplicatie, &stare);
     // configurarea: un fisier stricat nu opreste fereastra, dar se spune
     let t = std::time::Instant::now();
     let cale_cfg = gmotion_platforma::cai::cale_configurare().ok();
@@ -1143,6 +1151,7 @@ fn ruleaza() -> Result<(), String> {
             actiune("conectare", "inchide_offline", "", false);
             if let Some(ui) = c_ui.upgrade() {
                 ui.set_offline(false);
+                ui.set_offline_alege_obiect(false);
             }
             d();
         });
@@ -1179,6 +1188,161 @@ fn ruleaza() -> Result<(), String> {
             }
             d();
         });
+        // „Instantaneu .json": obiectele lui se aleg dintr-o lista, si cel
+        // ales intra in panoul cerut. Instantaneul citit sta aici, langa
+        // fereastra: e o alegere in curs, nu stare a aplicatiei.
+        let obiecte_offline: Rc<RefCell<Option<(bool, gmotion_app::pornire::ObiecteInstantaneu)>>> =
+            Rc::new(RefCell::new(None));
+        let c_ui = conectare_ui.as_weak();
+        let d = deseneaza.clone();
+        let oi = obiecte_offline.clone();
+        conectare_ui.on_incarca_instantaneu_offline(move |after| {
+            actiune(
+                "conectare",
+                "incarca_instantaneu_offline",
+                &format!("{after:?}"),
+                false,
+            );
+            let Some(cale) = rfd::FileDialog::new()
+                .add_filter("JSON", &["json"])
+                .pick_file()
+            else {
+                return;
+            };
+            if let Some(ui) = c_ui.upgrade() {
+                let limba = gmotion_fereastra::limba_curenta(&ui);
+                match gmotion_app::pornire::obiecte_din_instantaneu(&cale, limba) {
+                    Ok(o) => {
+                        let linii: Vec<slint::SharedString> =
+                            o.linii.iter().map(slint::SharedString::from).collect();
+                        ui.set_offline_obiecte(slint::ModelRc::new(slint::VecModel::from(linii)));
+                        ui.set_offline_alege_obiect(true);
+                        ui.set_offline_eroare(Default::default());
+                        *oi.borrow_mut() = Some((after, o));
+                    }
+                    Err(e) => ui.set_offline_eroare(e.into()),
+                }
+            }
+            d();
+        });
+        let c_ui = conectare_ui.as_weak();
+        let d = deseneaza.clone();
+        let oi = obiecte_offline.clone();
+        conectare_ui.on_alege_obiect_offline(move |i| {
+            actiune(
+                "conectare",
+                "alege_obiect_offline",
+                &format!("{i:?}"),
+                false,
+            );
+            let ales = oi.borrow();
+            let Some((after, o)) = ales.as_ref() else {
+                return;
+            };
+            let Some(text) = usize::try_from(i).ok().and_then(|i| o.text(i)) else {
+                return;
+            };
+            if let Some(ui) = c_ui.upgrade() {
+                if *after {
+                    ui.set_offline_tinta(text.into());
+                } else {
+                    ui.set_offline_sursa(text.into());
+                }
+                ui.set_offline_alege_obiect(false);
+            }
+            drop(ales);
+            d();
+        });
+        let c_ui = conectare_ui.as_weak();
+        let d = deseneaza.clone();
+        conectare_ui.on_inchide_alegerea_offline(move || {
+            actiune("conectare", "inchide_alegerea_offline", "", false);
+            if let Some(ui) = c_ui.upgrade() {
+                ui.set_offline_alege_obiect(false);
+            }
+            d();
+        });
+        // Tragerea unui fisier peste fereastra. Slint 1.19 nu trimite
+        // evenimentul singur, dar il lasa sa treaca prin filtrul winit al
+        // ferestrei — acelasi filtru in care sta si monitorul de cadre, de
+        // aia se pune aici, o singura data.
+        {
+            use slint::winit_030::{winit, EventResult, WinitWindowAccessor};
+            let c_ui = conectare_ui.as_weak();
+            let d = deseneaza.clone();
+            let s = stare.clone();
+            let oi = obiecte_offline.clone();
+            let cadre = monitor_cadre.as_ref().map(|(_, f)| f.clone());
+            // ultima pozitie a cursorului: `DroppedFile` n-o poarta cu el
+            let x = std::cell::Cell::new(0.0_f32);
+            aplicatie.window().on_winit_window_event(move |_, ev| {
+                if let Some(f) = &cadre {
+                    f(ev);
+                }
+                match ev {
+                    winit::event::WindowEvent::CursorMoved { position, .. } => {
+                        x.set(position.x as f32);
+                    }
+                    winit::event::WindowEvent::DroppedFile(cale) => {
+                        let Some(ui) = c_ui.upgrade() else {
+                            return EventResult::Propagate;
+                        };
+                        let limba = gmotion_fereastra::limba_curenta(&ui);
+                        let latime = ui.window().size().width as f32;
+                        let ce = gmotion_app::pornire::fisier_tras(
+                            cale,
+                            ui.get_offline(),
+                            x.get(),
+                            latime,
+                        );
+                        actiune("conectare", "fisier_tras", &format!("{ce:?}"), false);
+                        use gmotion_app::pornire::FisierTras;
+                        match ce {
+                            FisierTras::Text(after) => {
+                                ui.set_offline(true);
+                                match gmotion_app::pornire::citeste_sql(cale, limba) {
+                                    Ok(text) => {
+                                        if after {
+                                            ui.set_offline_tinta(text.into());
+                                        } else {
+                                            ui.set_offline_sursa(text.into());
+                                        }
+                                        ui.set_offline_eroare(Default::default());
+                                    }
+                                    Err(e) => ui.set_offline_eroare(e.into()),
+                                }
+                            }
+                            FisierTras::ObiectDinInstantaneu(after) => {
+                                match gmotion_app::pornire::obiecte_din_instantaneu(cale, limba) {
+                                    Ok(o) => {
+                                        let linii: Vec<slint::SharedString> =
+                                            o.linii.iter().map(slint::SharedString::from).collect();
+                                        ui.set_offline_obiecte(slint::ModelRc::new(
+                                            slint::VecModel::from(linii),
+                                        ));
+                                        ui.set_offline_alege_obiect(true);
+                                        ui.set_offline_eroare(Default::default());
+                                        *oi.borrow_mut() = Some((after, o));
+                                    }
+                                    Err(e) => ui.set_offline_eroare(e.into()),
+                                }
+                            }
+                            FisierTras::Instantaneu => {
+                                if s.borrow_mut()
+                                    .alege_instantaneul(&cale.display().to_string())
+                                {
+                                    ui.set_alege_fisierul(false);
+                                }
+                            }
+                            FisierTras::Nimic => {}
+                        }
+                        d();
+                    }
+                    _ => {}
+                }
+                EventResult::Propagate
+            });
+        }
         let c_ui = conectare_ui.as_weak();
         pe_stare!(conectare_ui.on_compara_offline(|st, a, b| {
             let rezultat = st.compara_offline(&a, &b);

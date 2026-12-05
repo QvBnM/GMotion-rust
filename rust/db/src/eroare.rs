@@ -67,6 +67,12 @@ pub enum Eroare {
         numar: usize,
         exemple: String,
     },
+
+    #[error("[GM-DB-015] nu pot citi {cale}: {detaliu}")]
+    CitireFisier { cale: String, detaliu: String },
+
+    #[error("[GM-DB-016] {cale} nu e text (nici UTF-8, nici UTF-16): {detaliu}")]
+    FisierNuEText { cale: String, detaliu: String },
 }
 
 impl Eroare {
@@ -87,6 +93,8 @@ impl Eroare {
             Eroare::VerificareFaraServer { .. } => "GM-DB-012",
             Eroare::VerificareNeconfirmata { .. } => "GM-DB-013",
             Eroare::FaraDreptDefinitie { .. } => "GM-DB-014",
+            Eroare::CitireFisier { .. } => "GM-DB-015",
+            Eroare::FisierNuEText { .. } => "GM-DB-016",
         }
     }
 

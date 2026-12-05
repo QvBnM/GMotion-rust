@@ -1,6 +1,6 @@
 # gmotion-db
 
-<!-- api-hash: 7a53f3c32a0ef738 -->
+<!-- api-hash: f0d4941d560f8497 -->
 
 ## Rol
 
@@ -52,6 +52,8 @@ se testeaza fara SQL Server.
 | `SursaSqlServer::cu_timeout_conectare(durata)` | cat se asteapta conexiunea (implicit 30 s); din `timeout_conectare_s` (F-B5) |
 | `SursaSqlServer::verifica(baza)` | test de conexiune, intoarce `InfoServer` |
 | `SursaFixture::din_fisier(cale)` / `din_instantaneu(i)` | instantaneu (UTF-8 cu sau fara BOM, UTF-16 cu BOM) |
+| `SursaFixture::toate_obiectele()` | toate obiectele cu cod ale instantaneului, ca `(baza, "schema.nume", definitie)`: pentru cine vrea **un singur obiect** din el (panoul de comparare offline, `gmotion compara-texte --before-obiect`), nu o comparare intreaga |
+| `citeste_text(cale)` | textul unui fisier scris de om (un `.sql`), cu aceeasi regula ca instantaneul (`text_din_octeti`): UTF-8 sau UTF-16 cu BOM. Il folosesc si fereastra si `cli`, ca acelasi fisier sa nu fie citit in doua feluri |
 | `text_din_octeti(octeti)` | acelasi decodor, pentru alte fisiere date de om (textul final din `gmotion editare --din-fisier`) |
 | `Instantaneu::nou/scrie/citeste` | formatul de instantaneu, versiune `1` |
 
@@ -124,6 +126,8 @@ Codurile sunt stabile si apar si in jurnal si pe ecran. Registrul e in
 | `GM-DB-009` | instantaneu de alta versiune | `src/fixture.rs` |
 | `GM-DB-010` | nume de server invalid (si port gresit in nume, `SRV,abc`) | `src/eroare.rs`, `interpreteaza_server` |
 | `GM-DB-012` | obiecte fara definitie care nu sunt criptate: utilizatorul n-are `VIEW DEFINITION` (inainte apareau „criptate”) | `src/sqlserver.rs`, `verifica_definitiile` |
+| `GM-DB-015` | un fisier dat de utilizator nu se citeste: cale gresita, drepturi | `src/fixture.rs` |
+| `GM-DB-016` | fisierul nu e text (nici UTF-8, nici UTF-16): alt fisier redenumit `.sql` | `src/fixture.rs` |
 
 **Un server care exista si nu apare in lista** nu e, de obicei, un bug de cod:
 UDP 1434 blocat de firewall, subnet traversat fara IP helper, `Hide Instance =

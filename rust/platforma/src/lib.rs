@@ -21,7 +21,6 @@ pub mod actualizare;
 pub mod cai;
 pub mod configurare;
 pub mod eroare;
-pub mod fisiere;
 pub mod jurnal;
 pub mod modul;
 pub mod protejare;

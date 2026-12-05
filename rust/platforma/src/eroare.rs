@@ -62,12 +62,6 @@ pub enum Eroare {
 
     #[error("[GM-PLAT-015] nu pot inlocui {cale}: {detaliu}")]
     ActualizareInlocuire { cale: String, detaliu: String },
-
-    #[error("[GM-PLAT-016] nu pot citi {cale}: {detaliu}")]
-    CitireFisier { cale: String, detaliu: String },
-
-    #[error("[GM-PLAT-017] {cale} nu e text (nici UTF-8, nici UTF-16)")]
-    FisierNuEText { cale: String },
 }
 
 impl Eroare {
@@ -88,8 +82,6 @@ impl Eroare {
             Eroare::ActualizareManifest { .. } => "GM-PLAT-013",
             Eroare::ActualizareVerificare { .. } => "GM-PLAT-014",
             Eroare::ActualizareInlocuire { .. } => "GM-PLAT-015",
-            Eroare::CitireFisier { .. } => "GM-PLAT-016",
-            Eroare::FisierNuEText { .. } => "GM-PLAT-017",
         }
     }
 }

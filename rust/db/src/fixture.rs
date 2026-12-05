@@ -158,6 +158,26 @@ impl SursaFixture {
             cale: None,
         }
     }
+
+    /// Toate obiectele din instantaneu, ca `(baza, "schema.nume", definitie)`,
+    /// in ordinea bazelor si a obiectelor din fisier. Pentru cine vrea **un
+    /// singur obiect** din instantaneu — panoul de comparare offline si
+    /// `gmotion compara-texte --before-obiect` — nu o comparare intreaga.
+    ///
+    /// Cele fara definitie (criptate, sau fara dreptul VIEW DEFINITION) nu
+    /// apar: n-ar avea ce pune in panou.
+    pub fn toate_obiectele(&self) -> Vec<(String, String, String)> {
+        let mut rez = Vec::new();
+        for (baza, obiecte) in &self.instantaneu.baze {
+            for o in obiecte {
+                if o.definitie.trim().is_empty() {
+                    continue;
+                }
+                rez.push((baza.clone(), o.id(), o.definitie.clone()));
+            }
+        }
+        rez
+    }
 }
 
 impl SursaObiecte for SursaFixture {
@@ -196,6 +216,22 @@ impl SursaObiecte for SursaFixture {
                 baza: baza.to_string(),
             })
     }
+}
+
+/// Textul unui fisier scris de om — un `.sql` dat in panoul de comparare
+/// offline sau pe linia de comanda — citit cu aceeasi regula ca instantaneul
+/// (`text_din_octeti`). Sta langa el tocmai ca sa nu existe a doua regula:
+/// un `.sql` salvat de SSMS pe „Unicode" e UTF-16LE cu BOM, si
+/// `read_to_string` cade pe el.
+pub fn citeste_text(cale: &Path) -> Rezultat<String> {
+    let octeti = std::fs::read(cale).map_err(|e| Eroare::CitireFisier {
+        cale: cale.display().to_string(),
+        detaliu: e.to_string(),
+    })?;
+    text_din_octeti(&octeti).map_err(|detaliu| Eroare::FisierNuEText {
+        cale: cale.display().to_string(),
+        detaliu,
+    })
 }
 
 /// Textul unui instantaneu: UTF-8 cu sau fara BOM, sau UTF-16 cu BOM (un
@@ -252,6 +288,58 @@ mod teste {
             .insert("Baza1".into(), vec![obiect("pA"), obiect("pB")]);
         i.baze.insert("Baza2".into(), vec![obiect("pA")]);
         i
+    }
+
+    /// `citeste_text` si `toate_obiectele`: cele doua lucruri de care are
+    /// nevoie cine vrea **un singur obiect** din instantaneu (panoul offline,
+    /// `gmotion compara-texte`). Numele fisierului are contor propriu —
+    /// testele ruleaza in paralel in acelasi proces.
+    #[test]
+    fn un_singur_obiect_din_instantaneu_si_un_sql_de_pe_disc() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        static N: AtomicUsize = AtomicUsize::new(0);
+        let d = std::env::temp_dir().join(format!("gmotion-db-text-{}", std::process::id()));
+        std::fs::create_dir_all(&d).expect("directorul de test");
+        let scrie = |ce: &[u8], ext: &str| {
+            let c = d.join(format!("x{}.{ext}", N.fetch_add(1, Ordering::Relaxed)));
+            std::fs::write(&c, ce).expect("fisierul de test");
+            c
+        };
+
+        // .sql de pe disc: UTF-8, si UTF-16 cum salveaza SSMS pe „Unicode"
+        assert_eq!(
+            citeste_text(&scrie(b"SELECT 1\n", "sql")).unwrap(),
+            "SELECT 1\n"
+        );
+        let mut le = vec![0xFF, 0xFE];
+        le.extend("SELECT 2".encode_utf16().flat_map(u16::to_le_bytes));
+        assert_eq!(citeste_text(&scrie(&le, "sql")).unwrap(), "SELECT 2");
+        assert_eq!(
+            citeste_text(&scrie(&[0xC3], "sql")).unwrap_err().cod(),
+            "GM-DB-016"
+        );
+        assert_eq!(
+            citeste_text(&d.join("nu-exista.sql")).unwrap_err().cod(),
+            "GM-DB-015"
+        );
+
+        // obiectele instantaneului, in ordinea bazelor; cele fara cod
+        // (criptate, sau fara VIEW DEFINITION) nu apar: n-au ce pune in panou
+        let mut i = exemplu();
+        let mut gol = obiect("pGol");
+        gol.definitie = String::new();
+        i.baze.get_mut("Baza2").unwrap().push(gol);
+        let s = SursaFixture::din_instantaneu(i);
+        let toate = s.toate_obiectele();
+        assert_eq!(
+            toate
+                .iter()
+                .map(|(b, id, _)| format!("{b}:{id}"))
+                .collect::<Vec<_>>(),
+            vec!["Baza1:dbo.pA", "Baza1:dbo.pB", "Baza2:dbo.pA"]
+        );
+        assert!(toate[0].2.contains("CREATE PROCEDURE dbo.pA"));
+        std::fs::remove_dir_all(&d).ok();
     }
 
     #[test]

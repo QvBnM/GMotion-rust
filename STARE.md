@@ -63,10 +63,23 @@ Ecranele de lucru n-au antet propriu.
 salveaza SSMS) si instantaneu `.json`, din fereastra si din `cli`
 (`gmotion compara-texte --before A.sql --after B.sql`, cu `--detalii` si
 `--json`). Citirea fisierului sta in `platforma::fisiere`, ca amandoua
-drumurile sa citeasca la fel. Ce **nu** e facut: tragerea fisierului cu
-mouse-ul peste panou, cum o arata macheta — fisierul se alege cu butonul
-„Fisier .sql". Daca o vrei, intai de verificat ce poate Slint 1.19 pe
-partea de drop din sistem.
+drumurile sa citeasca la fel. Fiecare parte are
+doua surse langa eticheta ei: „Fisier .sql" si „Instantaneu .json" (din
+instantaneu se alege un obiect dintr-o lista). In `cli`:
+`--before fisier.json --before-obiect BAZA:schema.nume`.
+
+**De probat pe Windows** (nu se poate aici, container fara ecran):
+tragerea unui fisier peste fereastra. Comanda:
+
+```
+unelte\porneste.bat
+```
+
+Deschide „Comparare offline" din bara, trage un `.sql` peste jumatatea
+stanga, apoi un `.json` peste jumatatea dreapta. Astept: primul intra ca
+text in Before, al doilea deschide lista de obiecte si cel ales intra in
+After. Daca nu se intampla nimic la tragere, spune-mi — atunci winit nu
+trimite evenimentul si se scoate butonul din planuri.
 
 **Capcana activa (platita azi):** in Slint, **un `if` nu se vede intr-o
 componenta care mosteneste un layout** (`inherits HorizontalLayout`). Nicio

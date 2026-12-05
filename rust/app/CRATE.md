@@ -1,6 +1,6 @@
 # gmotion-app
 
-<!-- api-hash: edace6643c451b76 -->
+<!-- api-hash: 5e685de3985aa380 -->
 
 ## Rol
 
@@ -78,7 +78,9 @@ Binarul (`main.rs`) doar deseneaza si trimite comenzi.
 | `pornire::testeaza(c, parte)` | Testeaza conexiunea: ce raspunde serverul, fara parola in mesaj |
 | `pornire::instantanee_gasite()` | fisierele .json de ales in „Deschide un instantaneu", fara dialog nativ |
 | `pornire::compara_offline(sursa, tinta, limba)` | compararea a doua bucati de cod lipite, fara server |
-| `pornire::citeste_sql(cale, limba)` | textul unui `.sql` adus in panoul offline: citirea e a platformei (si UTF-16 cu BOM), aici ramane mesajul in limba omului |
+| `pornire::citeste_sql(cale, limba)` | textul unui `.sql` adus in panoul offline: citirea e a lui `db` (si UTF-16 cu BOM, ca la instantaneu), aici ramane mesajul in limba omului |
+| `pornire::{obiecte_din_instantaneu, ObiecteInstantaneu}` | obiectele unui instantaneu pentru panoul offline: `linii` (ce se vede) si `texte` (ce intra in panou), pe acelasi indice |
+| `pornire::{fisier_tras, FisierTras}` | unde cade un fisier tras cu mouse-ul: in panoul Before sau After (dupa jumatatea in care e cursorul), sau pe drumul obisnuit al instantaneului daca panoul e inchis |
 | `pornire::citeste(c, progres) -> Citit`, `reciteste(c)` | doar citirea obiectelor, fara comparare: atat ii trebuie garzii de deploy (P4) |
 | `pornire::compara(c) -> Comparata`, `compara_cu(c, progres, continua)`, `Pas`, `ANULAT` | citeste referinta si fiecare baza bifata si compara; `compara_cu` da progresul si se poate anula si in timpul citirii (`progres` intoarce `false`), si in timpul compararii (`continua`, P8). `Comparata::referinta` e baza **cu care a rulat**, nu ce scrie in formular la final (F-A3) |
 

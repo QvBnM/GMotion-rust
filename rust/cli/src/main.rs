@@ -143,13 +143,26 @@ enum Comanda {
     /// acelasi drum pe care intra si ecranul de comparare offline din
     /// fereastra (lipeste Before / After si apasa Compara).
     ComparaTexte {
-        /// Fisierul cu codul de dinainte (Before).
+        /// Fisierul cu codul de dinainte (Before): un `.sql`, sau un
+        /// instantaneu `.json` impreuna cu --before-obiect.
         #[arg(long, value_name = "CALE")]
         before: PathBuf,
 
-        /// Fisierul cu codul de dupa (After).
+        /// Fisierul cu codul de dupa (After): un `.sql`, sau un instantaneu
+        /// `.json` impreuna cu --after-obiect.
         #[arg(long, value_name = "CALE")]
         after: PathBuf,
+
+        /// Din instantaneul dat la --before, obiectul asta, ca
+        /// `BAZA:schema.nume`. Fara el, un instantaneu e refuzat si mesajul
+        /// listeaza ce are inauntru.
+        #[arg(long, value_name = "BAZA:SCHEMA.NUME")]
+        before_obiect: Option<String>,
+
+        /// Din instantaneul dat la --after, obiectul asta, ca
+        /// `BAZA:schema.nume`.
+        #[arg(long, value_name = "BAZA:SCHEMA.NUME")]
+        after_obiect: Option<String>,
 
         /// In ce difera obiectul si cate linii se misca, ca la `compara`.
         #[arg(long)]
@@ -386,8 +399,21 @@ fn main() -> std::process::ExitCode {
         Comanda::ComparaTexte {
             before,
             after,
+            before_obiect,
+            after_obiect,
             detalii,
-        } => comenzi::compara_texte(before, after, *detalii, format),
+        } => comenzi::compara_texte(
+            comenzi::ParteText {
+                cale: before,
+                obiect: before_obiect.as_deref(),
+            },
+            comenzi::ParteText {
+                cale: after,
+                obiect: after_obiect.as_deref(),
+            },
+            *detalii,
+            format,
+        ),
         Comanda::Revizuire {
             sursa,
             referinta,

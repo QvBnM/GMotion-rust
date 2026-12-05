@@ -13,6 +13,7 @@ diferenta se cere inainte, nu se explica dupa (CLAUDE.md §10).
 | `bara-deschisa-1440x900.png` | bara stransa, deschisa peste continut | `captura_intrare` |
 | `lista-1440x900.png` | `../capturi/rezultat.png` | `captura_lista` |
 | `offline-1440x900.png` | `../capturi/offline.png` | `captura_conectare --offline` |
+| `offline-obiecte-1440x900.png` | (nu e in macheta) lista de obiecte a unui instantaneu | `captura_conectare --offline --obiecte` |
 | `curand-1440x900.png` | `../capturi/curand-kit.png` | `captura_intrare` |
 
 ```
@@ -33,8 +34,9 @@ cargo run --release -p gmotion-fereastra --example captura_conectare -- \
    diferenta: macheta pune trei file pe fiecare caseta
    (`Text` / `Fisier .sql` / `Instantaneu`), aplicatia are butonul
    „Fisier .sql" pe fiecare parte si un singur „Instantaneu .json" jos.
-   Instantaneul nu e un text, ci baze intregi: butonul intra pe drumul
-   obisnuit al instantaneului si inchide panoul.
+   Din instantaneu se alege **un** obiect, dintr-o lista `BAZA · schema.nume`
+   (macheta nu arata lista). Tragerea fisierului cu mouse-ul exista, dar nu
+   se poate proba fara ecran: de incercat pe Windows.
 2. **Tema si limba sunt in josul barii**, unde macheta nu are nimic: le
    purta antetul fiecarui ecran, iar antetele s-au scos. In bara stransa
    ramane doar tema — numele limbii nu incape in 64 px.

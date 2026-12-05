@@ -380,19 +380,94 @@ pub fn compara(
 /// (`modul::compara_texte`), de unde intra si ecranul de comparare offline
 /// din fereastra. Daca drumul de aici si-ar face propriile obiecte, cele doua
 /// ar putea raspunde diferit pe acelasi cod.
+/// O parte a compararii de texte: un `.sql`, sau un instantaneu plus
+/// obiectul din el.
+pub struct ParteText<'a> {
+    pub cale: &'a std::path::Path,
+    pub obiect: Option<&'a str>,
+}
+
+/// Primele cateva nume, ca mesajul sa incapa pe ecran: un instantaneu real
+/// are mii de obiecte, iar un mesaj de 12.000 de nume nu ajuta pe nimeni.
+fn primele(nume: &[String]) -> String {
+    const CATE: usize = 12;
+    if nume.len() <= CATE {
+        return nume.join(", ");
+    }
+    format!(
+        "{}, ... si inca {}",
+        nume[..CATE].join(", "),
+        nume.len() - CATE
+    )
+}
+
+impl ParteText<'_> {
+    /// Textul partii. Un `.json` fara `--*-obiect` nu se ghiceste: mesajul
+    /// listeaza ce are instantaneul inauntru, ca urmatoarea comanda sa fie
+    /// scrisa din el.
+    fn text(&self, optiune: &str) -> Result<String, String> {
+        let e_json = self
+            .cale
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("json"));
+        match (e_json, self.obiect) {
+            (false, None) => {
+                // acelasi cititor ca in fereastra (`db::citeste_text`,
+                // regula de la instantaneu): si UTF-16, cum salveaza SSMS
+                gmotion_db::citeste_text(self.cale)
+                    .map_err(|e| afisare::fara_control(&e.to_string()))
+            }
+            (false, Some(_)) => Err(format!(
+                "[GM-CLI-001] {optiune} merge doar cu un instantaneu .json"
+            )),
+            (true, None) => {
+                let s = gmotion_db::SursaFixture::din_fisier(self.cale)
+                    .map_err(|e| afisare::fara_control(&e.to_string()))?;
+                let lista: Vec<String> = s
+                    .toate_obiectele()
+                    .into_iter()
+                    .map(|(baza, id, _)| format!("{baza}:{id}"))
+                    .collect();
+                Err(format!(
+                    "[GM-CLI-001] {} e un instantaneu: da si {optiune}. Are: {}",
+                    afisare::fara_control(&self.cale.display().to_string()),
+                    afisare::fara_control(&primele(&lista))
+                ))
+            }
+            (true, Some(cerut)) => {
+                let s = gmotion_db::SursaFixture::din_fisier(self.cale)
+                    .map_err(|e| afisare::fara_control(&e.to_string()))?;
+                let toate = s.toate_obiectele();
+                toate
+                    .iter()
+                    .find(|(baza, id, _)| format!("{baza}:{id}") == cerut)
+                    .map(|(_, _, def)| def.clone())
+                    .ok_or_else(|| {
+                        let lista: Vec<String> = toate
+                            .iter()
+                            .map(|(baza, id, _)| format!("{baza}:{id}"))
+                            .collect();
+                        format!(
+                            "[GM-CLI-005] {} nu e in instantaneu. Are: {}",
+                            afisare::fara_control(cerut),
+                            afisare::fara_control(&primele(&lista))
+                        )
+                    })
+            }
+        }
+    }
+}
+
 pub fn compara_texte(
-    before: &std::path::Path,
-    after: &std::path::Path,
+    before: ParteText<'_>,
+    after: ParteText<'_>,
     detalii: bool,
     format: Format,
 ) -> Result<(), String> {
-    // acelasi cititor ca in fereastra (`platforma::fisiere`): si UTF-16, asa
-    // cum salveaza SSMS, nu doar UTF-8
-    let citeste = |c: &std::path::Path| {
-        gmotion_platforma::fisiere::citeste_text(c)
-            .map_err(|e| afisare::fara_control(&e.to_string()))
-    };
-    let (a, b) = (citeste(before)?, citeste(after)?);
+    let (a, b) = (
+        before.text("--before-obiect")?,
+        after.text("--after-obiect")?,
+    );
     let Some(t) = modul::compara_texte(&a, &b, "Before", "After") else {
         return Err("[GM-CLI-006] amandoua fisierele trebuie sa aiba cod".to_string());
     };

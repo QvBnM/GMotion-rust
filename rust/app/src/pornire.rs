@@ -256,13 +256,13 @@ fn durata_scurta(secunde: i64, l: Limba) -> String {
     l.numar(usize::try_from(n).unwrap_or(0), ro, en)
 }
 
-/// Textul unui fisier `.sql` adus in panoul de comparare offline. Citirea
-/// e a platformei (`platforma::fisiere::citeste_text`), ca `cli` sa citeasca
-/// acelasi fisier la fel; aici ramane doar mesajul pentru om, in limba lui.
+/// Textul unui fisier `.sql` adus in panoul de comparare offline. Citirea e
+/// a lui `db` (`citeste_text`, aceeasi regula ca la instantaneu), ca `cli`
+/// sa citeasca acelasi fisier la fel; aici ramane doar mesajul pentru om.
 pub fn citeste_sql(cale: &std::path::Path, l: Limba) -> Result<String, String> {
-    let text = gmotion_platforma::fisiere::citeste_text(cale).map_err(|e| {
+    let text = gmotion_db::citeste_text(cale).map_err(|e| {
         let ce = match e {
-            gmotion_platforma::eroare::Eroare::FisierNuEText { .. } => l.alege(
+            gmotion_db::Eroare::FisierNuEText { .. } => l.alege(
                 "fisierul nu e text (nici UTF-8, nici UTF-16)",
                 "the file is not text (neither UTF-8 nor UTF-16)",
             ),
@@ -272,11 +272,95 @@ pub fn citeste_sql(cale: &std::path::Path, l: Limba) -> Result<String, String> {
     })?;
     if text.trim().is_empty() {
         return Err(format!(
-            "[GM-PLAT-016] {}",
+            "[GM-DB-015] {}",
             l.alege("fisierul e gol", "the file is empty")
         ));
     }
     Ok(text)
+}
+
+/// Obiectele unui instantaneu, pregatite pentru alegerea dintr-un panou de
+/// comparare offline: `linii` e ce se vede („BAZA · dbo.p"), `texte` e
+/// definitia fiecaruia, pe acelasi indice.
+///
+/// **Se strica astfel:** cele doua liste se desincronizeaza si omul alege un
+/// rand, dar in panou intra alt obiect. De aia stau intr-un singur tip, si
+/// se construiesc intr-un singur loc.
+#[derive(Debug)]
+pub struct ObiecteInstantaneu {
+    pub linii: Vec<String>,
+    pub texte: Vec<String>,
+}
+
+impl ObiecteInstantaneu {
+    pub fn text(&self, i: usize) -> Option<&str> {
+        self.texte.get(i).map(|x| x.as_str())
+    }
+}
+
+/// Ce obiecte are instantaneul din `cale`. Mesajul de eroare e pentru om,
+/// deci in limba lui.
+pub fn obiecte_din_instantaneu(
+    cale: &std::path::Path,
+    l: Limba,
+) -> Result<ObiecteInstantaneu, String> {
+    let sursa = gmotion_db::SursaFixture::din_fisier(cale).map_err(|e| {
+        format!(
+            "[{}] {}",
+            e.cod(),
+            l.alege("instantaneul nu se citeste", "the snapshot cannot be read")
+        )
+    })?;
+    let toate = sursa.toate_obiectele();
+    if toate.is_empty() {
+        return Err(format!(
+            "[GM-DB-007] {}",
+            l.alege(
+                "instantaneul nu are niciun obiect cu cod",
+                "the snapshot has no object with code",
+            )
+        ));
+    }
+    Ok(ObiecteInstantaneu {
+        linii: toate
+            .iter()
+            .map(|(baza, id, _)| format!("{baza} · {id}"))
+            .collect(),
+        texte: toate.into_iter().map(|(_, _, def)| def).collect(),
+    })
+}
+
+/// Ce se intampla cu un fisier tras cu mouse-ul peste fereastra.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FisierTras {
+    /// text intr-unul din panourile de comparare offline (`true` = After)
+    Text(bool),
+    /// instantaneu din care se alege un obiect pentru un panou
+    ObiectDinInstantaneu(bool),
+    /// instantaneu intreg, pe drumul obisnuit (panoul nu e deschis)
+    Instantaneu,
+    Nimic,
+}
+
+/// Unde cade un fisier tras peste fereastra: in panoul Before sau After daca
+/// panoul de comparare offline e deschis (dupa jumatatea in care e cursorul),
+/// altfel pe drumul obisnuit al instantaneului.
+///
+/// **Se strica astfel:** fisierul ajunge in panoul in care omul nu se uita.
+/// De aia partea se alege dupa cursor, nu dupa „ultimul panou atins".
+/// Un `.sql` tras cu panoul inchis **deschide** panoul, in Before: altfel
+/// tragerea n-ar face nimic si ar parea stricata.
+pub fn fisier_tras(cale: &std::path::Path, panou_deschis: bool, x: f32, latime: f32) -> FisierTras {
+    let json = cale
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("json"));
+    let after = latime > 0.0 && x > latime / 2.0;
+    match (json, panou_deschis) {
+        (true, true) => FisierTras::ObiectDinInstantaneu(after),
+        (true, false) => FisierTras::Instantaneu,
+        (false, true) => FisierTras::Text(after),
+        (false, false) => FisierTras::Text(false),
+    }
 }
 
 /// Compararea offline din v3.4: doua bucati de cod lipite in ecran, fara
@@ -765,8 +849,67 @@ mod teste {
         assert!(e.contains("not text"), "{e}");
 
         let e = citeste_sql(&d.join("nu-exista.sql"), Limba::Romana).unwrap_err();
-        assert!(e.starts_with("[GM-PLAT-016]"), "{e}");
+        assert!(e.starts_with("[GM-DB-015]"), "{e}");
         std::fs::remove_dir_all(&d).ok();
+    }
+
+    /// `obiecte_din_instantaneu`: lista pe care o arata panoul offline, si
+    /// textul care intra in panou pe indicele ales. Cele doua trebuie sa
+    /// ramana pe acelasi indice.
+    #[test]
+    fn obiectele_unui_instantaneu_se_aleg_dupa_indice() {
+        let cale = std::path::Path::new("../../referinta/instantanee/previzualizare.json");
+        let o = obiecte_din_instantaneu(cale, Limba::Romana).expect("instantaneul de referinta");
+        assert_eq!(o.linii.len(), o.texte.len());
+        let i = o
+            .linii
+            .iter()
+            .position(|l| l == "CharismaERP_Referinta · dbo.uspFactura")
+            .expect("obiectul e in instantaneu");
+        assert!(
+            o.text(i).unwrap().contains("uspFactura"),
+            "textul de pe indicele ales e al obiectului ales"
+        );
+        assert!(o.text(o.linii.len()).is_none());
+
+        let e = obiecte_din_instantaneu(
+            std::path::Path::new("../../referinta/nu-exista.json"),
+            Limba::Romana,
+        )
+        .unwrap_err();
+        assert!(e.contains("GM-DB-"), "{e}");
+    }
+
+    #[test]
+    fn un_fisier_tras_cade_in_panoul_in_care_e_cursorul() {
+        use std::path::Path;
+        let sql = Path::new("/x/cod.sql");
+        let json = Path::new("/x/snap.JSON");
+        // panoul deschis: jumatatea stanga e Before, dreapta After
+        assert_eq!(
+            fisier_tras(sql, true, 100.0, 1000.0),
+            FisierTras::Text(false)
+        );
+        assert_eq!(
+            fisier_tras(sql, true, 900.0, 1000.0),
+            FisierTras::Text(true)
+        );
+        assert_eq!(
+            fisier_tras(json, true, 900.0, 1000.0),
+            FisierTras::ObiectDinInstantaneu(true)
+        );
+        // panoul inchis: un instantaneu intreg intra pe drumul lui, iar un
+        // .sql deschide panoul in Before (altfel tragerea n-ar face nimic)
+        assert_eq!(
+            fisier_tras(json, false, 900.0, 1000.0),
+            FisierTras::Instantaneu
+        );
+        assert_eq!(
+            fisier_tras(sql, false, 900.0, 1000.0),
+            FisierTras::Text(false)
+        );
+        // fereastra fara latime (inainte de primul cadru): nu ghiceste After
+        assert_eq!(fisier_tras(sql, true, 900.0, 0.0), FisierTras::Text(false));
     }
 
     #[test]

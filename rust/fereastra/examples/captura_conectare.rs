@@ -196,6 +196,22 @@ fn main() {
     // macheta `cercetare/machete/zone/` — se deschide din bara laterala
     if a.iter().any(|x| x == "--offline") {
         ui.set_offline(true);
+        // `--obiecte`: lista de obiecte a unui instantaneu, peste panou
+        if a.iter().any(|x| x == "--obiecte") {
+            let obiecte: Vec<slint::SharedString> = [
+                "CharismaERP_Referinta · dbo.uspFactura",
+                "CharismaERP_Referinta · dbo.uspSoldClient",
+                "CharismaERP_Referinta · dbo.vwClientiActivi",
+                "CharismaERP_Client2_Prod · dbo.uspFactura",
+                "CharismaERP_Client2_Prod · dbo.uspPatchUrgent",
+                "CharismaERP_Client3_Test · vanzari.uspVanzari",
+            ]
+            .iter()
+            .map(|x| slint::SharedString::from(*x))
+            .collect();
+            ui.set_offline_obiecte(slint::ModelRc::new(slint::VecModel::from(obiecte)));
+            ui.set_offline_alege_obiect(true);
+        }
         ui.set_offline_sursa(
             "CREATE PROCEDURE dbo.Factura_Validare\n    @IdFactura INT,\n    @Plafon MONEY = 5000\nAS\nBEGIN\n    SET NOCOUNT ON;\n\n    -- plafonul vine din parametrul procedurii\n    DECLARE @Limita MONEY = @Plafon;\n\n    SELECT f.Id, f.Total, f.DataEmitere\n    FROM dbo.Factura f\n    WHERE f.Total <= @Limita\n      AND f.Id = @IdFactura;\nEND".into(),
         );
