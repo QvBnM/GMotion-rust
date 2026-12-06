@@ -236,6 +236,15 @@ pub fn instantaneu(
         if !evenimente.is_empty() {
             inst.evenimente.insert(baza.clone(), evenimente);
         }
+        // starea de upgrade (etapa 38); un instantaneu reluat din altul mai
+        // vechi n-o are, si atunci nici copia (GM-DB-017 nu opreste)
+        match s.stare_upgrade(&baza) {
+            Ok(stare) => {
+                inst.stari_upgrade.insert(baza.clone(), stare);
+            }
+            Err(gmotion_db::Eroare::StareUpgradeLipsa { .. }) => {}
+            Err(e) => return Err(e.to_string()),
+        }
         inst.baze.insert(baza, obiecte);
     }
     inst.scrie(iesire).map_err(|e| e.to_string())?;
@@ -619,6 +628,65 @@ pub fn upgrade_analiza(
             afisare::bucata(&afisare::upgrade_text(martor, upgrade, &a, opt.toate));
             Ok(())
         }
+    }
+}
+
+/// Verificarile de upgrade pe o baza (etapa 38). Raportul se scrie intai;
+/// o verificare cazuta (nivel eroare) intoarce apoi `GM-CLI-010`, ca o rulare
+/// programata sa nu raporteze succes.
+pub fn upgrade_verifica(
+    args: &ArgumenteSursa,
+    baza: &str,
+    porturi: Option<&str>,
+    timeout_port: std::time::Duration,
+    format: Format,
+) -> Result<(), String> {
+    use gmotion_modul_upgrade as upgrade;
+    let mut s = args.deschide()?;
+    let disponibile = s.baze().map_err(|e| e.to_string())?;
+    if !disponibile.iter().any(|d| d == baza) {
+        return Err(format!(
+            "[GM-CLI-005] baza {:?} nu exista in sursa data. Disponibile: {}",
+            afisare::fara_control(baza),
+            afisare::fara_control(&disponibile.join(", "))
+        ));
+    }
+    format.progres(&format!("Citesc starea bazei {baza}..."));
+    let stare = s.stare_upgrade(baza).map_err(|e| e.to_string())?;
+    let mut vs = upgrade::verifica(&stare);
+    if let Some(gazda) = porturi {
+        format.progres(&format!("Verific porturile pe {gazda}..."));
+        let mut rez = Vec::with_capacity(upgrade::PORTURI.len());
+        for (port, _) in upgrade::PORTURI {
+            let deschis = gmotion_platforma::retea::port_deschis(gazda, port, timeout_port)
+                .map_err(|e| e.to_string())?;
+            rez.push((port, deschis));
+        }
+        vs.extend(upgrade::porturi(gazda, &rez));
+    }
+    match format {
+        Format::Json => afisare::scrie_json(&serde_json::json!({
+            "baza": baza,
+            "porturi": porturi,
+            "verificari": vs,
+        }))
+        .map_err(|e| e.to_string())?,
+        Format::Text => afisare::bucata(&afisare::verificari_text(baza, &vs, porturi.is_some())),
+    }
+    let cazute: Vec<&str> = vs
+        .iter()
+        .filter(|x| x.nivel == upgrade::Nivel::Eroare)
+        .map(|x| x.cod.as_str())
+        .collect();
+    if cazute.is_empty() {
+        Ok(())
+    } else {
+        Err(format!(
+            "[GM-CLI-010] {} verificari de upgrade au cazut pe {}: {}",
+            cazute.len(),
+            afisare::fara_control(baza),
+            cazute.join(", ")
+        ))
     }
 }
 

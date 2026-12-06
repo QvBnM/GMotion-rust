@@ -1,6 +1,6 @@
 # gmotion-cli
 
-<!-- api-hash: 44ffeaabf6e8bc30 -->
+<!-- api-hash: d9145daf765d308b -->
 
 ## Rol
 
@@ -38,6 +38,7 @@ comenzile de mai jos, cu argumentele si codurile lor de iesire.
 | `instantaneu` | obiectele brute intr-un fisier, pentru reluare offline; si evenimentele DDL CharismaERP, pentru `upgrade analiza` |
 | `compara` | lista de diferente (`--detalii`: in ce difera fiecare obiect, cate linii se misca, coloana `SCHIMBAT` — cat la suta din obiect e atins, ponderat pe marimea blocurilor — si `NOTE`: blocuri mutate, segmente imperecheate pozitional, instructiuni retezate) |
 | `compara-texte` | compararea a doua fisiere cu cod (`--before` / `--after`), fara server si fara instantaneu: acelasi drum pe care intra panoul de comparare offline din fereastra (`modul::compara_texte`). Accepta `--detalii` si `--json`, ca `compara`; fisierele se citesc cu `db::citeste_text` (UTF-8 sau UTF-16 cu BOM, ca la instantaneu). O parte poate fi si un instantaneu: `--before fisier.json --before-obiect BAZA:schema.nume`; fara obiect, mesajul listeaza ce are inauntru |
+| `upgrade verifica` | verificarile din ghidul de upgrade pe o baza (`--baza B`, server sau `--sursa`): colatia, triggerele de pe `Document` / `DocumentDetail`, ordinea din `11_trigger_order`, `LicensingServer`, si cu `--porturi GAZDA` porturile (`--timeout-port`, 2000 ms). Raportul intai; o verificare cazuta da `GM-CLI-010`. `--json`. Logica e `upgrade::verifica` (etapa 38) |
 | `upgrade analiza` | MARTOR fata de UPGRADE (`--martor M --upgrade U`, server sau `--sursa`): valurile de instalare, evenimentele DDL, clasa fiecarui obiect (custom suprascris / sters / pastrat, nou in versiune, standard ...), conflictele intai. `--csv`, `--json`, `--toate`, `--val-min` (50), `--val-gol` (120 s). Logica e modulul `upgrade` (etapa 37) |
 | `analizeaza-script` | ce ar face un script de deploy (`--script X.sql`) pe o baza (`--baza B`, de pe server sau din `--sursa`): pentru fiecare obiect atins, comenzile din script, linia, starea (nou / identic / modificat cu scor / de sters / alta schimbare / alta baza / stergere fara efect / necomparat), comenzile care ar cadea si ce nu se poate urmari (`:r`, `$(...)`). `--json`. Logica e `modul::analizeaza_script` (etapa 36) |
 | `revizuire` | ce s-a marcat ca revizuit sau omis (`--omite`); bifa cade cand obiectul s-a schimbat; note (`--nota X --text T`, text gol = sterge); `--goleste` sterge doar bifele (textele finale, notele si marcajele de deploy raman) |
@@ -97,6 +98,7 @@ autoritati de certificare.
 | `GM-CLI-007` | un fisier de iesire nu se scrie | `src/comenzi.rs` |
 | `GM-CLI-008` | martorul nu s-a putut citi | `src/comenzi.rs` |
 | `GM-CLI-009` | scriptul dat la `analizeaza-script` nu creeaza, nu modifica si nu sterge niciun obiect | `src/comenzi.rs` |
+| `GM-CLI-010` | o verificare de upgrade a cazut (nivel eroare); raportul s-a scris inainte | `src/comenzi.rs`, `upgrade_verifica` |
 | `GM-DB-007` | instantaneul nu se citeste | `gmotion-db`, `src/fixture.rs` |
 | `--json` da iesire neparsabila | ceva scrie la iesirea standard in afara de JSON | `src/afisare.rs`, `platforma/src/jurnal.rs` |
 | `GM-MOD-002` | tot ce e marcat exista doar in baza comparata | `gmotion-modul-diff-obiecte` |

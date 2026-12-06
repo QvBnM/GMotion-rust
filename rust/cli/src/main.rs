@@ -449,6 +449,27 @@ enum ActiuneUpgrade {
         #[arg(long)]
         toate: bool,
     },
+
+    /// Verificarile din ghidul de upgrade pe o baza: colatia, triggerele de
+    /// pe Document / DocumentDetail, ordinea din 11_trigger_order, extended
+    /// property LicensingServer si, cu --porturi, porturile. O verificare
+    /// cazuta da cod de iesire nenul (GM-CLI-010), dupa raport.
+    Verifica {
+        #[command(flatten)]
+        sursa: ArgumenteSursa,
+
+        /// Baza verificata (UPGRADE, sau productia dupa pachet).
+        #[arg(long, value_name = "BAZA")]
+        baza: String,
+
+        /// Verifica si porturile din ghid pe masina asta (TCP).
+        #[arg(long, value_name = "GAZDA")]
+        porturi: Option<String>,
+
+        /// Cat se asteapta un port, in milisecunde.
+        #[arg(long, value_name = "MS", default_value_t = 2000)]
+        timeout_port: u64,
+    },
 }
 
 fn main() -> std::process::ExitCode {
@@ -524,6 +545,21 @@ fn main() -> std::process::ExitCode {
                 },
                 toate: *toate,
             },
+            format,
+        ),
+        Comanda::Upgrade {
+            actiune:
+                ActiuneUpgrade::Verifica {
+                    sursa,
+                    baza,
+                    porturi,
+                    timeout_port,
+                },
+        } => comenzi::upgrade_verifica(
+            sursa,
+            baza,
+            porturi.as_deref(),
+            std::time::Duration::from_millis(*timeout_port),
             format,
         ),
         Comanda::Revizuire {

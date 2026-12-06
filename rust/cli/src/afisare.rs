@@ -296,6 +296,31 @@ pub fn upgrade_text(
     t
 }
 
+/// Verificarile de upgrade, pentru om: un rand pe verificare.
+pub fn verificari_text(
+    baza: &str,
+    vs: &[gmotion_modul_upgrade::Verificare],
+    cu_porturi: bool,
+) -> String {
+    let mut t = format!("Verificari de upgrade pe {baza}\n\n");
+    let randuri: Vec<Vec<String>> = vs
+        .iter()
+        .map(|x| {
+            vec![
+                x.nivel.eticheta().to_string(),
+                x.titlu.clone(),
+                x.detaliu.clone(),
+            ]
+        })
+        .collect();
+    t.push_str(&tabel(&["Stare", "Verificare", "Detaliu"], &randuri));
+    if !cu_porturi {
+        t.push_str("\nPorturile nu s-au verificat (--porturi GAZDA).\n");
+    }
+    t.push_str("SQL Browser (UDP 1434) nu se verifica aici: `gmotion servere` il foloseste.\n");
+    t
+}
+
 /// Analiza de upgrade ca JSON: bazele, numaratoarea pe clase si analiza
 /// intreaga (valuri, praguri, randuri cu motive).
 pub fn upgrade_json(

@@ -2887,3 +2887,146 @@ fn instantaneul_pastreaza_evenimentele_ddl() {
     assert!(v["evenimente"].get("MARTOR_X").is_none());
     std::fs::remove_dir_all(&d).ok();
 }
+
+/// Instantaneul de upgrade, cu starea bazei UPGRADE_X (etapa 38): colatia
+/// bazei gresita sau buna, dupa `colatie_baza`.
+fn scrie_instantaneu_verificari(cale: &Path, colatie_baza: &str) {
+    scrie_instantaneu_upgrade(cale);
+    let mut v: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(cale).unwrap()).unwrap();
+    // un trigger pe rand, cu toate evenimentele lui, cum le grupeaza `db`
+    let mut pe_nume: std::collections::BTreeMap<&str, Vec<serde_json::Value>> =
+        std::collections::BTreeMap::new();
+    for (nume, fel) in gmotion_modul_upgrade::verificari::ORDINE_PRIMUL {
+        pe_nume
+            .entry(nume)
+            .or_default()
+            .push(serde_json::json!({"fel": fel, "primul": true, "ultimul": false}));
+    }
+    let triggere: Vec<serde_json::Value> = pe_nume
+        .into_iter()
+        .map(|(nume, ev)| {
+            serde_json::json!({
+                "schema": "dbo", "tabel": "Document", "nume": nume, "activ": true,
+                "evenimente": ev,
+            })
+        })
+        .collect();
+    v["stari_upgrade"] = serde_json::json!({"UPGRADE_X": {
+        "colatie_server": "SQL_Latin1_General_CP1_CS_AS",
+        "colatie_baza": colatie_baza,
+        "licensing_server": "CHARISMAERP:15151",
+        "triggere": triggere,
+    }});
+    std::fs::write(cale, serde_json::to_string(&v).unwrap()).unwrap();
+}
+
+#[test]
+fn upgrade_verifica_trece_pe_baza_buna_si_cade_cu_cod_pe_cea_rea() {
+    let d = dir("upgrade-verifica");
+    let inst = d.join("inst.json");
+    let i = inst.to_str().unwrap();
+
+    scrie_instantaneu_verificari(&inst, "SQL_Latin1_General_CP1_CS_AS");
+    let o = ruleaza(&["upgrade", "verifica", "--sursa", i, "--baza", "UPGRADE_X"]);
+    assert!(o.status.success(), "{}", err(&o));
+    let t = out(&o);
+    assert!(t.contains("Colatia bazei"), "{t}");
+    assert!(!t.contains("EROARE"), "{t}");
+    assert!(t.contains("Porturile nu s-au verificat"), "{t}");
+
+    scrie_instantaneu_verificari(&inst, "SQL_Latin1_General_CP1_CI_AS");
+    let o = ruleaza(&["upgrade", "verifica", "--sursa", i, "--baza", "UPGRADE_X"]);
+    assert_eq!(o.status.code(), Some(1));
+    // raportul se scrie intai, eroarea cu cod dupa
+    assert!(out(&o).contains("EROARE"), "{}", out(&o));
+    assert!(err(&o).contains("GM-CLI-010"), "{}", err(&o));
+    assert!(err(&o).contains("colatie_baza"), "{}", err(&o));
+
+    // --json: raportul pe iesirea standard, eroarea pe cea de erori
+    let o = ruleaza(&[
+        "upgrade",
+        "verifica",
+        "--sursa",
+        i,
+        "--baza",
+        "UPGRADE_X",
+        "--json",
+    ]);
+    assert_eq!(o.status.code(), Some(1));
+    let v: serde_json::Value = serde_json::from_str(&out(&o)).expect("JSON valid");
+    let colatie = v["verificari"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|x| x["cod"] == "colatie_baza")
+        .unwrap()
+        .clone();
+    assert_eq!(colatie["nivel"], "eroare");
+    // pe stderr vin intai mesajele de progres, apoi eroarea ca JSON
+    let e_text = err(&o);
+    let start = e_text.find("\n{").map(|i| i + 1).unwrap_or(0);
+    let e: serde_json::Value = serde_json::from_str(&e_text[start..]).expect("eroarea e JSON");
+    assert_eq!(e["eroare"]["cod"], "GM-CLI-010");
+    std::fs::remove_dir_all(&d).ok();
+}
+
+#[test]
+fn upgrade_verifica_porturile_si_lipsa_starii() {
+    let d = dir("upgrade-porturi");
+    let inst = d.join("inst.json");
+    scrie_instantaneu_verificari(&inst, "SQL_Latin1_General_CP1_CS_AS");
+    let i = inst.to_str().unwrap();
+
+    // porturile inchise sunt avertizari: comanda trece
+    let o = ruleaza(&[
+        "upgrade",
+        "verifica",
+        "--sursa",
+        i,
+        "--baza",
+        "UPGRADE_X",
+        "--porturi",
+        "127.0.0.1",
+        "--timeout-port",
+        "300",
+    ]);
+    assert!(o.status.success(), "{}", err(&o));
+    assert!(
+        out(&o).contains("Port 15151 (License Server)"),
+        "{}",
+        out(&o)
+    );
+
+    // un nume care nu se rezolva are cod propriu
+    let o = ruleaza(&[
+        "upgrade",
+        "verifica",
+        "--sursa",
+        i,
+        "--baza",
+        "UPGRADE_X",
+        "--porturi",
+        "nu-exista.invalid",
+    ]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(err(&o).contains("GM-PLAT-016"), "{}", err(&o));
+
+    // o baza fara stare in instantaneu
+    let o = ruleaza(&["upgrade", "verifica", "--sursa", i, "--baza", "MARTOR_X"]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(err(&o).contains("GM-DB-017"), "{}", err(&o));
+
+    // instantaneul refacut din acesta pastreaza starea
+    let copie = d.join("copie.json");
+    let o = ruleaza(&["instantaneu", "--sursa", i, "-o", copie.to_str().unwrap()]);
+    assert!(o.status.success(), "{}", err(&o));
+    let v: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&copie).unwrap()).unwrap();
+    assert_eq!(
+        v["stari_upgrade"]["UPGRADE_X"]["licensing_server"],
+        "CHARISMAERP:15151"
+    );
+    assert!(v["stari_upgrade"].get("MARTOR_X").is_none());
+    std::fs::remove_dir_all(&d).ok();
+}
