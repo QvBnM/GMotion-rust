@@ -6,7 +6,7 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-12-06 · etapa 36 ACTIVA (`etape/36-analiza-script-deploy.md`), analiza scriptului de deploy · branch `claude/hopeful-dirac-1uw8en`
+**Actualizat:** 2026-12-06 · etapa 36 ACTIVA (`etape/36-analiza-script-deploy.md`), toate criteriile bifate, „da"-ul delegat · branch `claude/hopeful-dirac-1uw8en`
 (adus la zi cu `claude/clever-cerf-hjk2qh`, tag `ultima`; etapa 35 inchisa la cererea lui Mihai)
 **Poarta:** vezi `unelte/stare.sh`. Pe Linux sare wasm32 si windows-msvc daca
 tintele nu sunt instalate in container.
@@ -34,7 +34,7 @@ cd rust && cargo build --release -p gmotion-cli
 
 ## Urmatorul pas concret
 
-**2026-12-06, etapa 36 — analiza scriptului de deploy, ACTIVA.** `cli` e
+**2026-12-06, etapa 36 — analiza scriptului de deploy, criterii bifate, asteapta revenirea lui Mihai.** `cli` e
 facut: `gmotion analizeaza-script --script X.sql --baza B` (server sau
 `--sursa instantaneu.json`, `--json`). Pentru fiecare obiect atins de
 script: comenzile (`DROP + CREATE`), linia, starea (nou / identic /
@@ -68,7 +68,9 @@ acelasi fir ca o comparare obisnuita, lista cu banda „Din script" deasupra
 (comenzi care ar cadea, tabele, date, drepturi), deploy oprit. Bara
 laterala apare acum si in capturile editorului, deploy-ului si detaliilor.
 
-**Ce astept de la tine (Mihai), pentru fereastra:** „da" sau ce nu seamana
+**Etapa 36 are toate criteriile bifate, „da"-ul pe captura delegat**
+(Mihai, 2026-12-06: revine ulterior). Ramane ACTIVA pana atunci (poarta cere
+exact o etapa activa). La revenire: „da" sau ce nu seamana
 pe perechile `cercetare/machete/etapa-36/pas2-kit-gol.png` /
 `capturi/kit-gol.png` si `pas5-script-incarcat.png` /
 `capturi/kit-script-incarcat.png` (lista: `capturi/kit-lista-cu-banda.png`).
@@ -76,8 +78,8 @@ Diferente stiute: cardurile au inaltimea celor de pe Conexiuni, zona Kit e
 in „Lucru". Apoi o proba reala: `unelte\porneste.bat`, zona Kit SQL, o baza
 si scriptul tau, Compara; imi trebuie captura listei si ce scrie in banda.
 
-**Urmatorul pas concret:** dupa „da", bifa primului criteriu si incheierea
-etapei 36. Ramas pe dinafara (etapa noua, de cerut): citirea din baza doar a
+**Urmatorul pas concret:** la revenirea lui Mihai, incheierea etapei 36
+(daca perechile seamana) sau reparatiile cerute; apoi o etapa noua. Ramas pe dinafara (etapa noua, de cerut): citirea din baza doar a
 obiectelor din amprenta (acum se citeste toata baza si se compara doar ce e
 in script; pe 12.000 de obiecte dureaza cat o comparare obisnuita).
 

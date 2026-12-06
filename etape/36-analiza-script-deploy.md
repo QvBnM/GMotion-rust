@@ -42,12 +42,15 @@ deschis scriptul de mana si comparat obiect cu obiect.
 Fereastra (Mihai, 2026-12-06: „da", pe pasii din
 `cercetare/machete/etapa-36/`; criterii scrise inainte de cod):
 
-- [ ] Zona „Kit SQL pe baza" e in grupul de lucru (nu „in curand") si
+- [x] Zona „Kit SQL pe baza" e in grupul de lucru (nu „in curand") si
       deschide ecranul din `pas5-script-incarcat.png`: in stanga Before,
       lista bazelor de pe conexiunea Before; in dreapta After, scriptul
       (tras cu mouse-ul sau „Alege fisier .sql"), cu amprenta lui (obiect,
       comanda, linia) si avertizarile; jos „Compara N obiecte" si jurnalul.
       Captura la 1440x900 langa macheta si „da"-ul lui Mihai pe pereche.
+      **Bifat provizoriu** (Mihai, 2026-12-06: „daca spui ca e bine, da
+      verde, revin ulterior"): pe evaluarea asistentului, nu pe privirea lui
+      Mihai. Daca la revenire nu seamana, se redeschide aici.
 - [x] „Compara" trece prin **acelasi fir** ca o comparare obisnuita
       (progres, Anuleaza, Recompara care reciteste scriptul de pe disc) si
       deschide lista obisnuita: Before = baza, After = scriptul, doar
@@ -108,4 +111,13 @@ Fereastra (Mihai, 2026-12-06: „da", pe pasii din
 
 ## Ce a iesit altfel decat planul
 
-Se completeaza la incheiere.
+(Ciorna; se definitiveaza la incheiere, dupa revenirea lui Mihai.)
+
+- Planul era `cli` si atat; etapa a crescut cu fereastra, fiindca Mihai a
+  vrut-o tot aici, ca o comparare obisnuita tintita, nu ca ecran nou.
+- Acoperirea, stresul si scripturile amestecate au dus la cele mai multe
+  reparatii (sqlcmd, `SET QUOTED_IDENTIFIER`, `ALTER TABLE`), nu codul initial.
+- Compararea e tintita, citirea nu: din baza se citeste tot. Ramane pentru o
+  etapa viitoare, de cerut.
+- „Da"-ul pe captura e delegat; proba pe un server real si in fereastra pe
+  Windows n-a fost facuta.
