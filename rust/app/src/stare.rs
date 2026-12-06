@@ -210,6 +210,12 @@ pub struct Stare {
     /// Analiza scriptului din compararea incarcata acum, cand After e un
     /// script; de aici vine banda listei. `None` = o comparare obisnuita.
     pub script: Option<modul::AnalizaScript>,
+    /// Analiza de upgrade din compararea incarcata acum (zona Upgrade CORE,
+    /// etapa 40): restrange lista si da banda. `None` = alt fel de comparare.
+    pub upgrade: Option<pornire::RezultatUpgrade>,
+    /// Cate comparari s-au primit: fereastra reafiseaza banda ascunsa cand
+    /// numarul se schimba.
+    pub comparari: u64,
     /// Revizuirea si textele finale de la ultima citire / salvare: baza
     /// unirii in trei cai cu ce a scris intre timp `gmotion` din linia de
     /// comanda. Fara ea, prima autosalvare a ferestrei stergea marcajele
@@ -344,6 +350,8 @@ impl Stare {
             mesaj_lista: String::new(),
             kit_amprenta: None,
             script: None,
+            upgrade: None,
+            comparari: 0,
             salvate_ultima: Default::default(),
             folder_deploy: None,
             verificare: None,
@@ -542,6 +550,7 @@ impl Stare {
     pub fn primeste_compararea(&mut self, mut r: pornire::Comparata) {
         let recomparare = self.app.is_some();
         let script = r.script.take();
+        let upgrade = r.upgrade.take();
         let diferite = r.randuri.len();
         let referinta = r.referinta.clone();
         let vederea = self.app.as_ref().map(|a| a.lista().clone());
@@ -589,6 +598,12 @@ impl Stare {
             app = app.fara_deploy();
         }
         self.script = script;
+        // Upgrade: lista arata doar ce cere lucru, si la recomparare
+        if let Some(u) = &upgrade {
+            app = app.cu_restrangerea(Some(&u.de_lucru()));
+        }
+        self.upgrade = upgrade;
+        self.comparari += 1;
         // `diferite` = randurile compararii (modificate, lipsa, extra,
         // criptate); lista mai tine si identicele, ca sa le numere si sa le
         // gaseasca la cautare. Pana pe 2026-11-25 jurnalul scria doar
@@ -1010,11 +1025,12 @@ impl Stare {
     pub fn compara(&mut self) {
         // din Kit spre o comparare obisnuita (sau invers) nu e o recomparare:
         // revizuirea si vederea uneia n-au ce cauta peste cealalta
-        if self.app.is_some() && self.script.is_some() != self.conectare.kit {
+        if self.app.is_some() && !self.acelasi_fel() {
             self.app = None;
             self.detalii = None;
             self.deploy = None;
             self.script = None;
+            self.upgrade = None;
         }
         tracing::info!(target: "gmotion::app", recomparare = self.app.is_some(), "pornesc compararea");
         self.conectare.eroare_comparare = None;
@@ -1174,7 +1190,72 @@ impl Stare {
     /// zona aleasa (o comparare obisnuita in zona Kit, sau invers). Asa
     /// compararea obisnuita ramane in memorie cat te uiti la Kit.
     pub fn arata_formularul(&self) -> bool {
-        self.app.is_none() || self.script.is_some() != self.conectare.kit
+        self.app.is_none() || !self.acelasi_fel()
+    }
+
+    /// Compararea incarcata e de felul zonei alese: Kit, Upgrade sau
+    /// obisnuita.
+    fn acelasi_fel(&self) -> bool {
+        self.script.is_some() == self.conectare.kit
+            && self.upgrade.is_some() == self.conectare.upgrade
+    }
+
+    /// Banda de deasupra listei in Upgrade CORE: obiectele pe clase, cate
+    /// conflicte au text final, verificarile cazute pe UPGRADE si cum se
+    /// scrie pachetul. Goala in afara Upgrade-ului.
+    pub fn banda_upgrade(&self, l: gmotion_core::Limba) -> Vec<(String, i32)> {
+        use gmotion_modul_upgrade::{Clasa, Nivel};
+        let Some(u) = &self.upgrade else {
+            return Vec::new();
+        };
+        let a = &u.analiza;
+        let n = a.numaratoare();
+        let numar = |c: Clasa| n.iter().find(|(x, _)| *x == c).map_or(0, |(_, k)| *k);
+        let cu_text = self.app.as_ref().map_or(0, |app| {
+            let texte = app.editari().pentru_deploy(app.randuri());
+            a.conflicte()
+                .filter(|r| {
+                    texte
+                        .keys()
+                        .any(|(b, o)| b == &u.upgrade && o.eq_ignore_ascii_case(&r.id))
+                })
+                .count()
+        });
+        let (s1, s2, s3, s4, s5) = (
+            numar(Clasa::CustomSuprascris),
+            numar(Clasa::CustomSters),
+            numar(Clasa::CustomPastrat),
+            numar(Clasa::NouInVersiune),
+            numar(Clasa::StandardSchimbat),
+        );
+        let mut v = vec![(
+            match l {
+                gmotion_core::Limba::Romana => format!(
+                    "custom suprascris {s1} ({cu_text} cu text final) \u{00b7} custom sters {s2} \u{00b7} custom pastrat {s3} \u{00b7} nou in versiune {s4} \u{00b7} standard schimbat {s5}"
+                ),
+                gmotion_core::Limba::Engleza => format!(
+                    "custom overwritten {s1} ({cu_text} with final text) \u{00b7} custom deleted {s2} \u{00b7} custom kept {s3} \u{00b7} new in version {s4} \u{00b7} standard changed {s5}"
+                ),
+            },
+            0,
+        )];
+        for x in u.verificari.iter().filter(|x| x.nivel == Nivel::Eroare) {
+            v.push((format!("! {}: {} ({})", u.upgrade, x.titlu, x.detaliu), 1));
+        }
+        v.push((
+            match l {
+                gmotion_core::Limba::Romana => format!(
+                    "Dublu clic pe un conflict: editorul Before / After; ce aplici devine text final. Pachetul: gmotion upgrade pachet --martor {} --upgrade {} --productie <baza>",
+                    self.referinta, u.upgrade
+                ),
+                gmotion_core::Limba::Engleza => format!(
+                    "Double-click a conflict: the Before / After editor; what you apply becomes the final text. The package: gmotion upgrade pachet --martor {} --upgrade {} --productie <database>",
+                    self.referinta, u.upgrade
+                ),
+            },
+            0,
+        ));
+        v
     }
 
     /// Compararea a doua texte lipite (offline). `Err` cu mesajul pentru om.
@@ -2051,6 +2132,114 @@ mod teste {
         s.compara();
         assert!(s.app.is_none() && s.script.is_none());
         s.anuleaza();
+    }
+
+    /// Instantaneu de upgrade: 60 de obiecte standard dintr-un val, o
+    /// personalizare suprascrisa (pClient), una stearsa (pSters), una
+    /// neatinsa (pPastrat), una noua in versiune; UPGRADE are colatia gresita.
+    fn instantaneu_upgrade(d: &std::path::Path) -> PathBuf {
+        let ob = |n: &str, corp: &str, m: &str| {
+            serde_json::json!({"schema": "dbo", "nume": n, "tip": "P",
+                "definitie": format!("CREATE PROCEDURE dbo.{n} AS\n{corp}"), "modificat": m})
+        };
+        let mut martor: Vec<serde_json::Value> = (0..60)
+            .map(|i| {
+                ob(
+                    &format!("pStd{i}"),
+                    "SELECT 1",
+                    &format!("2023-03-29 11:32:{:02}", i % 60),
+                )
+            })
+            .collect();
+        martor.push(ob(
+            "pClient",
+            "SELECT 'personalizat'",
+            "2024-06-11 09:15:00",
+        ));
+        martor.push(ob("pSters", "SELECT 'al meu'", "2024-06-12 09:15:00"));
+        martor.push(ob("pPastrat", "SELECT 'tot al meu'", "2024-07-01 10:00:00"));
+        let mut upgrade = martor.clone();
+        upgrade.retain(|o| o["nume"] != "pSters");
+        for o in upgrade.iter_mut() {
+            if o["nume"] == "pClient" {
+                *o = ob("pClient", "SELECT 'nou'", "2026-12-01 10:00:00");
+            }
+        }
+        upgrade.push(ob("pNou", "SELECT 9", "2026-12-01 10:00:01"));
+        let inst = serde_json::json!({
+            "versiune": 1, "server": "SRV-TEST", "creat": "2026-12-06T10:00:00Z",
+            "baze": {"MARTOR_X": martor, "UPGRADE_X": upgrade},
+            "evenimente": {"UPGRADE_X": [{"obiect": "pClient", "program": "CharismaDatabaseDeployer"}]},
+            "stari_upgrade": {"UPGRADE_X": {
+                "colatie_server": "SQL_Latin1_General_CP1_CS_AS",
+                "colatie_baza": "SQL_Latin1_General_CP1_CI_AS",
+                "licensing_server": "LICSRV:15151", "triggere": []}},
+        });
+        let cale = d.join("upgrade.json");
+        std::fs::write(&cale, serde_json::to_string(&inst).unwrap()).unwrap();
+        cale
+    }
+
+    /// Etapa 40: in zona Upgrade, compararea e cea obisnuita (toate
+    /// randurile, aceeasi sesiune), lista e restransa la ce cere lucru,
+    /// banda spune clasele si verificarea cazuta, iar felurile nu se amesteca.
+    #[test]
+    fn compararea_din_upgrade_restrange_lista_si_da_banda() {
+        let (mut s, d) = stare("upgrade-comparare");
+        s.conectare.instantaneu = Some(instantaneu_upgrade(&d).display().to_string());
+        s.conectare.sursa.baza = "MARTOR_X".into();
+        s.conectare.baza.baza = "UPGRADE_X".into();
+        s.conectare.upgrade = true;
+        let r = comparata(&s);
+        assert!(r.upgrade.is_some());
+        // randurile sunt ale compararii intregi, ca sesiunea sa fie aceeasi
+        assert!(r.randuri.iter().any(|x| x.obiect == "dbo.pNou"));
+        s.primeste_compararea(r);
+        let app = s.app.as_ref().unwrap();
+        let vazute: Vec<String> = app
+            .lista()
+            .vizibile()
+            .iter()
+            .map(|&i| app.lista().obiecte()[i].id())
+            .collect();
+        assert_eq!(vazute.len(), 3, "{vazute:?}");
+        for n in ["dbo.pClient", "dbo.pSters", "dbo.pPastrat"] {
+            assert!(vazute.contains(&n.to_string()), "{n} in {vazute:?}");
+        }
+        assert!(!app.deploy_oprit(), "deploy-ul pe UPGRADE ramane");
+        let banda = s.banda_upgrade(gmotion_core::Limba::Romana);
+        assert!(
+            banda[0].0.contains("custom suprascris 1 (0 cu text final)"),
+            "{banda:?}"
+        );
+        assert!(banda[0].0.contains("custom sters 1"), "{banda:?}");
+        assert!(
+            banda
+                .iter()
+                .any(|(t, f)| *f == 1 && t.contains("UPGRADE_X") && t.contains("CI_AS")),
+            "{banda:?}"
+        );
+        assert!(banda
+            .last()
+            .unwrap()
+            .0
+            .contains("gmotion upgrade pachet --martor MARTOR_X --upgrade UPGRADE_X"));
+        assert!(s.banda_script(gmotion_core::Limba::Romana).is_empty());
+        assert_eq!(s.comparari, 1);
+        assert!(!s.arata_formularul());
+        s.conectare.upgrade = false;
+        assert!(
+            s.arata_formularul(),
+            "in Comparare obiecte, formularul obisnuit"
+        );
+        assert!(s.banda_upgrade(gmotion_core::Limba::Engleza)[0]
+            .0
+            .contains("custom overwritten 1"));
+        // spre compararea obisnuita: lista Upgrade-ului nu ramane sub ea
+        s.compara();
+        assert!(s.app.is_none() && s.upgrade.is_none());
+        s.anuleaza();
+        assert!(s.banda_upgrade(gmotion_core::Limba::Romana).is_empty());
     }
 
     #[test]

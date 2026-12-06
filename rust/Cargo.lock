@@ -1667,6 +1667,7 @@ dependencies = [
  "gmotion-db",
  "gmotion-fereastra",
  "gmotion-modul-diff-obiecte",
+ "gmotion-modul-upgrade",
  "gmotion-platforma",
  "image",
  "rfd",

@@ -384,6 +384,8 @@ fn ruleaza() -> Result<(), String> {
         let mut r = gmotion_platforma::Registru::nou();
         r.inregistreaza(Box::new(modul::ModulDiffObiecte))
             .map_err(|e| e.to_string())?;
+        r.inregistreaza(Box::new(gmotion_modul_upgrade::ModulUpgrade))
+            .map_err(|e| e.to_string())?;
         r
     };
     let module: Vec<String> = registru
@@ -566,6 +568,7 @@ fn ruleaza() -> Result<(), String> {
     let deseneaza_brut = {
         let limba_textelor = std::cell::Cell::new(None::<gmotion_core::Limba>);
         let progres_aratat = std::cell::Cell::new(false);
+        let banda_vazuta = std::cell::Cell::new(0u64);
         let stare = stare.clone();
         let cate_per_fisier = cate_per_fisier.clone();
         let (c_ui, l_ui, e_ui, d_ui, m_ui, cu_ui) = (
@@ -717,6 +720,8 @@ fn ruleaza() -> Result<(), String> {
             // Kit SQL e un mod al formularului de conectare: zona aleasa
             // spune care formular, si care comparare se arata (`arata_formularul`)
             s.conectare.kit = s.meniu.zona().id == gmotion_app::meniu::ID_KIT;
+            // Upgrade CORE (etapa 40): zona modulului `upgrade`
+            s.conectare.upgrade = s.meniu.zona().id == gmotion_modul_upgrade::NUME;
             if s.arata_formularul() || c_ui.get_offline() {
                 // Cat ruleaza compararea, formularul e blocat si nu se schimba:
                 // bataia ceasului (8 pe secunda) pune doar progresul. Pana pe
@@ -780,7 +785,13 @@ fn ruleaza() -> Result<(), String> {
             let progres = s.progres_recomparare(limba);
             let server = s.server.clone();
             // Kit SQL: ce face scriptul in afara compararii de text
+            let banda_upgrade = s.banda_upgrade(limba);
             let banda = s.banda_script(limba);
+            // banda ascunsa ramane ascunsa doar pana la compararea urmatoare
+            if banda_vazuta.get() != s.comparari {
+                banda_vazuta.set(s.comparari);
+                l_ui.set_banda_ascunsa(false);
+            }
             let app = s.app.as_mut().expect("verificat mai sus");
             // timpii pe bucati (debug): o redesenare lenta spune unde a stat
             let mut bucati = gmotion_app::cadre::Bucati::porneste();
@@ -802,7 +813,11 @@ fn ruleaza() -> Result<(), String> {
                     },
                     app.lista(),
                 );
-                gmotion_fereastra::incarca_banda_script(&l_ui, &banda);
+                if banda_upgrade.is_empty() {
+                    gmotion_fereastra::incarca_banda_script(&l_ui, &banda);
+                } else {
+                    gmotion_fereastra::incarca_banda_upgrade(&l_ui, &banda_upgrade);
+                }
             }
             bucati.marcheaza("lista");
             l_ui.set_mesaj_csv(bara.into());

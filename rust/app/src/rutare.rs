@@ -767,6 +767,11 @@ impl Aplicatie {
         &self.lista
     }
 
+    /// Randurile compararii, toate (nu doar cele vizibile).
+    pub fn randuri(&self) -> &[Rand] {
+        &self.randuri
+    }
+
     pub fn revizuire(&self) -> &Revizuire {
         &self.revizuire
     }
@@ -1640,6 +1645,16 @@ impl Aplicatie {
     pub fn cu_vederea_implicita(mut self) -> Self {
         self.lista.vederea_implicita();
         if !self.lista.vizibile().is_empty() {
+            self.lista.selecteaza(0);
+        }
+        self
+    }
+
+    /// Lista restransa la numele date (Upgrade CORE, etapa 40), cu primul
+    /// obiect vizibil selectat; `None` = lista intreaga.
+    pub fn cu_restrangerea(mut self, nume: Option<&[String]>) -> Self {
+        self.lista.restrange_la(nume);
+        if nume.is_some() && !self.lista.vizibile().is_empty() {
             self.lista.selecteaza(0);
         }
         self

@@ -386,6 +386,7 @@ pub fn compara_offline(sursa: &str, tinta: &str, l: Limba) -> Result<Comparata, 
         referinta: l.alege("Lipit (Before)", "Pasted (Before)").to_string(),
         dependente: None,
         script: None,
+        upgrade: None,
     })
 }
 
@@ -410,6 +411,32 @@ pub struct Comparata {
     /// compararea pe text (tabele, date, drepturi, comenzi care ar cadea)
     /// ajunge din ea in banda listei.
     pub script: Option<modul::AnalizaScript>,
+    /// Analiza de upgrade, cand zona e Upgrade CORE: alege ce obiecte se
+    /// vad in lista si da banda.
+    pub upgrade: Option<RezultatUpgrade>,
+}
+
+/// Ce aduce o comparare din zona Upgrade CORE (etapa 40), pe langa randuri.
+#[derive(Debug, Clone)]
+pub struct RezultatUpgrade {
+    pub analiza: gmotion_modul_upgrade::Analiza,
+    /// Verificarile din ghid pe UPGRADE; goale cand sursa n-are starea
+    /// bazei (un instantaneu vechi).
+    pub verificari: Vec<gmotion_modul_upgrade::Verificare>,
+    pub upgrade: String,
+}
+
+impl RezultatUpgrade {
+    /// Numele (`schema.nume`) care cer lucru: personalizari suprascrise,
+    /// sterse sau pastrate. La ele se restrange lista.
+    pub fn de_lucru(&self) -> Vec<String> {
+        self.analiza
+            .randuri
+            .iter()
+            .filter(|r| r.clasa.cere_lucru())
+            .map(|r| r.id.clone())
+            .collect()
+    }
 }
 
 /// Legaturile dintre obiecte („Folosit de", impactul), pe fiecare baza
@@ -517,6 +544,9 @@ pub fn compara_cu(
     if c.kit {
         return compara_script(c, progres, continua);
     }
+    if c.upgrade {
+        return compara_upgrade(c, progres, continua);
+    }
     let x = citeste(c, &mut progres)?;
     // ultima etapa: compararea propriu-zisa (dupa citiri), ca progresul sa
     // spuna si ea cat a durat
@@ -542,6 +572,7 @@ pub fn compara_cu(
         referinta: x.referinta,
         dependente,
         script: None,
+        upgrade: None,
     })
 }
 
@@ -613,6 +644,103 @@ fn compara_script(
         referinta: baza,
         dependente,
         script: Some(analiza),
+        upgrade: None,
+    })
+}
+
+/// „Upgrade CORE" (etapa 40): compararea obisnuita MARTOR / UPGRADE, plus
+/// analiza modulului `upgrade` pe aceleasi obiecte (si evenimentele DDL,
+/// starea UPGRADE). Randurile sunt **toate**, ca la compararea obisnuita:
+/// sesiunea e aceeasi (server + MARTOR), deci textele finale facute aici
+/// ajung si in `gmotion upgrade pachet`. Lista se restrange la afisare.
+///
+/// **Se strica astfel:** o comparare restransa la obiectele analizei ar fi
+/// curatat, la salvare, revizuirea celorlalte obiecte din sesiunea comuna
+/// (`Revizuire::curata`). De-aia restrangerea e in lista, nu aici.
+fn compara_upgrade(
+    c: &Conectare,
+    mut progres: impl FnMut(Pas) -> bool,
+    continua: impl FnMut() -> bool,
+) -> Result<Comparata, String> {
+    let baze = c.baza.baze_alese();
+    let [upgrade] = baze.as_slice() else {
+        return Err(c
+            .limba
+            .alege(
+                "in Upgrade, After e o singura baza (UPGRADE)",
+                "in Upgrade, After is a single database (UPGRADE)",
+            )
+            .to_string());
+    };
+    let martor = c.sursa.baza.clone();
+    let mut db_m = deschide(c, &c.sursa)?;
+    let server = db_m.identitate();
+    // pe instantaneu ambele baze vin din acelasi fisier
+    let mut db_u_propriu = if c.instantaneu.is_some() {
+        None
+    } else {
+        Some(deschide(c, &c.baza)?)
+    };
+    let pas = |progres: &mut dyn FnMut(Pas) -> bool, baza: &str, facut| {
+        if progres(Pas {
+            baza: baza.to_string(),
+            facut,
+            din: 3,
+        }) {
+            Ok(())
+        } else {
+            Err(ANULAT.to_string())
+        }
+    };
+    pas(&mut progres, &martor, 0)?;
+    let ob_m = db_m.obiecte(&martor).map_err(|e| e.to_string())?;
+    let ev_m = db_m.evenimente_ddl(&martor).map_err(|e| e.to_string())?;
+    pas(&mut progres, upgrade, 1)?;
+    let db_u = match db_u_propriu.as_mut() {
+        Some(d) => d,
+        None => &mut db_m,
+    };
+    let ob_u = db_u.obiecte(upgrade).map_err(|e| e.to_string())?;
+    let ev_u = db_u.evenimente_ddl(upgrade).map_err(|e| e.to_string())?;
+    // fara starea bazei (instantaneu vechi) nu se verifica nimic, dar
+    // analiza merge
+    let verificari = db_u
+        .stare_upgrade(upgrade)
+        .map(|st| gmotion_modul_upgrade::verifica(&st))
+        .unwrap_or_default();
+    pas(&mut progres, "", 2)?;
+    let analiza = gmotion_modul_upgrade::analizeaza(
+        &ob_m,
+        &ev_m,
+        &ob_u,
+        &ev_u,
+        &gmotion_modul_upgrade::Praguri::default(),
+    );
+    let sursa = modul::pregateste(&ob_m);
+    let tinte = vec![(upgrade.clone(), modul::pregateste(&ob_u))];
+    let comparare = modul::compara_cu_oprire(&martor, &sursa, &tinte, |_| {}, continua)
+        .ok_or_else(|| ANULAT.to_string())?;
+    let dependente = Some(DependenteCalculate::calculeaza(&sursa, &tinte));
+    tracing::info!(
+        target: "gmotion::app",
+        obiecte = analiza.randuri.len(),
+        conflicte = analiza.conflicte().count(),
+        verificari = verificari.len(),
+        "upgrade analizat"
+    );
+    Ok(Comparata {
+        randuri: comparare.randuri,
+        sursa,
+        tinte,
+        server,
+        referinta: martor,
+        dependente,
+        script: None,
+        upgrade: Some(RezultatUpgrade {
+            analiza,
+            verificari,
+            upgrade: upgrade.clone(),
+        }),
     })
 }
 
