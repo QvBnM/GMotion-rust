@@ -17,7 +17,7 @@
 //! fiecare baza.
 
 use crate::eroare::Rezultat;
-use crate::model::Obiect;
+use crate::model::{EvenimentDdl, Obiect};
 
 /// De unde vin obiectele SQL. Implementat de `SursaSqlServer` (baza reala) si
 /// de `SursaFixture` (instantaneu dintr-un fisier).
@@ -65,6 +65,13 @@ pub trait SursaObiecte {
         Err(crate::Eroare::VerificareFaraServer {
             sursa: self.identitate(),
         })
+    }
+
+    /// Perechile obiect / program din `dbo.InstallationDataDDLEvents`
+    /// (etapa 37). Lista goala cand baza n-are tabela: e o tabela CharismaERP,
+    /// nu una de sistem. Implicit gol, pentru o sursa care nu le are.
+    fn evenimente_ddl(&mut self, _baza: &str) -> Rezultat<Vec<EvenimentDdl>> {
+        Ok(Vec::new())
     }
 
     fn obiecte_multe(
@@ -141,6 +148,12 @@ mod teste {
     /// Traitul trebuie sa ramana folosibil ca `Box<dyn SursaObiecte>`: asa
     /// alege linia de comanda intre server si instantaneu la rulare. Un
     /// parametru generic intr-o metoda ar rupe asta, si s-a intamplat o data.
+    #[test]
+    fn evenimentele_ddl_sunt_goale_implicit() {
+        let mut s = SursaTest { esueaza_la: None };
+        assert!(s.evenimente_ddl("A").unwrap().is_empty());
+    }
+
     #[test]
     fn traitul_ramane_compatibil_cu_dyn() {
         let mut cutie: Box<dyn SursaObiecte> = Box::new(SursaTest { esueaza_la: None });

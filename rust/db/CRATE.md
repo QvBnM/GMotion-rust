@@ -1,6 +1,6 @@
 # gmotion-db
 
-<!-- api-hash: f0d4941d560f8497 -->
+<!-- api-hash: 4c7baeaa44f1ad34 -->
 
 ## Rol
 
@@ -36,11 +36,12 @@ se testeaza fara SQL Server.
 | `obiecte(baza)` | proceduri, view-uri, functii, triggere; si tabelele, ca obiecte de tip `U` (etapa 28) |
 | `tabele::{INTEROGARE_TABELE, Coloana, tip_coloana, definitie_tabel, tabele_din_coloane, TIP_TABEL}` | un tabel ca `CREATE TABLE` sintetic din `sys.columns`, o coloana pe linie (`[nume] tip [IDENTITY] NULL/NOT NULL`, in ordinea `column_id`), ca sa-l compare acelasi motor; tabelele doar se compara, deploy-ul le sare |
 | `obiecte_multe(baze, progres)` | bucla cu raportare de progres; prima eroare opreste citirea |
+| `evenimente_ddl(baza) -> Vec<EvenimentDdl>` | perechile distincte obiect / program din `dbo.InstallationDataDDLEvents` (tabela de audit CharismaERP); tabela sau o coloana lipsa = lista goala, nu eroare. Implicit gol; instantaneul le are in campul optional `evenimente` (etapa 37) |
 | `verifica_cod(baza, cod, setari) -> VerificareServer` | trimite codul **fara efecte**: `SET PARSEONLY ON` (sintaxa), apoi `SET NOEXEC ON` (compilarea), cu `ANSI_NULLS` / `QUOTED_IDENTIFIER` ale obiectului; inainte de cod, un `SELECT 1` trebuie sa nu intoarca nimic, altfel codul nu se trimite (`GM-DB-013`); conexiune proaspata, aruncata dupa. Implicit (instantaneu): `GM-DB-012`. `MesajServer` = numarul, mesajul si linia erorii (etapa 26) |
 
 ### Tipuri
 
-`Obiect` (`schema`, `nume`, `tip`, `definitie`, `modificat` = `sys.objects.modify_date` si `creat` = `sys.objects.create_date` (etapa 27), ca `AAAA-LL-ZZ HH:MM:SS`, optionale in instantaneu, plus `id()` = `schema.nume`),
+`EvenimentDdl` (`obiect`, `program`; etapa 37), `Obiect` (`schema`, `nume`, `tip`, `definitie`, `modificat` = `sys.objects.modify_date` si `creat` = `sys.objects.create_date` (etapa 27), ca `AAAA-LL-ZZ HH:MM:SS`, optionale in instantaneu, plus `id()` = `schema.nume`),
 `Tinta` (server + port optional), `Autentificare` (`Sql` sau `Integrata`),
 `Instanta` (cu `implicita` si `cluster`, din `IsClustered`), `InfoServer`.
 
@@ -55,7 +56,7 @@ se testeaza fara SQL Server.
 | `SursaFixture::toate_obiectele()` | toate obiectele cu cod ale instantaneului, ca `(baza, "schema.nume", definitie)`: pentru cine vrea **un singur obiect** din el (panoul de comparare offline, `gmotion compara-texte --before-obiect`), nu o comparare intreaga |
 | `citeste_text(cale)` | textul unui fisier scris de om (un `.sql`), cu aceeasi regula ca instantaneul (`text_din_octeti`): UTF-8 sau UTF-16 cu BOM. Il folosesc si fereastra si `cli`, ca acelasi fisier sa nu fie citit in doua feluri |
 | `text_din_octeti(octeti)` | acelasi decodor, pentru alte fisiere date de om (textul final din `gmotion editare --din-fisier`) |
-| `Instantaneu::nou/scrie/citeste` | formatul de instantaneu, versiune `1` |
+| `Instantaneu::nou/scrie/citeste` | formatul de instantaneu, versiune `1`; `evenimente` (pe baza, optional, etapa 37) nu schimba versiunea: lipsa = gol, iar o baza din `evenimente` care nu e in `baze` e refuzata |
 
 ### Descoperire si validare
 

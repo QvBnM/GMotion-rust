@@ -39,6 +39,18 @@ pub struct Obiect {
     pub creat: Option<String>,
 }
 
+/// O pereche obiect / program din `dbo.InstallationDataDDLEvents`, tabela de
+/// audit DDL a bazelor CharismaERP: cine a creat sau modificat obiectul
+/// (`CharismaDatabaseDeployer`, SSMS, aplicatia). Doar perechile distincte:
+/// tabela nu are o coloana de data stiuta, deci nu se ordoneaza (etapa 37).
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct EvenimentDdl {
+    /// `ObjectName`, cum e scris in tabela (de obicei fara schema).
+    pub obiect: String,
+    /// `ProgramName`.
+    pub program: String,
+}
+
 /// Ce a spus serverul despre un cod verificat fara efecte (etapa 26): prima
 /// eroare, pe fiecare mod. `None` = serverul l-a acceptat in modul acela.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]

@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::eroare::{Eroare, Rezultat};
-use crate::model::Obiect;
+use crate::model::{EvenimentDdl, Obiect};
 use crate::sursa::SursaObiecte;
 
 /// Versiunea formatului. Se incrementeaza doar la o schimbare incompatibila, si
@@ -39,6 +39,11 @@ pub struct Instantaneu {
     #[serde(default)]
     pub nota: String,
     pub baze: BTreeMap<String, Vec<Obiect>>,
+    /// Perechile obiect / program din `InstallationDataDDLEvents`, pe baza
+    /// (etapa 37). Camp optional, deci nu schimba versiunea: instantaneele
+    /// vechi il citesc gol, iar o baza fara tabela nu apare deloc.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub evenimente: BTreeMap<String, Vec<EvenimentDdl>>,
 }
 
 impl Instantaneu {
@@ -49,6 +54,7 @@ impl Instantaneu {
             creat: creat.into(),
             nota: String::new(),
             baze: BTreeMap::new(),
+            evenimente: BTreeMap::new(),
         }
     }
 
@@ -133,6 +139,13 @@ impl Instantaneu {
                 }
             }
         }
+        for baza in self.evenimente.keys() {
+            if !self.baze.contains_key(baza) {
+                return Err(format!(
+                    "evenimente DDL pentru baza {baza:?}, care nu e in instantaneu"
+                ));
+            }
+        }
         Ok(())
     }
 }
@@ -215,6 +228,21 @@ impl SursaObiecte for SursaFixture {
                 server: self.instantaneu.server.clone(),
                 baza: baza.to_string(),
             })
+    }
+
+    fn evenimente_ddl(&mut self, baza: &str) -> Rezultat<Vec<EvenimentDdl>> {
+        if !self.instantaneu.baze.contains_key(baza) {
+            return Err(Eroare::BazaLipsa {
+                server: self.instantaneu.server.clone(),
+                baza: baza.to_string(),
+            });
+        }
+        Ok(self
+            .instantaneu
+            .evenimente
+            .get(baza)
+            .cloned()
+            .unwrap_or_default())
     }
 }
 
@@ -364,6 +392,38 @@ mod teste {
         let revenit: Instantaneu = serde_json::from_str(&text).unwrap();
         assert_eq!(revenit.baze, i.baze);
         assert_eq!(revenit.server, "SRV01");
+    }
+
+    /// Evenimentele DDL (etapa 37): dus-intors prin JSON, gol pentru o baza
+    /// fara ele, eroare pentru o baza care nu e in instantaneu, iar un
+    /// instantaneu scris inainte (fara camp) se citeste.
+    #[test]
+    fn evenimentele_ddl_circula_prin_instantaneu() {
+        let mut i = exemplu();
+        let ev = EvenimentDdl {
+            obiect: "pA".into(),
+            program: "CharismaDatabaseDeployer".into(),
+        };
+        i.evenimente.insert("Baza1".into(), vec![ev.clone()]);
+        let json = serde_json::to_string(&i).unwrap();
+        let inapoi: Instantaneu = serde_json::from_str(&json).unwrap();
+        let mut s = SursaFixture::din_instantaneu(inapoi);
+        assert_eq!(s.evenimente_ddl("Baza1").unwrap(), vec![ev]);
+        assert!(s.evenimente_ddl("Baza2").unwrap().is_empty());
+        assert_eq!(s.evenimente_ddl("Nu").unwrap_err().cod(), "GM-DB-005");
+
+        // fara camp: scris de o versiune veche
+        let vechi = serde_json::to_string(&exemplu()).unwrap();
+        assert!(!vechi.contains("evenimente"));
+        let citit: Instantaneu = serde_json::from_str(&vechi).unwrap();
+        assert!(citit.evenimente.is_empty());
+    }
+
+    #[test]
+    fn evenimente_pentru_o_baza_inexistenta_sunt_refuzate() {
+        let mut i = exemplu();
+        i.evenimente.insert("Alta".into(), vec![]);
+        assert!(i.valideaza().unwrap_err().contains("Alta"));
     }
 
     #[test]

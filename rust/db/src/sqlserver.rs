@@ -20,7 +20,8 @@ use tokio_util::compat::TokioAsyncWriteCompatExt;
 
 use crate::eroare::{valideaza_baza, valideaza_nume, Eroare, Redactat, Rezultat};
 use crate::model::{
-    Autentificare, Certificat, InfoServer, MesajServer, Obiect, Setari, Tinta, VerificareServer,
+    Autentificare, Certificat, EvenimentDdl, InfoServer, MesajServer, Obiect, Setari, Tinta,
+    VerificareServer,
 };
 use crate::sursa::SursaObiecte;
 
@@ -46,6 +47,21 @@ fn interogare_obiecte() -> String {
          ORDER BY s.name, o.name"
     )
 }
+
+/// Perechile distincte obiect / program din tabela de audit DDL CharismaERP
+/// (etapa 37). Tabela sau una din coloane lipsa = niciun rand, nu eroare: nu
+/// e tabela de sistem. Interogarea propriu-zisa e in `EXEC`, ca o coloana
+/// lipsa sa nu pice compilarea batch-ului inainte de `IF`.
+const INTEROGARE_EVENIMENTE_DDL: &str = "\
+IF OBJECT_ID(N'dbo.InstallationDataDDLEvents', N'U') IS NOT NULL \
+   AND COL_LENGTH(N'dbo.InstallationDataDDLEvents', N'ObjectName') IS NOT NULL \
+   AND COL_LENGTH(N'dbo.InstallationDataDDLEvents', N'ProgramName') IS NOT NULL \
+    EXEC(N'SELECT DISTINCT CAST(ObjectName AS nvarchar(512)), \
+        CAST(ProgramName AS nvarchar(512)) \
+        FROM dbo.InstallationDataDDLEvents \
+        WHERE ObjectName IS NOT NULL') \
+ELSE \
+    SELECT CAST(NULL AS nvarchar(512)), CAST(NULL AS nvarchar(512)) WHERE 1 = 0";
 
 /// `database_id > 4` sare peste master, tempdb, model si msdb. `state = 0`
 /// inseamna ONLINE: o baza in restaurare ar da eroare la citire.
@@ -410,6 +426,12 @@ impl SursaObiecte for SursaSqlServer {
         Ok(out)
     }
 
+    fn evenimente_ddl(&mut self, baza: &str) -> Rezultat<Vec<EvenimentDdl>> {
+        valideaza_baza(baza)?;
+        let randuri = self.interogheaza(baza, INTEROGARE_EVENIMENTE_DDL)?;
+        evenimente_din_randuri(&randuri, baza)
+    }
+
     /// Pe o conexiune proaspata, aruncata la final: setarile de sesiune
     /// (`PARSEONLY`, `NOEXEC`, `QUOTED_IDENTIFIER`) nu raman pentru citirile
     /// de dupa.
@@ -603,6 +625,24 @@ fn tabele_din_randuri(randuri: &[Row], baza: &str) -> Rezultat<Vec<Obiect>> {
         ));
     }
     Ok(crate::tabele::tabele_din_coloane(v))
+}
+
+/// Randurile interogarii de evenimente DDL. Un program lipsa (`NULL`) devine
+/// text gol: perechea tot spune ca obiectul a fost atins.
+fn evenimente_din_randuri(randuri: &[Row], baza: &str) -> Rezultat<Vec<EvenimentDdl>> {
+    let mut out = Vec::with_capacity(randuri.len());
+    for r in randuri {
+        let Some(obiect) = text(r, 0, baza)? else {
+            continue;
+        };
+        out.push(EvenimentDdl {
+            obiect: obiect.trim().to_string(),
+            program: text(r, 1, baza)?.unwrap_or_default().trim().to_string(),
+        });
+    }
+    out.sort();
+    out.dedup();
+    Ok(out)
 }
 
 /// Randurile interogarii de obiecte, ca `Obiect`.
@@ -1134,6 +1174,24 @@ mod teste {
             .obiecte_multe(&["ok".into(), "rau\n".into()], &mut |_, _, _| {})
             .unwrap_err();
         assert_eq!(e.cod(), "GM-DB-011");
+    }
+
+    /// Tabela de audit nu e de sistem: fara ea, sau fara una din coloane,
+    /// interogarea nu are voie sa cada. Coloanele se ating doar in `EXEC`,
+    /// altfel compilarea batch-ului ar cadea inainte de `IF`.
+    #[test]
+    fn interogarea_de_evenimente_e_pazita() {
+        let q = INTEROGARE_EVENIMENTE_DDL;
+        let inainte_de_exec = &q[..q.find("EXEC(").unwrap()];
+        assert!(inainte_de_exec.contains("OBJECT_ID(N'dbo.InstallationDataDDLEvents', N'U')"));
+        assert!(
+            inainte_de_exec.contains("COL_LENGTH(N'dbo.InstallationDataDDLEvents', N'ObjectName')")
+        );
+        assert!(inainte_de_exec
+            .contains("COL_LENGTH(N'dbo.InstallationDataDDLEvents', N'ProgramName')"));
+        assert!(!inainte_de_exec.contains("SELECT DISTINCT"));
+        assert!(q.contains("ELSE"));
+        assert!(q.contains("WHERE 1 = 0"));
     }
 
     #[test]
