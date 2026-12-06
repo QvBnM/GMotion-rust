@@ -1,5 +1,6 @@
 //! Ce ar face un script de deploy pe o baza: pentru fiecare obiect atins de
-//! script, nou / identic / modificat / de sters, si comenzile care ar cadea.
+//! script, nou / identic / modificat / de sters / alta schimbare, si
+//! comenzile care ar cadea.
 //!
 //! **Se strica astfel:** un obiect pe care scriptul il schimba iese
 //! „identic" (si nu-l mai verifica nimeni inainte de rulare), sau o comanda
@@ -7,21 +8,23 @@
 //!
 //! **Un singur motor.** Modulele din script se compara cu baza prin acelasi
 //! [`compara`] ca lista de obiecte: scriptul e martorul, baza e cea
-//! modificata. Singura pregatire in plus e antetul adus la `CREATE <FEL>`
-//! pe ambele parti (`gmotion_core::script::antet_create`), fiindca acelasi
-//! corp trimis cu `ALTER` sau cu `CREATE OR ALTER` nu e o modificare.
+//! modificata. Singura pregatire in plus e antetul adus la `CREATE <FEL>
+//! [schema].[nume]` pe ambele parti (`deploy::aplica_create_or_alter` si
+//! `gmotion_core::script::antet_create`), fiindca acelasi corp trimis cu
+//! `ALTER`, `CREATE OR ALTER` sau cu numele scris altfel nu e o modificare.
+//! Setarile `SET ANSI_NULLS` / `QUOTED_IDENTIFIER` date de script intra in
+//! comparatie ca setarile obiectului.
 
 use std::collections::BTreeMap;
 
-use gmotion_core::script::{antet_create, instructiuni, Actiune, FelObiect, Instructiune};
-use gmotion_db::Obiect;
+use gmotion_core::script::{analizeaza, antet_create, Actiune, FelObiect, Instructiune};
+use gmotion_db::{Obiect, Setari};
 use serde::{Deserialize, Serialize};
 
 use crate::comparare::{compara, pregateste, Baza, Categorie};
 
-/// Schema in care ajunge un nume scris fara schema. Pe serverele noastre
-/// utilizatorii au `dbo` ca schema implicita; altfel obiectul ar ajunge in
-/// alta parte decat crede analiza, si randul o spune.
+/// Schema in care ajunge un nume scris fara schema, cand baza nu spune
+/// altceva. Pe serverele noastre utilizatorii au `dbo` ca schema implicita.
 pub const SCHEMA_IMPLICITA: &str = "dbo";
 
 /// Ce s-ar intampla cu obiectul daca scriptul ruleaza pe baza.
@@ -34,12 +37,17 @@ pub enum StareScript {
     Modificat,
     /// Exista; scriptul il sterge si nu-l mai creeaza.
     DeSters,
+    /// Scriptul nu-i schimba definitia, dar ii schimba datele, indecsii,
+    /// drepturile sau numele.
+    AltaSchimbare,
+    /// Scriptul il face in alta baza (`USE`) decat cea analizata.
+    AltaBaza,
     /// Scriptul il sterge, dar baza nu-l are: nu se schimba nimic.
     StergereFaraEfect,
     /// Criptat in baza: nu se poate compara.
     Criptat,
-    /// Tabel, sinonim, tip...: se stie doar daca exista, continutul nu se
-    /// compara.
+    /// Tabel, sinonim, tip, trigger de baza: se stie cel mult daca exista,
+    /// continutul nu se compara.
     Necomparat,
     /// Exista exact asa in baza: scriptul nu schimba nimic la el.
     Identic,
@@ -51,6 +59,8 @@ impl StareScript {
             StareScript::Nou => "nou",
             StareScript::Modificat => "modificat",
             StareScript::DeSters => "de sters",
+            StareScript::AltaSchimbare => "alta schimbare",
+            StareScript::AltaBaza => "alta baza",
             StareScript::StergereFaraEfect => "stergere fara efect",
             StareScript::Criptat => "criptat",
             StareScript::Necomparat => "necomparat",
@@ -63,12 +73,14 @@ impl StareScript {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RandScript {
     /// `schema.nume`, cu majusculele din baza daca obiectul exista acolo.
+    /// Fara schema la obiectele care n-au (schema, trigger de baza).
     pub obiect: String,
     /// `PROCEDURE`, `FUNCTION`, `VIEW`, `TRIGGER`, `TABLE`, ...
     pub fel: String,
-    /// Comenzile din script pe obiect, in ordine: `DROP`, `CREATE`.
+    /// Comenzile din script pe obiect, in ordine: `DROP`, `CREATE`,
+    /// `INSERT`, `GRANT`...
     pub actiuni: Vec<String>,
-    /// Linia ultimei comenzi (cea care decide efectul), de la 1.
+    /// Linia comenzii care decide efectul, de la 1.
     pub linie: usize,
     pub stare: StareScript,
     pub rezumat: String,
@@ -76,7 +88,7 @@ pub struct RandScript {
     pub scor: Option<f64>,
     /// Cat la suta din obiect e atins, la `Modificat`.
     pub schimbat: Option<f64>,
-    /// Comenzi care ar cadea pe baza asta, cu linia lor.
+    /// Comenzi care ar cadea pe baza asta si presupuneri ale analizei.
     pub avertizari: Vec<String>,
 }
 
@@ -86,6 +98,9 @@ pub struct RandScript {
 pub struct AnalizaScript {
     pub baza: String,
     pub randuri: Vec<RandScript>,
+    /// Ce nu se poate urmari din script: fisiere incluse (`:r`), variabile
+    /// `sqlcmd`, SQL dinamic din variabile. Cu linia.
+    pub avertizari: Vec<String>,
     /// Modulele create de script, cu textul lor original.
     pub script: Baza,
     /// Obiectele din baza care apar in script.
@@ -112,39 +127,94 @@ fn tipuri(fel: &FelObiect) -> &'static [&'static str] {
         FelObiect::View => &["V"],
         FelObiect::Trigger => &["TR", "TA"],
         FelObiect::Tabel => &["U"],
-        FelObiect::Altul(_) => &[],
+        FelObiect::TriggerBaza | FelObiect::Altul(_) => &[],
     }
 }
 
-/// Obiectele scriptului, grupate pe `schema.nume` (fara majuscule: colatia
-/// implicita a SQL Server), in ordinea primei aparitii.
-fn grupeaza(instr: Vec<Instructiune>) -> Vec<(String, Vec<Instructiune>)> {
-    let mut grupuri: Vec<(String, Vec<Instructiune>)> = Vec::new();
-    for i in instr {
-        let id = format!(
-            "{}.{}",
-            i.schema.as_deref().unwrap_or(SCHEMA_IMPLICITA),
-            i.nume
+/// `schema.nume` pentru o instructiune. Un nume fara schema ia schema din
+/// baza daca acolo exista un singur obiect cu numele asta si nu e in `dbo`;
+/// altfel `dbo`. A doua parte: avertizarea, daca s-a presupus ceva.
+fn identificator(i: &Instructiune, obiecte: &[Obiect]) -> (String, Option<String>) {
+    if !i.fel.are_schema() {
+        return (i.nume.clone(), None);
+    }
+    if let Some(s) = &i.schema {
+        return (format!("{s}.{}", i.nume), None);
+    }
+    let implicit = format!("{SCHEMA_IMPLICITA}.{}", i.nume);
+    if obiecte
+        .iter()
+        .any(|o| o.id().eq_ignore_ascii_case(&implicit))
+    {
+        return (
+            implicit,
+            Some(format!(
+                "numele e scris fara schema; analiza presupune {SCHEMA_IMPLICITA}"
+            )),
         );
-        match grupuri
-            .iter_mut()
-            .find(|(g, _)| g.eq_ignore_ascii_case(&id))
+    }
+    let altele: Vec<&Obiect> = obiecte
+        .iter()
+        .filter(|o| o.nume.eq_ignore_ascii_case(&i.nume))
+        .collect();
+    if let [o] = altele.as_slice() {
+        return (
+            o.id(),
+            Some(format!(
+                "numele e scris fara schema; in baza exista doar {}, analiza il foloseste \
+                 (pe {SCHEMA_IMPLICITA} ar crea alt obiect)",
+                o.id()
+            )),
+        );
+    }
+    (
+        implicit,
+        Some(format!(
+            "numele e scris fara schema; analiza presupune {SCHEMA_IMPLICITA}"
+        )),
+    )
+}
+
+/// Instructiunile scriptului, grupate pe obiect (fara majuscule: colatia
+/// implicita a SQL Server), in ordinea primei aparitii, cu presupunerile
+/// facute pe nume.
+fn grupeaza(
+    instr: Vec<Instructiune>,
+    obiecte: &[Obiect],
+) -> Vec<(String, Vec<Instructiune>, Vec<String>)> {
+    let mut grupuri: Vec<(String, Vec<Instructiune>, Vec<String>)> = Vec::new();
+    for i in instr {
+        let (id, presupunere) = identificator(&i, obiecte);
+        let poz = match grupuri
+            .iter()
+            .position(|(g, _, _)| g.eq_ignore_ascii_case(&id))
         {
-            Some((_, v)) => v.push(i),
-            None => grupuri.push((id, vec![i])),
+            Some(p) => p,
+            None => {
+                grupuri.push((id, Vec::new(), Vec::new()));
+                grupuri.len() - 1
+            }
+        };
+        let g = &mut grupuri[poz];
+        g.1.push(i);
+        if let Some(p) = presupunere {
+            if !g.2.contains(&p) {
+                g.2.push(p);
+            }
         }
     }
     grupuri
 }
 
-/// Comenzile care ar cadea, urmarind daca obiectul exista dupa fiecare.
+/// Comenzile care ar cadea, urmarind daca obiectul exista dupa fiecare. O
+/// comanda sub `IF` poate sa nu ruleze, deci nu se semnaleaza.
 fn avertizari(instr: &[Instructiune], exista_in_baza: bool) -> Vec<String> {
     let mut exista = exista_in_baza;
     let mut rez = Vec::new();
     for i in instr {
         match i.actiune {
             Actiune::Creare => {
-                if exista {
+                if exista && !i.conditionat {
                     rez.push(format!(
                         "linia {}: CREATE pe un obiect care exista deja; comanda cade",
                         i.linie
@@ -153,7 +223,7 @@ fn avertizari(instr: &[Instructiune], exista_in_baza: bool) -> Vec<String> {
                 exista = true;
             }
             Actiune::Modificare => {
-                if !exista {
+                if !exista && !i.conditionat {
                     rez.push(format!(
                         "linia {}: ALTER pe un obiect care nu exista; comanda cade",
                         i.linie
@@ -163,58 +233,160 @@ fn avertizari(instr: &[Instructiune], exista_in_baza: bool) -> Vec<String> {
             }
             Actiune::CreareSauModificare => exista = true,
             // un DROP fara obiect cade doar daca nu e pazit (`IF EXISTS`,
-            // `if exists(select ...)`), iar garda nu se vede de aici
+            // `if exists(select ...)`), iar garda nu se vede intotdeauna
             Actiune::Stergere => exista = false,
+            Actiune::Redenumire => {
+                if !exista && !i.conditionat && i.fel != FelObiect::Tabel {
+                    rez.push(format!(
+                        "linia {}: sp_rename pe un obiect care nu exista; comanda cade",
+                        i.linie
+                    ));
+                }
+                // dupa redenumire numele vechi nu mai exista (doar la obiect,
+                // nu la coloana sau index)
+                if i.fel != FelObiect::Tabel {
+                    exista = false;
+                }
+            }
+            Actiune::Date(_) | Actiune::Index(_) | Actiune::Drepturi(_) => {
+                if !exista && !i.conditionat {
+                    rez.push(format!(
+                        "linia {}: {} pe un obiect care nu exista in baza (sau e un alias)",
+                        i.linie,
+                        i.actiune.cod()
+                    ));
+                }
+            }
         }
     }
     rez
 }
 
+/// Ce face scriptul cu obiectul, in afara de definitie: date, indecsi,
+/// drepturi, redenumiri. Gol daca nu face nimic din astea.
+fn alte_schimbari(instr: &[Instructiune]) -> String {
+    let mut date = Vec::new();
+    let mut parti = Vec::new();
+    for i in instr {
+        match i.actiune {
+            Actiune::Date(c) => {
+                if !date.contains(&c) {
+                    date.push(c);
+                }
+            }
+            Actiune::Index(c) => {
+                parti.push(format!("{c} {}", i.detaliu.as_deref().unwrap_or_default()))
+            }
+            Actiune::Drepturi(c) => parti.push(format!("drepturi ({c})")),
+            Actiune::Redenumire => parti.push(match &i.detaliu {
+                Some(d) if i.fel == FelObiect::Tabel => format!("redenumeste {d}"),
+                Some(d) => format!("redenumit in {d}"),
+                None => "redenumit".into(),
+            }),
+            _ => {}
+        }
+    }
+    if !date.is_empty() {
+        parti.insert(0, format!("modifica date ({})", date.join(", ")));
+    }
+    parti.join("; ")
+}
+
 /// Ce ar face `script` pe baza `baza`, ale carei obiecte sunt `obiecte`.
 pub fn analizeaza_script(script: &str, baza: &str, obiecte: &[Obiect]) -> AnalizaScript {
-    let grupuri = grupeaza(instructiuni(script));
+    let analiza = analizeaza(script);
+    let grupuri = grupeaza(analiza.instructiuni, obiecte);
     let in_baza = |id: &str| obiecte.iter().find(|o| o.id().eq_ignore_ascii_case(id));
 
     let mut randuri = Vec::with_capacity(grupuri.len());
-    let mut de_comparat: Vec<(usize, Obiect, Obiect)> = Vec::new();
+    let mut de_comparat: Vec<(usize, Obiect, Obiect, String)> = Vec::new();
     let mut ale_scriptului: Vec<Obiect> = Vec::new();
     let mut ale_bazei: Vec<Obiect> = Vec::new();
 
-    for (id, instr) in grupuri {
+    for (id, instr, presupuneri) in grupuri {
         let Some(ultima) = instr.last().cloned() else {
             continue;
         };
+        // comanda care decide: ultima care schimba definitia, daca exista
+        let decide = instr
+            .iter()
+            .rev()
+            .find(|i| i.actiune.e_definitie())
+            .cloned()
+            .unwrap_or_else(|| ultima.clone());
         let din_baza = in_baza(&id);
         let obiect = din_baza.map(Obiect::id).unwrap_or_else(|| id.clone());
+        let alte = alte_schimbari(&instr);
         let mut rand = RandScript {
             obiect: obiect.clone(),
-            fel: ultima.fel.cuvant(),
+            fel: match (&decide.fel, din_baza) {
+                // `sp_rename` / `GRANT` nu spun felul: il spune baza
+                (FelObiect::Altul(c), Some(d)) if c == "obiect" => [
+                    FelObiect::Procedura,
+                    FelObiect::Functie,
+                    FelObiect::View,
+                    FelObiect::Trigger,
+                    FelObiect::Tabel,
+                ]
+                .into_iter()
+                .find(|f| tipuri(f).contains(&d.tip.trim()))
+                .map(|f| f.cuvant())
+                .unwrap_or_else(|| "OBJECT".into()),
+                (f, _) => f.cuvant(),
+            },
             actiuni: instr.iter().map(|i| i.actiune.cod().to_string()).collect(),
-            linie: ultima.linie,
+            linie: decide.linie,
             stare: StareScript::Necomparat,
             rezumat: String::new(),
             scor: None,
             schimbat: None,
-            avertizari: avertizari(&instr, din_baza.is_some()),
+            avertizari: presupuneri,
         };
-        if instr.iter().any(|i| i.schema.is_none()) {
-            rand.avertizari.push(format!(
-                "numele e scris fara schema; analiza presupune {SCHEMA_IMPLICITA}"
-            ));
-        }
+        rand.avertizari
+            .extend(avertizari(&instr, din_baza.is_some()));
         if let Some(d) = din_baza {
-            if !tipuri(&ultima.fel).is_empty()
-                && !tipuri(&ultima.fel).contains(&d.tip.trim())
-                && ultima.actiune != Actiune::Stergere
+            let fam = tipuri(&decide.fel);
+            if !fam.is_empty()
+                && !fam.contains(&d.tip.trim())
+                && decide.actiune != Actiune::Stergere
             {
                 rand.avertizari.push(format!(
                     "in baza e {}, scriptul il trateaza ca {}",
                     gmotion_core::nume_tip(&d.tip),
-                    ultima.fel.cuvant()
+                    decide.fel.cuvant()
                 ));
             }
         }
-        match (ultima.actiune, ultima.fel.e_modul(), din_baza) {
+        // `USE` catre alta baza: nimic din ce face aici nu atinge baza analizata
+        if let Some(b) = decide
+            .baza
+            .as_deref()
+            .filter(|b| !b.eq_ignore_ascii_case(baza))
+        {
+            rand.stare = StareScript::AltaBaza;
+            rand.rezumat = format!("scriptul il face in baza {b} (USE), nu in {baza}");
+            randuri.push(rand);
+            continue;
+        }
+        if !decide.actiune.e_definitie() {
+            rand.stare = StareScript::AltaSchimbare;
+            rand.rezumat = alte.clone();
+            if din_baza.is_none()
+                && !instr
+                    .iter()
+                    .any(|i| i.actiune == Actiune::Redenumire && i.fel != FelObiect::Tabel)
+            {
+                rand.rezumat.push_str("; nu exista in baza");
+            }
+            randuri.push(rand);
+            continue;
+        }
+        let la_final = |r: &mut RandScript| {
+            if !alte.is_empty() {
+                r.rezumat.push_str(&format!("; plus: {alte}"));
+            }
+        };
+        match (decide.actiune, decide.fel.e_modul(), din_baza) {
             (Actiune::Stergere, _, Some(_)) => {
                 rand.stare = StareScript::DeSters;
                 rand.rezumat = "exista in baza; scriptul il sterge".into();
@@ -229,55 +401,74 @@ pub fn analizeaza_script(script: &str, baza: &str, obiecte: &[Obiect]) -> Analiz
                     .unwrap_or((SCHEMA_IMPLICITA, &obiect));
                 let tip = din_baza
                     .map(|d| d.tip.trim().to_string())
-                    .filter(|t| tipuri(&ultima.fel).contains(&t.as_str()))
-                    .unwrap_or_else(|| tipuri(&ultima.fel)[0].to_string());
+                    .filter(|t| tipuri(&decide.fel).contains(&t.as_str()))
+                    .unwrap_or_else(|| tipuri(&decide.fel)[0].to_string());
+                // setarile scriptului, unde le da; restul ca in baza, ca sa
+                // nu se afirme o diferenta care nu se stie
+                let setari = match (decide.ansi_nulls, decide.quoted_identifier) {
+                    (None, None) => None,
+                    (a, q) => din_baza.and_then(|d| d.setari).map(|s| Setari {
+                        ansi_nulls: a.unwrap_or(s.ansi_nulls),
+                        quoted_identifier: q.unwrap_or(s.quoted_identifier),
+                    }),
+                };
                 let s = Obiect {
                     schema: schema.to_string(),
                     nume: nume.to_string(),
                     tip,
-                    definitie: ultima.text.clone().unwrap_or_default(),
-                    setari: None,
+                    definitie: decide.text.clone().unwrap_or_default(),
+                    setari,
                     modificat: None,
                     creat: None,
                 };
                 if let Some(d) = din_baza {
                     ale_bazei.push(d.clone());
-                    de_comparat.push((randuri.len(), s.clone(), d.clone()));
+                    de_comparat.push((randuri.len(), s.clone(), d.clone(), alte.clone()));
                 } else {
                     rand.stare = StareScript::Nou;
                     rand.rezumat = "nu exista in baza; scriptul il creeaza".into();
+                    la_final(&mut rand);
                 }
                 ale_scriptului.push(s);
             }
             (_, false, Some(_)) => {
                 rand.rezumat = "exista in baza; structura nu se compara".into();
+                la_final(&mut rand);
             }
-            (_, false, None) if ultima.fel == FelObiect::Tabel => {
+            (_, false, None) if decide.fel == FelObiect::Tabel => {
                 rand.stare = StareScript::Nou;
                 rand.rezumat = "nu exista in baza; scriptul il creeaza".into();
+                la_final(&mut rand);
             }
             (_, false, None) => {
                 rand.rezumat = "nu se verifica in baza".into();
+                la_final(&mut rand);
             }
         }
         randuri.push(rand);
     }
 
     // Comparatia, printr-un singur `compara`, pe textele cu antetul adus la
-    // `CREATE <FEL>`. Ce nu apare in rezultat e identic.
+    // `CREATE <FEL> [schema].[nume]`: cuvantul (`ALTER`, `PROC`) si felul in
+    // care e scris numele (`p`, `dbo.p`, `[rap].[p]`) nu sunt modificari.
+    // Numele se rescrie cu acelasi cod ca la deploy. Ce nu apare in rezultat
+    // e identic.
     let cu_antet = |o: &Obiect| Obiect {
-        definitie: antet_create(&o.definitie),
+        definitie: antet_create(&crate::deploy::aplica_create_or_alter(
+            &o.definitie,
+            &o.id(),
+        )),
         ..o.clone()
     };
-    let s_cmp: Vec<Obiect> = de_comparat.iter().map(|(_, s, _)| cu_antet(s)).collect();
-    let b_cmp: Vec<Obiect> = de_comparat.iter().map(|(_, _, b)| cu_antet(b)).collect();
+    let s_cmp: Vec<Obiect> = de_comparat.iter().map(|(_, s, _, _)| cu_antet(s)).collect();
+    let b_cmp: Vec<Obiect> = de_comparat.iter().map(|(_, _, b, _)| cu_antet(b)).collect();
     let comparare = compara(
         "script",
         &pregateste(&s_cmp),
         &[(baza.to_string(), pregateste(&b_cmp))],
         |_| {},
     );
-    for (k, s, _) in &de_comparat {
+    for (k, s, _, alte) in &de_comparat {
         let rand = &mut randuri[*k];
         match comparare.randuri.iter().find(|r| r.obiect == s.id()) {
             None => {
@@ -295,6 +486,10 @@ pub fn analizeaza_script(script: &str, baza: &str, obiecte: &[Obiect]) -> Analiz
                 rand.schimbat = r.schimbat;
             }
         }
+        // `GRANT` pe procedura, `sp_rename`...: dupa verdictul pe text
+        if !alte.is_empty() {
+            rand.rezumat.push_str(&format!("; plus: {alte}"));
+        }
     }
     tracing::info!(
         target: "gmotion::modul",
@@ -307,6 +502,11 @@ pub fn analizeaza_script(script: &str, baza: &str, obiecte: &[Obiect]) -> Analiz
     AnalizaScript {
         baza: baza.to_string(),
         randuri,
+        avertizari: analiza
+            .avertizari
+            .into_iter()
+            .map(|(l, m)| format!("linia {l}: {m}"))
+            .collect(),
         script: pregateste(&ale_scriptului),
         baza_obiecte: pregateste(&ale_bazei),
     }
