@@ -1,8 +1,8 @@
 # Etapa 37 — Modulul `upgrade`: analiza MARTOR / UPGRADE
 
-**Stare:** ACTIVA
+**Stare:** INCHEIATA
 **Branch:** claude/friendly-darwin-c20mql (pornit din `claude/hopeful-dirac-1uw8en`)
-**Deschisa:** 2026-12-06 · **Incheiata:** —
+**Deschisa:** 2026-12-06 · **Incheiata:** 2026-12-06
 
 ## Scop
 
@@ -43,7 +43,10 @@ Mihai pe 2026-12-06).
       nou: `cli` refoloseste `GM-CLI-001` / `005` / `007` / `008`.)
 - [ ] proba pe o baza reala a lui Mihai (comanda in `STARE.md`): conflictele
       seamana cu ce dadea scriptul de mana. Adaugat pe drum: pe fixture nu se
-      poate verifica daca pragul valurilor se potriveste bazelor reale
+      poate verifica daca pragul valurilor se potriveste bazelor reale. **Ramas
+      deschis la inchidere** (Mihai fara acces, 2026-12-06: „fa ce ai de facut,
+      ma uit dupa"); comanda e in `STARE.md`, iar daca nu seamana se deschide
+      o etapa de reparatii
 - [x] poarta verde: `unelte/verifica.sh`
 - [x] `STARE.md` actualizat
 - [x] `JURNAL.md` completat, daca s-a luat vreo decizie
@@ -74,4 +77,14 @@ Mihai pe 2026-12-06).
   - modulul nu se inregistreaza in fereastra pana are ecran (ar fi un buton
     fara nimic in spate).
 
+- **2026-12-06** Verificat pe un instantaneu sintetic de 15.300 de obiecte
+  (trei valuri de 4.000-6.000, 300 de personalizari atinse de SSMS, 30% din
+  obiecte rescrise): 1,1 s, toate cele 300 gasite (87 suprascrise, 213
+  pastrate). Inchisa cu proba reala in asteptare, ca sa inceapa etapa 38.
+
 ## Ce a iesit altfel decat planul
+
+- Pasul A (date) era mai mic decat parea: datele de modificare existau deja.
+- Contractul de modul a rezistat; a cerut doar `platforma::csv`.
+- Nu s-a putut proba pe o baza reala; pragurile valului (50 / 120 s) sunt
+  alese dupa scriptul de mana, nu masurate.
