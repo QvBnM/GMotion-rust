@@ -889,6 +889,9 @@ export component FereastraConectare inherits Rectangle {
     in-out property <string> kit-text-lipit;
     callback kit-alege-script();
     callback kit-foloseste-textul(string);
+    // Upgrade CORE (etapa 40): compararea obisnuita MARTOR / UPGRADE, cu
+    // alt antet si alt buton
+    in property <bool> upgrade;
     in-out property <bool> arata-setarile;
 
     callback server-schimbat(bool, string);
@@ -979,14 +982,14 @@ export component FereastraConectare inherits Rectangle {
         }
     VerticalLayout {
         Antet {
-            if root.kit: HorizontalLayout {
+            if root.kit || root.upgrade: HorizontalLayout {
                 spacing: 14px;
                 horizontal-stretch: 0;
-                Text { text: Texte.kit-titlu; font-family: Tema.font-ui; font-size: 15px; font-weight: 600; color: Tema.text; vertical-alignment: center; }
-                Text { text: Texte.kit-subtitlu; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; vertical-alignment: center; overflow: elide; }
+                Text { text: root.upgrade ? Texte.upgrade-titlu : Texte.kit-titlu; font-family: Tema.font-ui; font-size: 15px; font-weight: 600; color: Tema.text; vertical-alignment: center; }
+                Text { text: root.upgrade ? Texte.upgrade-subtitlu : Texte.kit-subtitlu; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; vertical-alignment: center; overflow: elide; }
             }
             // taburile Conectare / Sesiuni, in locul numelui ecranului
-            if !root.kit: HorizontalLayout {
+            if !root.kit && !root.upgrade: HorizontalLayout {
                 spacing: 4px;
                 horizontal-stretch: 0;
                 for t[i] in [Texte.conectare, Texte.sesiuni]: Rectangle {
@@ -1042,7 +1045,7 @@ export component FereastraConectare inherits Rectangle {
                 // cele doua parti, jumatate fiecare: aceeasi latime preferata
                 // (1px) si acelasi stretch, deci spatiul se imparte egal oricat
                 // de lung e un mesaj (Mihai, 2026-11-19)
-                if root.tab == 0 || root.kit: HorizontalLayout {
+                if root.tab == 0 || root.kit || root.upgrade: HorizontalLayout {
                     vertical-stretch: 3;
                     min-height: 300px;
                     max-height: 640px;
@@ -1103,7 +1106,7 @@ export component FereastraConectare inherits Rectangle {
                 }
 
                 // tabul Sesiuni: toate comparatiile recente, in locul cardurilor
-                if root.tab == 1 && !root.kit: Zona {
+                if root.tab == 1 && !root.kit && !root.upgrade: Zona {
                     vertical-stretch: 3;
                     min-height: 300px;
                     VerticalLayout {
@@ -1144,7 +1147,7 @@ export component FereastraConectare inherits Rectangle {
                             background: root.ce-lipseste == "" ? Tema.accent : Tema.strat;
                             opacity: root.ce-lipseste == "" && zp.has-hover ? 0.88 : 1;
                             Text {
-                                text: root.kit && root.kit-buton != "" ? root.kit-buton : Texte.compara;
+                                text: root.kit && root.kit-buton != "" ? root.kit-buton : root.upgrade ? Texte.upgrade-compara : Texte.compara;
                                 font-family: Tema.font-ui;
                                 font-size: 15px;
                                 font-weight: 600;

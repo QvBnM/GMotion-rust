@@ -352,6 +352,10 @@ pub struct Lista {
     vizibile: Vec<usize>,
     /// Pozitia in `vizibile`.
     selectat: Option<usize>,
+    /// Upgrade (etapa 40): doar obiectele cu aceste nume (`schema.nume`, cu
+    /// litere mici), alese de analiza. Nu e un filtru al omului: resetarea
+    /// filtrelor nu-l scoate, iar o recomparare il pune din nou.
+    restrans: Option<std::collections::BTreeSet<String>>,
 }
 
 impl Lista {
@@ -363,9 +367,29 @@ impl Lista {
             descrescator: false,
             vizibile: Vec::new(),
             selectat: None,
+            restrans: None,
         };
         l.recalculeaza();
         l
+    }
+
+    /// Lista restransa la numele date (fara majuscule), sau `None` = toate.
+    /// Restransa, porneste fara filtrul pe stare: o personalizare stearsa
+    /// (lipsa) sau pastrata (identica) trebuie sa se vada si ea.
+    pub fn restrange_la(&mut self, nume: Option<&[String]>) {
+        let era = self.restrans.is_some();
+        self.restrans = nume.map(|v| v.iter().map(|n| n.to_lowercase()).collect());
+        // doar prima data: o recomparare (restransa deja, din
+        // `preia_vederea`) isi pastreaza filtrul ales de om
+        if self.restrans.is_some() && !era {
+            self.filtru.stare = None;
+        }
+        self.recalculeaza();
+    }
+
+    /// Numele la care e restransa lista, daca e.
+    pub fn restransa(&self) -> Option<&std::collections::BTreeSet<String>> {
+        self.restrans.as_ref()
     }
 
     /// Cum porneste lista dupa o comparare noua (Mihai, 2026-11-25): doar
@@ -462,6 +486,7 @@ impl Lista {
         self.filtru = alta.filtru.clone();
         self.ordine = alta.ordine;
         self.descrescator = alta.descrescator;
+        self.restrans = alta.restrans.clone();
         // „In plan" e alegerea omului, nu a compararii: o recomparare nu-l
         // pierde (C7 din `cercetare/audit-qa-2026-11-22.md`). Garda deploy-ului
         // se reface oricum, pe compararea noua. Obiectele care intre timp au
@@ -842,7 +867,10 @@ impl Lista {
             .iter()
             .enumerate()
             .filter(|(_, o)| {
-                self.filtru.stare.is_none_or(|s| o.stare == s)
+                self.restrans
+                    .as_ref()
+                    .is_none_or(|r| r.contains(&o.id().to_lowercase()))
+                    && self.filtru.stare.is_none_or(|s| o.stare == s)
                     && self.filtru.baza.as_deref().is_none_or(|b| o.baza == b)
                     && self.filtru.tip.as_deref().is_none_or(|t| o.tip == t)
                     && (cautare.is_empty()
@@ -1043,6 +1071,46 @@ mod teste {
 
     fn cheie(nume: &str) -> (String, String) {
         ("Client1".to_string(), format!("dbo.{nume}"))
+    }
+
+    /// Etapa 40: restransa la numele din analiza de upgrade, fara majuscule,
+    /// cu lipsa si identice vizibile; resetarea filtrelor nu o scoate.
+    #[test]
+    fn lista_restransa_la_analiza_de_upgrade() {
+        let mut l = Lista::noua(vec![
+            obiect("pClient", "P", Stare::Modificat),
+            obiect("pSters", "P", Stare::DoarSursa),
+            obiect("pPastrat", "P", Stare::Identic),
+            obiect("pStandard", "P", Stare::Modificat),
+        ]);
+        l.vederea_implicita();
+        assert_eq!(l.vizibile().len(), 2);
+        let nume = [
+            "DBO.PCLIENT".to_string(),
+            "dbo.pSters".into(),
+            "dbo.pPastrat".into(),
+        ];
+        l.restrange_la(Some(&nume));
+        let vazute: Vec<String> = (0..l.vizibile().len())
+            .map(|i| l.obiect(i).unwrap().nume.clone())
+            .collect();
+        assert_eq!(vazute.len(), 3, "{vazute:?}");
+        assert!(!vazute.contains(&"pStandard".to_string()));
+        l.vederea_implicita();
+        assert_eq!(
+            l.vizibile().len(),
+            1,
+            "restransa ramane, plus filtrul pe modificate"
+        );
+        assert_eq!(l.restransa().map(|r| r.len()), Some(3));
+        // o recomparare preia restrangerea si filtrul omului
+        let mut noua = Lista::noua(l.obiecte().to_vec());
+        noua.preia_vederea(&l);
+        noua.restrange_la(Some(&nume));
+        assert_eq!(noua.vizibile().len(), 1);
+        l.restrange_la(None);
+        l.filtreaza_stare(None);
+        assert_eq!(l.vizibile().len(), 4);
     }
 
     /// F-A6: sortata pe „Linii", lista se reface cand vin detaliile.

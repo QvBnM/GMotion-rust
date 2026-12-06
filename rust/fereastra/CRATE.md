@@ -1,6 +1,6 @@
 # gmotion-fereastra
 
-<!-- api-hash: a8de3acda36dfa99 -->
+<!-- api-hash: e5b572cd42b83b2c -->
 
 ## Rol
 
@@ -81,6 +81,7 @@ etapa care a atins-o: 28 (tabelele in comparare).
 | `incarca_detalii(ui, panou)`, `PanouDetalii` | panoul de detalii din lista (deschis, impact, „Folosit de" / „Foloseste" ca **text selectabil**, toate numele, fara navigare —, nota); nota se rescrie doar cand se schimba obiectul |
 | `KitAfisat`, `incarca_kit(ui, k)`, `incarca_banda_script(lista, linii)`, `texte::{kit_amprenta, kit_compara, kit_info}` | Kit SQL in ecran: cardul After (scriptul, amprenta, obiectele colorate dupa efect, avertizarea, lipirea textului) si banda de deasupra listei; in modul `kit` ecranul de conectare arata Before doar cu lista bazelor, fara campurile conexiunii |
 | `model_conectare::Conectare::{kit, script}` | modul Kit SQL al conectarii: `ce_lipseste` cere atunci doar Before (conexiune si baza) si scriptul .sql ales |
+| `model_conectare::Conectare::upgrade`, `incarca_banda_upgrade(lista, linii)`, `model_lista::Lista::{restrange_la, restransa}` | Upgrade CORE (etapa 40): conectarea obisnuita cu antetul si butonul lor si o singura baza After; banda cu titlul de upgrade; lista restransa la numele analizei, peste filtrele omului (resetarea lor nu o scoate, o recomparare o preia) |
 | `model_conectare::Conectare::recenta_potrivita()` | sesiunea aratata pe conectare: a perechii alese, altfel a martorului, altfel cea mai noua |
 | `model_editor::construieste_cu(ref, tinta, uneste_cursor)` | acelasi model, cu ciclul de cursor luat intr-un singur bloc |
 | `model_editor::{FelBloc, Eticheta}` | ce scrie pastila de pe primul rand al unui bloc. Un bloc **mutat** (`gmotion_core::TipDiferenta::Mutat`) pastreaza culoarea blocului fara pereche si schimba doar vorba din pastila (`MUTAT, din Martor` / `MUTAT, in Modificata`): un al cincilea cod de stare ar cere alta macheta (CLAUDE.md §10) |

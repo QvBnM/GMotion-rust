@@ -2592,6 +2592,7 @@ pub fn incarca_conectare(ui: &FereastraConectare, c: &model_conectare::Conectare
     };
     ui.set_sursa(parte(&c.sursa, &t.get_martor(), &rol_before));
     ui.set_kit(c.kit);
+    ui.set_upgrade(c.upgrade);
     // Kit SQL: in locul campurilor conexiunii, de unde vine (starea ei se
     // vede langa, din `sursa`)
     ui.set_kit_subtitlu_before(if c.instantaneu.is_some() || c.sursa.server.is_empty() {
@@ -2642,6 +2643,12 @@ pub fn incarca_conectare(ui: &FereastraConectare, c: &model_conectare::Conectare
 
 /// Banda Kit SQL de deasupra listei: (text, fel 0 informatie, 1 comanda
 /// care ar cadea). Goala = banda nu se vede.
+/// Ca [`incarca_banda_script`], cu titlul benzii de upgrade (etapa 40).
+pub fn incarca_banda_upgrade(ui: &FereastraLista, linii: &[(String, i32)]) {
+    incarca_banda_script(ui, linii);
+    ui.set_banda_upgrade(true);
+}
+
 pub fn incarca_banda_script(ui: &FereastraLista, linii: &[(String, i32)]) {
     let v: Vec<LinieBandaUi> = linii
         .iter()
@@ -2651,6 +2658,7 @@ pub fn incarca_banda_script(ui: &FereastraLista, linii: &[(String, i32)]) {
         })
         .collect();
     ui.set_banda_script(ModelRc::new(VecModel::from(v)));
+    ui.set_banda_upgrade(false);
 }
 
 /// Ce arata cardul After din Kit SQL. `Default` = niciun script ales.
@@ -5375,6 +5383,19 @@ mod teste {
         assert_eq!(ui.get_banda_script().row_data(1).unwrap().fel, 1);
         incarca_banda_script(&ui, &[]);
         assert_eq!(ui.get_banda_script().row_count(), 0);
+    }
+
+    /// Etapa 40: banda de upgrade are titlul ei; una din Kit il pune inapoi.
+    #[test]
+    fn banda_de_upgrade_isi_schimba_titlul() {
+        let w = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        let _ = slint::platform::set_platform(Box::new(Platforma(w)));
+        let ui = FereastraLista::new().expect("fereastra de test");
+        incarca_banda_upgrade(&ui, &[("custom suprascris 2".into(), 1)]);
+        assert!(ui.get_banda_upgrade());
+        assert_eq!(ui.get_banda_script().row_count(), 1);
+        incarca_banda_script(&ui, &[("dbo.T: INSERT".into(), 0)]);
+        assert!(!ui.get_banda_upgrade());
     }
 
     /// Etapa 36: in Kit SQL, Before e doar baza, pe conexiunea de la

@@ -307,6 +307,10 @@ pub struct Conectare {
     /// Calea scriptului din Kit. Se reciteste de pe disc la fiecare
     /// comparare, ca „Recompara" sa vada scriptul schimbat.
     pub script: Option<String>,
+    /// „Upgrade CORE" (etapa 40): Before = MARTOR, After = UPGRADE, o
+    /// singura baza After. Compararea e cea obisnuita, plus analiza
+    /// modulului `upgrade`, care restrange lista.
+    pub upgrade: bool,
 }
 
 impl Conectare {
@@ -488,7 +492,7 @@ impl Conectare {
                     )
                     .into(),
                 ),
-                _ => self.acelasi_lucru(l),
+                _ => self.acelasi_lucru(l).or_else(|| self.o_singura_after(l)),
             };
         }
         for (parte, ro, en) in [
@@ -515,7 +519,18 @@ impl Conectare {
                 ));
             }
         }
-        self.acelasi_lucru(l)
+        self.acelasi_lucru(l).or_else(|| self.o_singura_after(l))
+    }
+
+    /// In Upgrade, After e o singura baza: copia pe care a rulat deployer-ul.
+    fn o_singura_after(&self, l: Limba) -> Option<String> {
+        (self.upgrade && self.baza.baze_alese().len() > 1).then(|| {
+            l.alege(
+                "in Upgrade, After e o singura baza (UPGRADE)",
+                "in Upgrade, After is a single database (UPGRADE)",
+            )
+            .to_string()
+        })
     }
 
     /// In Kit: conexiunea Before, baza ei si scriptul. After nu e o baza.
@@ -622,6 +637,31 @@ mod teste {
         c.script = Some("d.sql".into());
         assert_eq!(c.ce_lipseste(), None);
         assert_eq!(c.ce_lipseste_in(Limba::Engleza), None);
+    }
+
+    /// In Upgrade, After e o singura baza; restul e ca la compararea
+    /// obisnuita.
+    #[test]
+    fn in_upgrade_after_e_o_singura_baza() {
+        let mut c = Conectare::noua();
+        c.upgrade = true;
+        c.instantaneu = Some("i.json".into());
+        c.sursa.baza = "MARTOR".into();
+        assert!(c.ce_lipseste().unwrap().contains("After"));
+        c.baza.baza = "UPGRADE".into();
+        assert_eq!(c.ce_lipseste(), None);
+        c.baza.alese = vec!["UPGRADE".into(), "ALTA".into()];
+        assert_eq!(
+            c.ce_lipseste().as_deref(),
+            Some("in Upgrade, After e o singura baza (UPGRADE)")
+        );
+        assert!(c.ce_lipseste_in(Limba::Engleza).unwrap().contains("single"));
+        c.upgrade = false;
+        assert_eq!(
+            c.ce_lipseste(),
+            None,
+            "in compararea obisnuita, mai multe merg"
+        );
     }
 
     /// Pe ecranul de conectare se vede o singura sesiune (Mihai, 2026-11-25):
