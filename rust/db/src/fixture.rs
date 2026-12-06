@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::eroare::{Eroare, Rezultat};
-use crate::model::{EvenimentDdl, Obiect};
+use crate::model::{EvenimentDdl, Obiect, StareUpgrade};
 use crate::sursa::SursaObiecte;
 
 /// Versiunea formatului. Se incrementeaza doar la o schimbare incompatibila, si
@@ -44,6 +44,9 @@ pub struct Instantaneu {
     /// vechi il citesc gol, iar o baza fara tabela nu apare deloc.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub evenimente: BTreeMap<String, Vec<EvenimentDdl>>,
+    /// Starea de upgrade, pe baza (etapa 38). Optional, la fel.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub stari_upgrade: BTreeMap<String, StareUpgrade>,
 }
 
 impl Instantaneu {
@@ -55,6 +58,7 @@ impl Instantaneu {
             nota: String::new(),
             baze: BTreeMap::new(),
             evenimente: BTreeMap::new(),
+            stari_upgrade: BTreeMap::new(),
         }
     }
 
@@ -139,10 +143,10 @@ impl Instantaneu {
                 }
             }
         }
-        for baza in self.evenimente.keys() {
+        for baza in self.evenimente.keys().chain(self.stari_upgrade.keys()) {
             if !self.baze.contains_key(baza) {
                 return Err(format!(
-                    "evenimente DDL pentru baza {baza:?}, care nu e in instantaneu"
+                    "evenimente DDL sau stare de upgrade pentru baza {baza:?}, care nu e in instantaneu"
                 ));
             }
         }
@@ -243,6 +247,17 @@ impl SursaObiecte for SursaFixture {
             .get(baza)
             .cloned()
             .unwrap_or_default())
+    }
+
+    fn stare_upgrade(&mut self, baza: &str) -> Rezultat<StareUpgrade> {
+        self.instantaneu
+            .stari_upgrade
+            .get(baza)
+            .cloned()
+            .ok_or_else(|| Eroare::StareUpgradeLipsa {
+                sursa: self.identitate(),
+                baza: baza.to_string(),
+            })
     }
 }
 
@@ -417,6 +432,31 @@ mod teste {
         assert!(!vechi.contains("evenimente"));
         let citit: Instantaneu = serde_json::from_str(&vechi).unwrap();
         assert!(citit.evenimente.is_empty());
+    }
+
+    #[test]
+    fn starea_de_upgrade_circula_prin_instantaneu() {
+        let mut i = exemplu();
+        let stare = StareUpgrade {
+            colatie_server: "SQL_Latin1_General_CP1_CS_AS".into(),
+            colatie_baza: "SQL_Latin1_General_CP1_CS_AS".into(),
+            licensing_server: Some("CHARISMAERP:15151".into()),
+            triggere: vec![],
+        };
+        i.stari_upgrade.insert("Baza1".into(), stare.clone());
+        let json = serde_json::to_string(&i).unwrap();
+        let mut s = SursaFixture::din_instantaneu(serde_json::from_str(&json).unwrap());
+        assert_eq!(s.stare_upgrade("Baza1").unwrap(), stare);
+        // o baza fara stare (sau un instantaneu vechi): cod propriu
+        assert_eq!(s.stare_upgrade("Baza2").unwrap_err().cod(), "GM-DB-017");
+        assert!(!serde_json::to_string(&exemplu())
+            .unwrap()
+            .contains("stari_upgrade"));
+
+        let mut i = exemplu();
+        i.stari_upgrade
+            .insert("Alta".into(), StareUpgrade::default());
+        assert!(i.valideaza().unwrap_err().contains("Alta"));
     }
 
     #[test]

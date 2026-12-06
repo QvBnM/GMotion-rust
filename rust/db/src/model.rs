@@ -51,6 +51,44 @@ pub struct EvenimentDdl {
     pub program: String,
 }
 
+/// Ce trebuie verificat pe o baza la un upgrade CharismaERP (etapa 38):
+/// colatiile, triggerele cu ordinea lor si proprietatea `LicensingServer`.
+/// Date brute; ce e corect decide modulul `upgrade`.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct StareUpgrade {
+    /// `SERVERPROPERTY('Collation')`.
+    pub colatie_server: String,
+    /// `DATABASEPROPERTYEX(DB_NAME(), 'Collation')`.
+    pub colatie_baza: String,
+    /// Extended property `LicensingServer` pe baza (`host:port`), daca exista.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub licensing_server: Option<String>,
+    /// Triggerele DML (pe tabele si view-uri), in ordinea tabelului si a
+    /// numelui.
+    #[serde(default)]
+    pub triggere: Vec<TriggerDml>,
+}
+
+/// Un trigger DML, cu evenimentele lui (`sys.trigger_events`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TriggerDml {
+    /// Schema tabelului pe care sta.
+    pub schema: String,
+    pub tabel: String,
+    pub nume: String,
+    pub activ: bool,
+    pub evenimente: Vec<EvenimentTrigger>,
+}
+
+/// Un eveniment al unui trigger: `INSERT` / `UPDATE` / `DELETE`, si daca e
+/// marcat primul sau ultimul (`sp_settriggerorder`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EvenimentTrigger {
+    pub fel: String,
+    pub primul: bool,
+    pub ultimul: bool,
+}
+
 /// Ce a spus serverul despre un cod verificat fara efecte (etapa 26): prima
 /// eroare, pe fiecare mod. `None` = serverul l-a acceptat in modul acela.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]

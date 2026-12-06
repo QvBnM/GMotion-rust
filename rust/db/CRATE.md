@@ -1,6 +1,6 @@
 # gmotion-db
 
-<!-- api-hash: 4c7baeaa44f1ad34 -->
+<!-- api-hash: f0f4935e0b2c579f -->
 
 ## Rol
 
@@ -36,12 +36,13 @@ se testeaza fara SQL Server.
 | `obiecte(baza)` | proceduri, view-uri, functii, triggere; si tabelele, ca obiecte de tip `U` (etapa 28) |
 | `tabele::{INTEROGARE_TABELE, Coloana, tip_coloana, definitie_tabel, tabele_din_coloane, TIP_TABEL}` | un tabel ca `CREATE TABLE` sintetic din `sys.columns`, o coloana pe linie (`[nume] tip [IDENTITY] NULL/NOT NULL`, in ordinea `column_id`), ca sa-l compare acelasi motor; tabelele doar se compara, deploy-ul le sare |
 | `obiecte_multe(baze, progres)` | bucla cu raportare de progres; prima eroare opreste citirea |
+| `stare_upgrade(baza) -> StareUpgrade` | colatia serverului si a bazei, extended property `LicensingServer` (`class = 0`), triggerele DML cu activ / dezactivat si evenimentele `First` / `Last` (`TriggerDml`, `EvenimentTrigger`). Implicit `GM-DB-017`; instantaneul o are in campul optional `stari_upgrade` (etapa 38) |
 | `evenimente_ddl(baza) -> Vec<EvenimentDdl>` | perechile distincte obiect / program din `dbo.InstallationDataDDLEvents` (tabela de audit CharismaERP); tabela sau o coloana lipsa = lista goala, nu eroare. Implicit gol; instantaneul le are in campul optional `evenimente` (etapa 37) |
 | `verifica_cod(baza, cod, setari) -> VerificareServer` | trimite codul **fara efecte**: `SET PARSEONLY ON` (sintaxa), apoi `SET NOEXEC ON` (compilarea), cu `ANSI_NULLS` / `QUOTED_IDENTIFIER` ale obiectului; inainte de cod, un `SELECT 1` trebuie sa nu intoarca nimic, altfel codul nu se trimite (`GM-DB-013`); conexiune proaspata, aruncata dupa. Implicit (instantaneu): `GM-DB-012`. `MesajServer` = numarul, mesajul si linia erorii (etapa 26) |
 
 ### Tipuri
 
-`EvenimentDdl` (`obiect`, `program`; etapa 37), `Obiect` (`schema`, `nume`, `tip`, `definitie`, `modificat` = `sys.objects.modify_date` si `creat` = `sys.objects.create_date` (etapa 27), ca `AAAA-LL-ZZ HH:MM:SS`, optionale in instantaneu, plus `id()` = `schema.nume`),
+`EvenimentDdl` (`obiect`, `program`; etapa 37), `StareUpgrade` / `TriggerDml` / `EvenimentTrigger` (etapa 38), `Obiect` (`schema`, `nume`, `tip`, `definitie`, `modificat` = `sys.objects.modify_date` si `creat` = `sys.objects.create_date` (etapa 27), ca `AAAA-LL-ZZ HH:MM:SS`, optionale in instantaneu, plus `id()` = `schema.nume`),
 `Tinta` (server + port optional), `Autentificare` (`Sql` sau `Integrata`),
 `Instanta` (cu `implicita` si `cluster`, din `IsClustered`), `InfoServer`.
 
@@ -129,6 +130,7 @@ Codurile sunt stabile si apar si in jurnal si pe ecran. Registrul e in
 | `GM-DB-012` | obiecte fara definitie care nu sunt criptate: utilizatorul n-are `VIEW DEFINITION` (inainte apareau „criptate”) | `src/sqlserver.rs`, `verifica_definitiile` |
 | `GM-DB-015` | un fisier dat de utilizator nu se citeste: cale gresita, drepturi | `src/fixture.rs` |
 | `GM-DB-016` | fisierul nu e text (nici UTF-8, nici UTF-16): alt fisier redenumit `.sql` | `src/fixture.rs` |
+| `GM-DB-017` | starea de upgrade ceruta unei surse care n-o are (instantaneu vechi, sau baza fara ea) | `src/sursa.rs`, `src/fixture.rs` |
 
 **Un server care exista si nu apare in lista** nu e, de obicei, un bug de cod:
 UDP 1434 blocat de firewall, subnet traversat fara IP helper, `Hide Instance =

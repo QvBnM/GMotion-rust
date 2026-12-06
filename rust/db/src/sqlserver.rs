@@ -20,8 +20,8 @@ use tokio_util::compat::TokioAsyncWriteCompatExt;
 
 use crate::eroare::{valideaza_baza, valideaza_nume, Eroare, Redactat, Rezultat};
 use crate::model::{
-    Autentificare, Certificat, EvenimentDdl, InfoServer, MesajServer, Obiect, Setari, Tinta,
-    VerificareServer,
+    Autentificare, Certificat, EvenimentDdl, EvenimentTrigger, InfoServer, MesajServer, Obiect,
+    Setari, StareUpgrade, Tinta, TriggerDml, VerificareServer,
 };
 use crate::sursa::SursaObiecte;
 
@@ -62,6 +62,25 @@ IF OBJECT_ID(N'dbo.InstallationDataDDLEvents', N'U') IS NOT NULL \
         WHERE ObjectName IS NOT NULL') \
 ELSE \
     SELECT CAST(NULL AS nvarchar(512)), CAST(NULL AS nvarchar(512)) WHERE 1 = 0";
+
+/// Colatiile si `LicensingServer` (extended property pe baza: `class = 0`,
+/// cum o pune scriptul „baza licentiata" cu `sp_addextendedproperty` fara
+/// nivel). Etapa 38.
+const INTEROGARE_STARE_BAZA: &str = "SELECT \
+     CAST(SERVERPROPERTY('Collation') AS nvarchar(128)), \
+     CAST(DATABASEPROPERTYEX(DB_NAME(), 'Collation') AS nvarchar(128)), \
+     (SELECT TOP 1 CAST(value AS nvarchar(512)) FROM sys.extended_properties \
+      WHERE class = 0 AND name = N'LicensingServer')";
+
+/// Triggerele DML cu evenimentele lor si ordinea `First` / `Last`. Un rand pe
+/// (trigger, eveniment).
+const INTEROGARE_TRIGGERE: &str = "SELECT \
+     OBJECT_SCHEMA_NAME(t.parent_id), OBJECT_NAME(t.parent_id), t.name, \
+     t.is_disabled, te.type_desc, te.is_first, te.is_last \
+     FROM sys.triggers t \
+     JOIN sys.trigger_events te ON te.object_id = t.object_id \
+     WHERE t.parent_class = 1 \
+     ORDER BY OBJECT_NAME(t.parent_id), t.name, te.type_desc";
 
 /// `database_id > 4` sare peste master, tempdb, model si msdb. `state = 0`
 /// inseamna ONLINE: o baza in restaurare ar da eroare la citire.
@@ -432,6 +451,32 @@ impl SursaObiecte for SursaSqlServer {
         evenimente_din_randuri(&randuri, baza)
     }
 
+    fn stare_upgrade(&mut self, baza: &str) -> Rezultat<StareUpgrade> {
+        valideaza_baza(baza)?;
+        let randuri = self.interogheaza(baza, INTEROGARE_STARE_BAZA)?;
+        let mut stare = StareUpgrade::default();
+        if let Some(r) = randuri.first() {
+            stare.colatie_server = text(r, 0, baza)?.unwrap_or_default().to_string();
+            stare.colatie_baza = text(r, 1, baza)?.unwrap_or_default().to_string();
+            stare.licensing_server = text(r, 2, baza)?.map(|v| v.trim().to_string());
+        }
+        let randuri = self.interogheaza(baza, INTEROGARE_TRIGGERE)?;
+        let mut brute = Vec::with_capacity(randuri.len());
+        for r in &randuri {
+            brute.push(RandTrigger {
+                schema: text(r, 0, baza)?.unwrap_or_default().to_string(),
+                tabel: text(r, 1, baza)?.unwrap_or_default().to_string(),
+                nume: text(r, 2, baza)?.unwrap_or_default().to_string(),
+                dezactivat: bit(r, 3, baza)?.unwrap_or(false),
+                fel: text(r, 4, baza)?.unwrap_or_default().to_string(),
+                primul: bit(r, 5, baza)?.unwrap_or(false),
+                ultimul: bit(r, 6, baza)?.unwrap_or(false),
+            });
+        }
+        stare.triggere = triggere_din_randuri(brute);
+        Ok(stare)
+    }
+
     /// Pe o conexiune proaspata, aruncata la final: setarile de sesiune
     /// (`PARSEONLY`, `NOEXEC`, `QUOTED_IDENTIFIER`) nu raman pentru citirile
     /// de dupa.
@@ -625,6 +670,44 @@ fn tabele_din_randuri(randuri: &[Row], baza: &str) -> Rezultat<Vec<Obiect>> {
         ));
     }
     Ok(crate::tabele::tabele_din_coloane(v))
+}
+
+/// Un rand din `INTEROGARE_TRIGGERE`, inainte de grupare.
+struct RandTrigger {
+    schema: String,
+    tabel: String,
+    nume: String,
+    dezactivat: bool,
+    fel: String,
+    primul: bool,
+    ultimul: bool,
+}
+
+/// Randurile (trigger, eveniment) grupate pe trigger. Separat de retea, ca sa
+/// se poata testa.
+fn triggere_din_randuri(randuri: Vec<RandTrigger>) -> Vec<TriggerDml> {
+    let mut out: Vec<TriggerDml> = Vec::new();
+    for r in randuri {
+        let ev = EvenimentTrigger {
+            fel: r.fel.trim().to_uppercase(),
+            primul: r.primul,
+            ultimul: r.ultimul,
+        };
+        match out
+            .last_mut()
+            .filter(|t| t.nume == r.nume && t.tabel == r.tabel && t.schema == r.schema)
+        {
+            Some(t) => t.evenimente.push(ev),
+            None => out.push(TriggerDml {
+                schema: r.schema,
+                tabel: r.tabel,
+                nume: r.nume,
+                activ: !r.dezactivat,
+                evenimente: vec![ev],
+            }),
+        }
+    }
+    out
 }
 
 /// Randurile interogarii de evenimente DDL. Un program lipsa (`NULL`) devine
@@ -1179,6 +1262,43 @@ mod teste {
     /// Tabela de audit nu e de sistem: fara ea, sau fara una din coloane,
     /// interogarea nu are voie sa cada. Coloanele se ating doar in `EXEC`,
     /// altfel compilarea batch-ului ar cadea inainte de `IF`.
+    #[test]
+    fn triggerele_se_grupeaza_pe_nume() {
+        let r = |tabel: &str, nume: &str, dez: bool, fel: &str, primul: bool| RandTrigger {
+            schema: "dbo".into(),
+            tabel: tabel.into(),
+            nume: nume.into(),
+            dezactivat: dez,
+            fel: fel.into(),
+            primul,
+            ultimul: false,
+        };
+        let t = triggere_din_randuri(vec![
+            r("Document", "trgA", true, "insert", true),
+            r("Document", "trgA", true, "UPDATE", false),
+            r("Document", "trgB", false, "DELETE", false),
+            r("DocumentDetail", "trgA", false, "INSERT", false),
+        ]);
+        assert_eq!(t.len(), 3);
+        assert_eq!(t[0].nume, "trgA");
+        assert!(!t[0].activ);
+        assert_eq!(t[0].evenimente.len(), 2);
+        assert_eq!(t[0].evenimente[0].fel, "INSERT");
+        assert!(t[0].evenimente[0].primul);
+        assert!(t[1].activ);
+        assert_eq!(t[2].tabel, "DocumentDetail");
+    }
+
+    #[test]
+    fn interogarile_de_stare_citesc_ce_trebuie() {
+        assert!(INTEROGARE_STARE_BAZA.contains("SERVERPROPERTY('Collation')"));
+        assert!(INTEROGARE_STARE_BAZA.contains("DATABASEPROPERTYEX(DB_NAME(), 'Collation')"));
+        assert!(INTEROGARE_STARE_BAZA.contains("class = 0 AND name = N'LicensingServer'"));
+        assert!(INTEROGARE_TRIGGERE.contains("sys.trigger_events"));
+        assert!(INTEROGARE_TRIGGERE.contains("te.is_first, te.is_last"));
+        assert!(INTEROGARE_TRIGGERE.contains("parent_class = 1"));
+    }
+
     #[test]
     fn interogarea_de_evenimente_e_pazita() {
         let q = INTEROGARE_EVENIMENTE_DDL;

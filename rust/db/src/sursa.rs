@@ -17,7 +17,7 @@
 //! fiecare baza.
 
 use crate::eroare::Rezultat;
-use crate::model::{EvenimentDdl, Obiect};
+use crate::model::{EvenimentDdl, Obiect, StareUpgrade};
 
 /// De unde vin obiectele SQL. Implementat de `SursaSqlServer` (baza reala) si
 /// de `SursaFixture` (instantaneu dintr-un fisier).
@@ -72,6 +72,15 @@ pub trait SursaObiecte {
     /// nu una de sistem. Implicit gol, pentru o sursa care nu le are.
     fn evenimente_ddl(&mut self, _baza: &str) -> Rezultat<Vec<EvenimentDdl>> {
         Ok(Vec::new())
+    }
+
+    /// Colatiile, triggerele si `LicensingServer` ale unei baze (etapa 38).
+    /// Implicit: `GM-DB-017`, pentru o sursa care nu le are.
+    fn stare_upgrade(&mut self, baza: &str) -> Rezultat<StareUpgrade> {
+        Err(crate::Eroare::StareUpgradeLipsa {
+            sursa: self.identitate(),
+            baza: baza.to_string(),
+        })
     }
 
     fn obiecte_multe(
@@ -148,6 +157,12 @@ mod teste {
     /// Traitul trebuie sa ramana folosibil ca `Box<dyn SursaObiecte>`: asa
     /// alege linia de comanda intre server si instantaneu la rulare. Un
     /// parametru generic intr-o metoda ar rupe asta, si s-a intamplat o data.
+    #[test]
+    fn starea_de_upgrade_lipseste_implicit() {
+        let mut s = SursaTest { esueaza_la: None };
+        assert_eq!(s.stare_upgrade("A").unwrap_err().cod(), "GM-DB-017");
+    }
+
     #[test]
     fn evenimentele_ddl_sunt_goale_implicit() {
         let mut s = SursaTest { esueaza_la: None };

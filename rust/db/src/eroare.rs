@@ -73,6 +73,9 @@ pub enum Eroare {
 
     #[error("[GM-DB-016] {cale} nu e text (nici UTF-8, nici UTF-16): {detaliu}")]
     FisierNuEText { cale: String, detaliu: String },
+
+    #[error("[GM-DB-017] {sursa} nu are starea de upgrade a bazei {baza} (colatii, triggere, licenta); refa instantaneul cu aceasta versiune sau citeste de pe server")]
+    StareUpgradeLipsa { sursa: String, baza: String },
 }
 
 impl Eroare {
@@ -95,6 +98,7 @@ impl Eroare {
             Eroare::FaraDreptDefinitie { .. } => "GM-DB-014",
             Eroare::CitireFisier { .. } => "GM-DB-015",
             Eroare::FisierNuEText { .. } => "GM-DB-016",
+            Eroare::StareUpgradeLipsa { .. } => "GM-DB-017",
         }
     }
 
@@ -241,11 +245,15 @@ mod teste {
                 numar: 1,
                 exemple: "dbo.p".into(),
             },
+            Eroare::StareUpgradeLipsa {
+                sursa: "s".into(),
+                baza: "b".into(),
+            },
         ];
         // fiecare varianta e in lista: un cod nou uitat aici nu era verificat
         assert_eq!(
             toate.len(),
-            12,
+            13,
             "o varianta noua de Eroare trebuie adaugata aici"
         );
         let mut coduri: Vec<&str> = toate.iter().map(|e| e.cod()).collect();
