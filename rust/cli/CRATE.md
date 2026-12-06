@@ -1,6 +1,6 @@
 # gmotion-cli
 
-<!-- api-hash: 79b0f806321402d4 -->
+<!-- api-hash: ad742923675f88ea -->
 
 ## Rol
 
@@ -38,6 +38,7 @@ comenzile de mai jos, cu argumentele si codurile lor de iesire.
 | `instantaneu` | obiectele brute intr-un fisier, pentru reluare offline |
 | `compara` | lista de diferente (`--detalii`: in ce difera fiecare obiect, cate linii se misca, coloana `SCHIMBAT` — cat la suta din obiect e atins, ponderat pe marimea blocurilor — si `NOTE`: blocuri mutate, segmente imperecheate pozitional, instructiuni retezate) |
 | `compara-texte` | compararea a doua fisiere cu cod (`--before` / `--after`), fara server si fara instantaneu: acelasi drum pe care intra panoul de comparare offline din fereastra (`modul::compara_texte`). Accepta `--detalii` si `--json`, ca `compara`; fisierele se citesc cu `db::citeste_text` (UTF-8 sau UTF-16 cu BOM, ca la instantaneu). O parte poate fi si un instantaneu: `--before fisier.json --before-obiect BAZA:schema.nume`; fara obiect, mesajul listeaza ce are inauntru |
+| `analizeaza-script` | ce ar face un script de deploy (`--script X.sql`) pe o baza (`--baza B`, de pe server sau din `--sursa`): pentru fiecare obiect atins, comenzile din script, linia, starea (nou / identic / modificat cu scor / de sters / stergere fara efect / necomparat), si comenzile care ar cadea. `--json`. Logica e `modul::analizeaza_script` (etapa 36) |
 | `revizuire` | ce s-a marcat ca revizuit sau omis (`--omite`); bifa cade cand obiectul s-a schimbat; note (`--nota X --text T`, text gol = sterge); `--goleste` sterge doar bifele (textele finale, notele si marcajele de deploy raman) |
 | `impact` | impactul estimat al deploy-ului fiecarui obiect care difera; cu `--obiect`, si cine il foloseste |
 | `editare` | textul final al unui obiect: diferentele numerotate, `--aplica 1,3`, `--aplica-toate`, `--reset`, `--la N` (lasa diferenta pe linia N, ca tragerea), `--din-fisier` (scris de mana; un text care n-ar trece de deploy se refuza pe loc), `--arata-final` (textul final pe iesirea standard); aceeasi sesiune si acelasi `uneste_cursor` (din configurare) ca fereastra |
@@ -94,6 +95,7 @@ autoritati de certificare.
 | `GM-CLI-006` | nimic de facut (nicio baza, nimic de exportat) | `src/comenzi.rs` |
 | `GM-CLI-007` | un fisier de iesire nu se scrie | `src/comenzi.rs` |
 | `GM-CLI-008` | martorul nu s-a putut citi | `src/comenzi.rs` |
+| `GM-CLI-009` | scriptul dat la `analizeaza-script` nu creeaza, nu modifica si nu sterge niciun obiect | `src/comenzi.rs` |
 | `GM-DB-007` | instantaneul nu se citeste | `gmotion-db`, `src/fixture.rs` |
 | `--json` da iesire neparsabila | ceva scrie la iesirea standard in afara de JSON | `src/afisare.rs`, `platforma/src/jurnal.rs` |
 | `GM-MOD-002` | tot ce e marcat exista doar in baza comparata | `gmotion-modul-diff-obiecte` |

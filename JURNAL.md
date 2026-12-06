@@ -1853,7 +1853,8 @@ Deciziile luate pe drum, fiecare cu testul ei (detaliile in
   de mana. Un text final gol e `GM-MOD-016`.
 - **Sesiune ilizibila**: cli se opreste (`deploy`, `plan`, `export`),
   fereastra o pune deoparte (`.corupt-<marcaj>.dat.bak`) si incepe alta.
-- **Erorile proprii ale cli au coduri** `GM-CLI-001..008`.
+- **Erorile proprii ale cli au coduri** `GM-CLI-001..008`; `GM-CLI-009`
+  (scriptul de deploy fara obiecte) din etapa 36.
 - **Machetele HTML fara diacritice**, ca regula sa fie „nicaieri" si pentru
   ele; poarta se uita acum si la `.html`, la fisierele noi si la orice litera
   cu semn, nu la o lista fixa.
@@ -3274,3 +3275,38 @@ partii Win32 din `monitor.rs`.
 (`cfg_attr(not(debug_assertions))`): `porneste.bat` compileaza profilul
 `proba`, tot fara `debug_assertions`, deci ar fi pierdut consola fara
 `AttachConsole` oricum.
+
+---
+
+## 2026-12-06 — Analiza scriptului de deploy (etapa 36)
+
+**Context.** Mihai vrea sa incarce un `.sql` de deploy si sa vada, pentru
+fiecare obiect pe care il atinge, ce s-ar schimba fata de o baza.
+
+**Decizii.**
+
+- **Acelasi motor.** Modulele din script se compara cu baza prin `compara`,
+  cu scriptul ca martor; nu exista o a doua clasificare. Singura pregatire
+  in plus e antetul adus la `CREATE <FEL>` pe ambele parti
+  (`core::script::antet_create`): acelasi corp trimis cu `ALTER`, `CREATE
+  OR ALTER` sau `PROC` nu e o modificare. Doar la comparare; textul afisat
+  ramane cel original.
+- **Extragerea e in `core`** (`core::script`), nu in modul: e logica pe text,
+  fara I/O, iar editorul live (wasm) o poate folosi la fel.
+- **Nu e parser.** Se recunosc `CREATE [OR ALTER] | ALTER <fel> nume` si
+  `DROP <fel> [IF EXISTS] nume[, ...]`, doar pe cod (lexer). Dupa antetul
+  unui modul restul batch-ului e corp. SQL-ul dinamic nu se vede.
+- **Efectul final decide** (`DROP` + `CREATE` = `CREATE`); comenzile care ar
+  cadea (`CREATE` pe obiect existent fara `DROP` inainte, `ALTER` pe obiect
+  lipsa) sunt avertizari pe rand. Un `DROP` fara obiect nu se semnaleaza:
+  garda (`IF EXISTS`, `if exists(select ...)`) nu se vede de aici.
+- **Nume fara schema = `dbo`**, cu avertizare pe rand: schema implicita a
+  celui care ruleaza nu se stie de aici.
+- **Tabelele nu se compara**, doar existenta: definitia din baza e un
+  `CREATE TABLE` sintetic din coloane (etapa 28), cea din script e scrisa de
+  om; compararea lor ar da zgomot.
+- Cod nou `GM-CLI-009`.
+
+**Alternativa respinsa:** un parser T-SQL complet (crate extern): dependinta
+grea in `core`, care trebuie sa ramana mic si sa compileze pe wasm, pentru
+cateva forme de recunoscut.

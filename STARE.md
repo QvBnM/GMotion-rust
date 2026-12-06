@@ -6,16 +6,10 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-12-05 · etapa 35 ACTIVA (`etape/35-actualizare-automata.md`), actualizarea automata: cod gata, release `ultima` publicat · branch `claude/clever-cerf-hjk2qh`
-(pornit din `claude/admiring-mccarthy-o6s86e`, acelasi commit; etapa 34 inchisa de Mihai)
-**Poarta:** verde (887 de teste; paritate Python/Rust). Pe Linux sare wasm32
-si windows-msvc — tintele nu sunt instalate in container (`rustup target add`), deci
-`#[cfg(windows)]` ramane neverificat pana la o rulare pe Windows.
-
-> **Cele doua branch-uri sunt unite.** `claude/dreamy-ritchie-jdnfct` a intrat
-> aici pe 2026-11-24; nu mai e nimic de luat de acolo si nu se mai lucreaza pe
-> el. Daca `unelte/ultima-versiune` arata altceva, el e invechit.
-
+**Actualizat:** 2026-12-06 · etapa 36 ACTIVA (`etape/36-analiza-script-deploy.md`), analiza scriptului de deploy · branch `claude/hopeful-dirac-1uw8en`
+(adus la zi cu `claude/clever-cerf-hjk2qh`, tag `ultima`; etapa 35 inchisa la cererea lui Mihai)
+**Poarta:** vezi `unelte/stare.sh`. Pe Linux sare wasm32 si windows-msvc daca
+tintele nu sunt instalate in container.
 ---
 
 ## Unde suntem
@@ -40,7 +34,35 @@ cd rust && cargo build --release -p gmotion-cli
 
 ## Urmatorul pas concret
 
-**2026-12-05, etapa 35 — actualizarea automata, ACTIVA. Codul e gata; ramane
+**2026-12-06, etapa 36 — analiza scriptului de deploy, ACTIVA.** `cli` e
+facut: `gmotion analizeaza-script --script X.sql --baza B` (server sau
+`--sursa instantaneu.json`, `--json`). Pentru fiecare obiect atins de
+script: comenzile (`DROP + CREATE`), linia, starea (nou / identic /
+modificat cu scor / de sters / stergere fara efect / necomparat) si
+comenzile care ar cadea.
+
+**Ce astept de la tine (Mihai):** pe un server real, cu scriptul tau:
+
+```
+gmotion analizeaza-script --server SRV --utilizator U --script uspD406_ComputeData_AssetData.sql --baza BAZA
+```
+
+Imi trebuie iesirea. Daca scrie „modificat" la o procedura despre care stii
+ca e identica, trimite si `gmotion instantaneu --baze BAZA -o b.json`: asa
+devine test.
+
+**Urmatorul pas:** ecranul din fereastra (din conexiunea facuta in ecranul de
+conectare: alegi baza, incarci scriptul, vezi lista; dublu clic deschide
+editorul cu scriptul ca Martor). Intai macheta si „da"-ul pe ea (CLAUDE.md
+§10).
+
+**Ramase din etapa 35 (inchisa fara proba):** clicul real pe butonul de
+actualizare din bara, descarcarea si repornirea pe Windows; „da"-ul pe
+`cercetare/machete/zone/aplicatie/bara-lata-actualizare-1440x900.png`
+(si `-stransa-`, `-luminos`). Detaliile, mai jos.
+
+
+**2026-12-05, etapa 35 — actualizarea automata (inchisa 2026-12-06). Codul e gata; ramane
 proba ta pe Windows si „da"-ul pe captura barii.**
 
 Exe-ul se compileaza pe GitHub la fiecare push (`.github/workflows/

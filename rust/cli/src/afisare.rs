@@ -10,7 +10,7 @@
 
 use std::io::Write;
 
-use gmotion_modul_diff_obiecte::{Comparare, Rand};
+use gmotion_modul_diff_obiecte::{AnalizaScript, Comparare, Rand, RandScript};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Format {
@@ -109,6 +109,87 @@ pub fn tabel(cap: &[&str], randuri: &[Vec<String>]) -> String {
 
 fn scor_text(s: Option<f64>) -> String {
     s.map(|x| format!("{x:.2}")).unwrap_or_else(|| "-".into())
+}
+
+/// Analiza unui script de deploy, pentru om: rezumatul pe stari, tabelul si
+/// comenzile care ar cadea.
+pub fn analiza_script_text(script: &str, a: &AnalizaScript) -> String {
+    let rezumat: Vec<String> = a
+        .numaratoare()
+        .iter()
+        .map(|(st, n)| format!("{n} {}", st.eticheta()))
+        .collect();
+    let mut out = format!(
+        "Script: {}\nBaza: {}\n\n{} obiecte in script: {}\n\n",
+        fara_control(script),
+        fara_control(&a.baza),
+        a.randuri.len(),
+        rezumat.join(", ")
+    );
+    let randuri: Vec<Vec<String>> = a
+        .randuri
+        .iter()
+        .map(|r| {
+            vec![
+                r.obiect.clone(),
+                r.fel.clone(),
+                r.actiuni.join(" + "),
+                r.linie.to_string(),
+                r.stare.eticheta().to_string(),
+                scor_text(r.scor),
+                r.rezumat.clone(),
+            ]
+        })
+        .collect();
+    out.push_str(&tabel(
+        &[
+            "Obiect",
+            "Fel",
+            "In script",
+            "Linia",
+            "Stare",
+            "Scor",
+            "Detalii",
+        ],
+        &randuri,
+    ));
+    let atentie: Vec<String> = a
+        .randuri
+        .iter()
+        .flat_map(|r| {
+            r.avertizari
+                .iter()
+                .map(move |w| format!("  {}: {}", fara_control(&r.obiect), fara_control(w)))
+        })
+        .collect();
+    if !atentie.is_empty() {
+        out.push_str("\nAtentie:\n");
+        out.push_str(&atentie.join("\n"));
+        out.push('\n');
+    }
+    out
+}
+
+/// Analiza unui script de deploy, ca JSON.
+#[derive(serde::Serialize)]
+pub struct AnalizaScriptJson<'a> {
+    pub script: &'a str,
+    pub baza: &'a str,
+    pub numaratoare: std::collections::BTreeMap<&'static str, usize>,
+    pub randuri: &'a [RandScript],
+}
+
+pub fn analiza_script_json<'a>(script: &'a str, a: &'a AnalizaScript) -> AnalizaScriptJson<'a> {
+    AnalizaScriptJson {
+        script,
+        baza: &a.baza,
+        numaratoare: a
+            .numaratoare()
+            .into_iter()
+            .map(|(st, n)| (st.eticheta(), n))
+            .collect(),
+        randuri: &a.randuri,
+    }
 }
 
 /// Lista de rezultate, pentru om.

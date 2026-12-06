@@ -2588,3 +2588,113 @@ fn actualizare_cu_manifest_stricat_sau_lipsa_iese_cu_eroare() {
     assert!(err(&o).contains("GM-PLAT-012"), "{}", err(&o));
     assert_eq!(std::fs::read(&exe).unwrap(), b"vechi");
 }
+
+/// Scriptul de deploy al etapei 36: procedura modificata (`DROP` pazit +
+/// `CREATE`), view-ul identic trimis cu `ALTER`, o procedura noua si un
+/// `DROP` pe ceva ce baza nu are. Contra bazei `Client1` din
+/// `scrie_instantaneu`.
+fn scrie_script_deploy(cale: &Path) {
+    let script = "if exists(select * from sysobjects where id = object_id('dbo.pClienti'))\r\n  drop procedure dbo.pClienti\r\nGO\r\n\
+create procedure dbo.pClienti AS\r\nSELECT nume FROM Clienti WHERE activ = 1\r\nGO\r\n\
+ALTER VIEW dbo.vFacturi AS\r\nSELECT id FROM Facturi\r\nGO\r\n\
+-- CREATE PROCEDURE dbo.dinComentariu\r\n\
+CREATE PROCEDURE dbo.pNoua AS\r\nCREATE TABLE #t (a int)\r\nGO\r\n\
+DROP PROCEDURE IF EXISTS dbo.pLipsa\r\nGO\r\n";
+    std::fs::write(cale, script).unwrap();
+}
+
+#[test]
+fn analizeaza_script_spune_ce_ar_face_pe_baza() {
+    let d = dir("analiza-script");
+    let inst = d.join("inst.json");
+    let script = d.join("deploy.sql");
+    scrie_instantaneu(&inst);
+    scrie_script_deploy(&script);
+    let args = [
+        "analizeaza-script",
+        "--sursa",
+        inst.to_str().unwrap(),
+        "--script",
+        script.to_str().unwrap(),
+        "--baza",
+        "Client1",
+    ];
+    let o = ruleaza(&args);
+    assert!(o.status.success(), "{}", err(&o));
+    let t = out(&o);
+    assert!(t.contains("4 obiecte in script"), "{t}");
+    for asteptat in [
+        "dbo.pClienti",
+        "DROP + CREATE",
+        "modificat",
+        "dbo.vFacturi",
+        "identic",
+        "dbo.pNoua",
+        "nou",
+        "dbo.pLipsa",
+        "stergere fara efect",
+    ] {
+        assert!(t.contains(asteptat), "lipseste {asteptat:?}:\n{t}");
+    }
+    assert!(!t.contains("dinComentariu") && !t.contains("#t"), "{t}");
+
+    let mut cu_json = args.to_vec();
+    cu_json.push("--json");
+    let o = ruleaza(&cu_json);
+    assert!(o.status.success(), "{}", err(&o));
+    let v: serde_json::Value = serde_json::from_str(&out(&o)).expect("JSON valid, si numai JSON");
+    let stari: Vec<(&str, &str)> = v["randuri"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| (r["obiect"].as_str().unwrap(), r["stare"].as_str().unwrap()))
+        .collect();
+    assert_eq!(
+        stari,
+        vec![
+            ("dbo.pClienti", "modificat"),
+            ("dbo.vFacturi", "identic"),
+            ("dbo.pNoua", "nou"),
+            ("dbo.pLipsa", "stergere_fara_efect"),
+        ]
+    );
+    assert_eq!(v["numaratoare"]["identic"], 1);
+    assert!(v["randuri"][0]["scor"].is_number());
+}
+
+#[test]
+fn analizeaza_script_fara_obiecte_sau_pe_baza_lipsa_iese_cu_eroare() {
+    let d = dir("analiza-script-erori");
+    let inst = d.join("inst.json");
+    let gol = d.join("gol.sql");
+    let script = d.join("deploy.sql");
+    scrie_instantaneu(&inst);
+    scrie_script_deploy(&script);
+    std::fs::write(
+        &gol,
+        "-- CREATE PROCEDURE dbo.x\nSELECT 'DROP VIEW v'\nGO\n",
+    )
+    .unwrap();
+    let o = ruleaza(&[
+        "analizeaza-script",
+        "--sursa",
+        inst.to_str().unwrap(),
+        "--script",
+        gol.to_str().unwrap(),
+        "--baza",
+        "Client1",
+    ]);
+    assert!(!o.status.success());
+    assert!(err(&o).contains("GM-CLI-009"), "{}", err(&o));
+    let o = ruleaza(&[
+        "analizeaza-script",
+        "--sursa",
+        inst.to_str().unwrap(),
+        "--script",
+        script.to_str().unwrap(),
+        "--baza",
+        "NuExista",
+    ]);
+    assert!(!o.status.success());
+    assert!(err(&o).contains("GM-CLI-005"), "{}", err(&o));
+}

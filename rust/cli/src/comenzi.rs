@@ -492,6 +492,52 @@ pub fn compara_texte(
     }
 }
 
+/// Ce ar face un script de deploy pe o baza (etapa 36). Logica e in modul
+/// (`modul::analizeaza_script`); aici doar se citesc scriptul si baza.
+pub fn analizeaza_script(
+    args: &ArgumenteSursa,
+    script: &Path,
+    baza: &str,
+    format: Format,
+) -> Result<(), String> {
+    // acelasi cititor ca la `compara-texte`: si UTF-16, cum salveaza SSMS
+    let text =
+        gmotion_db::citeste_text(script).map_err(|e| afisare::fara_control(&e.to_string()))?;
+    // scriptul intai: fara obiecte in el, baza nu se mai citeste degeaba
+    if modul::analizeaza_script(&text, baza, &[])
+        .randuri
+        .is_empty()
+    {
+        return Err(format!(
+            "[GM-CLI-009] {} nu creeaza, nu modifica si nu sterge niciun obiect \
+             (CREATE / ALTER / DROP in afara comentariilor si a string-urilor)",
+            afisare::fara_control(&script.display().to_string())
+        ));
+    }
+    let mut s = args.deschide()?;
+    let disponibile = s.baze().map_err(|e| e.to_string())?;
+    if !disponibile.iter().any(|b| b == baza) {
+        return Err(format!(
+            "[GM-CLI-005] baza {:?} nu exista in sursa data. Disponibile: {}",
+            afisare::fara_control(baza),
+            afisare::fara_control(&disponibile.join(", "))
+        ));
+    }
+    format.progres(&format!("Citesc {baza}..."));
+    let obiecte = s.obiecte(baza).map_err(|e| e.to_string())?;
+    let a = modul::analizeaza_script(&text, baza, &obiecte);
+    let cale = script.display().to_string();
+    match format {
+        Format::Json => {
+            afisare::scrie_json(&afisare::analiza_script_json(&cale, &a)).map_err(|e| e.to_string())
+        }
+        Format::Text => {
+            afisare::bucata(&afisare::analiza_script_text(&cale, &a));
+            Ok(())
+        }
+    }
+}
+
 /// In ce difera fiecare obiect **diferit** si cate linii se misca. Numai
 /// pentru `Diferit`: la `Lipsa` / `Extra` / `Criptat` nu exista cu ce compara.
 fn detalii_randuri(r: &Rulare) -> afisare::Detalii {

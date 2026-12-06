@@ -188,6 +188,22 @@ enum Comanda {
         detalii: bool,
     },
 
+    /// Ce ar face un script de deploy (`.sql` cu `GO`, `IF EXISTS ... DROP`,
+    /// `CREATE` / `ALTER`) pe o baza: pentru fiecare obiect atins, nou,
+    /// identic, modificat, de sters, si comenzile care ar cadea.
+    AnalizeazaScript {
+        #[command(flatten)]
+        sursa: ArgumenteSursa,
+
+        /// Scriptul de deploy (si UTF-16 cu BOM, cum salveaza SSMS).
+        #[arg(long, value_name = "CALE")]
+        script: PathBuf,
+
+        /// Baza cu care se compara obiectele din script.
+        #[arg(long, value_name = "BAZA")]
+        baza: String,
+    },
+
     /// Ce ai marcat ca revizuit, pe o comparare. Bifa e legata de continutul
     /// obiectului: daca definitia s-a schimbat pe server, bifa cade singura.
     Revizuire {
@@ -438,6 +454,11 @@ fn main() -> std::process::ExitCode {
             *detalii,
             format,
         ),
+        Comanda::AnalizeazaScript {
+            sursa,
+            script,
+            baza,
+        } => comenzi::analizeaza_script(sursa, script, baza, format),
         Comanda::Revizuire {
             sursa,
             referinta,
