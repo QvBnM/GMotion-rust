@@ -3336,4 +3336,25 @@ Acum trec toate. Deciziile:
   `-text`): CRLF si UTF-16, cum le salveaza SSMS.
 
 Ramas neacoperit: coloana adaugata care exista deja (`ALTER TABLE ADD`),
-`UPDATE alias SET ... FROM tabel alias` (tinta e aliasul), fisierele `:r`.
+fisierele `:r`.
+
+**Completare 2026-12-06 (stres).** Analiza pusa intentionat in dificultate:
+1.000.000 de scripturi aleatoare (fuzz), scripturi uriase (50k `INSERT`,
+500k `GO`, linie de 5 MB, proceduri de 100k linii, 5k proceduri contra o
+baza de 30k obiecte) si 26 de cazuri facute sa pacaleasca
+(`tests/date/scripturi-grele/`). Ce a iesit si s-a reparat:
+
+- **o panica**: `t[..2]` pe o linie care incepe cu BOM sau emoji (nu e
+  granita de caracter). Acum `get(..2)`; test de regresie vazut cazand.
+- **doua incetiniri patratice**: numarul liniei se cauta de la inceputul
+  textului pentru fiecare jeton (minute pe un script mare; acum cautare
+  binara pe pozitiile liniilor noi) si cautarea liniara in baza pentru fiecare
+  instructiune (acum index pe nume). 5k proceduri contra 30k obiecte: 1,5 s.
+- **forme care ieseau gresit**: `SELECT INTO` (tabel nou), `UPDATE f ...
+  FROM dbo.Factura f` (tinta e tabelul, nu aliasul), numele unui CTE luat drept
+  tabel, `ALTER SCHEMA ... TRANSFER`, `DISABLE / ENABLE TRIGGER`, `GO` in
+  interiorul unui sir (acum avertizare ca textul nu se inchide), `DROP` +
+  `CREATE PROC` fara `GO` intre ele (avertizare: SQL Server refuza batch-ul).
+- **comenzile `sqlcmd` se golesc inainte de analiza** (aceeasi lungime,
+  pozitiile raman): un `:r` pe linia dinaintea unui `CREATE PROC` nu mai pare
+  o instructiune in fata lui.

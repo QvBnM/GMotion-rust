@@ -1,0 +1,2 @@
+ALTER SCHEMA rap TRANSFER dbo.p
+GO

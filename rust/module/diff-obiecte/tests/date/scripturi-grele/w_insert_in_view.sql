@@ -1,0 +1,2 @@
+INSERT INTO dbo.p VALUES (1)
+GO

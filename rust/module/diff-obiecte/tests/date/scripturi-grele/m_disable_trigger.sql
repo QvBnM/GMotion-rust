@@ -1,0 +1,4 @@
+DISABLE TRIGGER dbo.tr ON dbo.Factura
+GO
+ENABLE TRIGGER ALL ON dbo.Factura
+GO

@@ -1,0 +1,3 @@
+TRUNCATE TABLE dbo.Factura
+MERGE dbo.Factura AS t USING dbo.X AS s ON t.Id = s.a WHEN NOT MATCHED THEN INSERT (Id) VALUES (s.a);
+GO

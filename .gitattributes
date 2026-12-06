@@ -21,3 +21,4 @@ mostenire/** -text
 # UTF-16 cu BOM), ca analiza sa fie probata pe ce primeste de la Mihai.
 rust/core/tests/date/deploy_*.sql -text
 rust/module/diff-obiecte/tests/date/scripturi/** -text
+rust/module/diff-obiecte/tests/date/scripturi-grele/** -text

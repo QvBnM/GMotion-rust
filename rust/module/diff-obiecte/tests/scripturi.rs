@@ -5,6 +5,11 @@
 //! Fiecare script e un fisier in `tests/date/scripturi/`, contra bazei `B` din
 //! `inst.json`; starea asteptata a fiecarui obiect e in `asteptat.json`.
 //!
+//! `tests/date/scripturi-grele/`, cu baza ei, are cazurile facute sa-l
+//! pacaleasca: `GO` intr-un sir, alias in `UPDATE ... FROM`, CTE, `SELECT
+//! INTO`, `ALTER SCHEMA TRANSFER`, `DROP` + `CREATE PROC` fara `GO`, nume cu
+//! punct, paranteze dublate, diacritice.
+//!
 //! Un caz nou: fisierul `.sql` si randul lui in `asteptat.json`. Un caz care
 //! cade aici e un obiect pe care analiza l-ar arata gresit lui Mihai.
 
@@ -17,17 +22,33 @@ fn director() -> &'static Path {
     Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/date/scripturi"))
 }
 
+fn grele() -> &'static Path {
+    Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/date/scripturi-grele"
+    ))
+}
+
 #[test]
 fn fiecare_script_da_starile_asteptate() {
-    let mut sursa = SursaFixture::din_fisier(director().join("inst.json")).unwrap();
+    verifica_director(director());
+}
+
+#[test]
+fn fiecare_script_greu_da_starile_asteptate() {
+    verifica_director(grele());
+}
+
+fn verifica_director(director: &Path) {
+    let mut sursa = SursaFixture::din_fisier(director.join("inst.json")).unwrap();
     let obiecte = sursa.obiecte("B").unwrap();
     let asteptat: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(director().join("asteptat.json")).unwrap())
+        serde_json::from_str(&std::fs::read_to_string(director.join("asteptat.json")).unwrap())
             .unwrap();
     let cazuri = asteptat.as_object().unwrap();
     let mut gresite = Vec::new();
     for (nume, caz) in cazuri {
-        let text = gmotion_db::citeste_text(&director().join(format!("{nume}.sql"))).unwrap();
+        let text = gmotion_db::citeste_text(&director.join(format!("{nume}.sql"))).unwrap();
         let a = analizeaza_script(&text, "B", &obiecte);
         let iese: Vec<(String, String)> = a
             .randuri
@@ -55,10 +76,16 @@ fn fiecare_script_da_starile_asteptate() {
 
 #[test]
 fn fiecare_fisier_sql_are_asteptarea_lui() {
+    for director in [director(), grele()] {
+        fisierele_au_asteptari(director);
+    }
+}
+
+fn fisierele_au_asteptari(director: &Path) {
     let asteptat: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(director().join("asteptat.json")).unwrap())
+        serde_json::from_str(&std::fs::read_to_string(director.join("asteptat.json")).unwrap())
             .unwrap();
-    for f in std::fs::read_dir(director()).unwrap() {
+    for f in std::fs::read_dir(director).unwrap() {
         let p = f.unwrap().path();
         if p.extension().is_some_and(|e| e == "sql") {
             let nume = p.file_stem().unwrap().to_string_lossy().to_string();
@@ -99,4 +126,19 @@ fn avertizarile_care_conteaza_apar() {
     // schema dedusa din baza, spusa pe rand
     let a = analizeaza_script(&citeste("10_fara_schema_alta_schema"), "B", &obiecte);
     assert!(a.randuri[0].avertizari[0].contains("doar rap.pRaport"));
+
+    // cazurile grele: avertizarile care spun ca scriptul e stricat
+    let mut sursa = SursaFixture::din_fisier(grele().join("inst.json")).unwrap();
+    let obiecte = sursa.obiecte("B").unwrap();
+    let citeste = |n: &str| gmotion_db::citeste_text(&grele().join(format!("{n}.sql"))).unwrap();
+    let a = analizeaza_script(&citeste("a_go_in_sir"), "B", &obiecte);
+    assert!(a.randuri[0]
+        .avertizari
+        .iter()
+        .any(|w| w.contains("nu se inchide")));
+    let a = analizeaza_script(&citeste("u_drop_apoi_create_fara_go"), "B", &obiecte);
+    assert!(a
+        .avertizari
+        .iter()
+        .any(|w| w.contains("nu e prima instructiune")));
 }

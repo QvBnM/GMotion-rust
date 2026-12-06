@@ -43,8 +43,13 @@ comenzile care ar cadea.
 
 Acoperirea: corpus de 26 de scripturi in formele din practica, toate trec
 (`rust/module/diff-obiecte/tests/date/scripturi/`, un `.sql` + un rand in
-`asteptat.json` pe caz). Neacoperit inca: `ALTER TABLE ADD` pe o coloana
-care exista, `UPDATE alias SET ... FROM tabel alias`, fisierele `:r`.
+`asteptat.json` pe caz), plus 26 de cazuri facute sa-l pacaleasca
+(`scripturi-grele/`). Stres: fuzz 1M fara panica, 5k proceduri contra 30k
+obiecte in 1,5 s. Neacoperit inca: `ALTER TABLE ADD` pe o coloana care
+exista, continutul fisierelor `:r`.
+
+**Capcana:** un caz nou in `scripturi*/` cere randul lui in `asteptat.json`
+(testul cade altfel) si octetii neatinsi (`.gitattributes` `-text`).
 
 **Ce astept de la tine (Mihai):** pe un server real, cu scriptul tau:
 
@@ -58,7 +63,7 @@ devine test.
 
 **Urmatorul pas:** ecranul din fereastra (din conexiunea facuta in ecranul de
 conectare: alegi baza, incarci scriptul, vezi lista; dublu clic deschide
-editorul cu scriptul ca Martor). Intai macheta si „da"-ul pe ea (CLAUDE.md
+editorul cu scriptul ca Before). Intai macheta si „da"-ul pe ea (CLAUDE.md
 §10).
 
 **Ramase din etapa 35 (inchisa fara proba):** clicul real pe butonul de

@@ -1,0 +1,5 @@
+CREATE PROCEDURE dbo.p AS
+SELECT '
+GO
+'
+GO

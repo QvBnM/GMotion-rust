@@ -1,0 +1,2 @@
+CREATE PROCEDURE [dbo].[x]]y] AS SELECT 1
+GO

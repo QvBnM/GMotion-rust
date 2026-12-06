@@ -65,6 +65,11 @@ ecranul de conectare) e pasul urmator, cu macheta inainte: nu intra aici.
   test (`diff-obiecte/tests/scripturi.rs`), vazut cazand cu o asteptare
   stricata. Cel mai grav gasit: `SET QUOTED_IDENTIFIER OFF` dat de script
   iesea „identic".
+- **2026-12-06** Stres, la cererea lui Mihai: fuzz 1M, scripturi uriase,
+  26 de cazuri grele (`tests/date/scripturi-grele/`, test separat). O panica,
+  doua incetiniri patratice si sapte forme gresite gasite si reparate
+  (`JURNAL.md`). Ramas: `ALTER TABLE ADD` pe coloana existenta, continutul
+  fisierelor `:r`.
 
 ## Ce a iesit altfel decat planul
 

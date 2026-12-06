@@ -1,0 +1,242 @@
+{
+ "a_go_in_sir": {
+  "asteptat": [
+   [
+    "dbo.p",
+    "modificat"
+   ]
+  ],
+  "nota": "GO intr-un sir taie procedura, ca in sqlcmd: avertizare de structura"
+ },
+ "b_nume_cu_punct_si_spatiu": {
+  "asteptat": [
+   [
+    "dbo.a.b",
+    "identic"
+   ],
+   [
+    "dbo.proc cu spatiu",
+    "identic"
+   ]
+  ],
+  "nota": "[dbo].[a.b] si [proc cu spatiu]"
+ },
+ "c_proc_numerotata": {
+  "asteptat": [
+   [
+    "dbo.pn",
+    "nou"
+   ]
+  ],
+  "nota": "CREATE PROCEDURE dbo.pn;1"
+ },
+ "d_exec_cu_comentariu_si_argumente": {
+  "asteptat": [
+   [
+    "dbo.v1",
+    "nou"
+   ],
+   [
+    "dbo.v2",
+    "nou"
+   ]
+  ],
+  "nota": "EXEC /* x */ ('...') si sys.sp_executesql cu parametri"
+ },
+ "e_majuscule": {
+  "asteptat": [
+   [
+    "dbo.p",
+    "identic"
+   ]
+  ],
+  "nota": "DBO.P fata de dbo.p: colatia implicita nu tine cont de majuscule"
+ },
+ "f_criptat": {
+  "asteptat": [
+   [
+    "dbo.criptat",
+    "criptat"
+   ]
+  ],
+  "nota": "WITH ENCRYPTION in baza"
+ },
+ "g_unicode": {
+  "asteptat": [
+   [
+    "dbo.pFactur\u0103",
+    "identic"
+   ]
+  ],
+  "nota": "nume cu diacritice in baza"
+ },
+ "h_schema_cu_obiecte": {
+  "asteptat": [
+   [
+    "rap",
+    "necomparat"
+   ],
+   [
+    "rap.t",
+    "nou"
+   ]
+  ],
+  "nota": "CREATE SCHEMA ... CREATE TABLE"
+ },
+ "i_select_into": {
+  "asteptat": [
+   [
+    "dbo.FacturaCopie",
+    "nou"
+   ]
+  ],
+  "nota": "SELECT INTO creeaza tabelul; #tmp nu"
+ },
+ "j_update_alias": {
+  "asteptat": [
+   [
+    "dbo.Factura",
+    "alta schimbare"
+   ]
+  ],
+  "nota": "UPDATE f ... FROM dbo.Factura f: tinta e tabelul"
+ },
+ "k_cte": {
+  "asteptat": [],
+  "nota": "WITH c AS (...) UPDATE c: nu e obiect"
+ },
+ "l_schema_transfer": {
+  "asteptat": [
+   [
+    "dbo.p",
+    "alta schimbare"
+   ]
+  ],
+  "nota": "ALTER SCHEMA rap TRANSFER dbo.p"
+ },
+ "m_disable_trigger": {
+  "asteptat": [
+   [
+    "dbo.tr",
+    "alta schimbare"
+   ],
+   [
+    "dbo.Factura",
+    "alta schimbare"
+   ]
+  ],
+  "nota": "DISABLE / ENABLE TRIGGER"
+ },
+ "n_proc_peste_tabel": {
+  "asteptat": [
+   [
+    "dbo.X",
+    "modificat"
+   ]
+  ],
+  "nota": "procedura cu numele unui tabel"
+ },
+ "o_tabel_si_insert_acelasi_batch": {
+  "asteptat": [
+   [
+    "dbo.Nou",
+    "nou"
+   ]
+  ],
+  "nota": "CREATE TABLE + INSERT + CREATE INDEX in acelasi batch"
+ },
+ "p_drop_mixt": {
+  "asteptat": [
+   [
+    "dbo.Factura",
+    "de sters"
+   ]
+  ],
+  "nota": "DROP TABLE IF EXISTS #t, dbo.Factura"
+ },
+ "q_go_pe_aceeasi_linie": {
+  "asteptat": [
+   [
+    "dbo.pz",
+    "nou"
+   ]
+  ],
+  "nota": "SELECT 1 GO CREATE ...: GO nu e pe linia lui, deci nu e separator"
+ },
+ "r_set_in_dinamic_nu_scapa": {
+  "asteptat": [
+   [
+    "dbo.p",
+    "identic"
+   ]
+  ],
+  "nota": "SET din EXEC nu ramane in sesiune"
+ },
+ "s_comentariu_imbricat": {
+  "asteptat": [
+   [
+    "dbo.p",
+    "modificat"
+   ]
+  ],
+  "nota": "comentariu /* /* */ */ cu CREATE inauntru"
+ },
+ "t_identificator_cu_paranteza_dubla": {
+  "asteptat": [
+   [
+    "dbo.x]y",
+    "nou"
+   ]
+  ],
+  "nota": "[x]]y]"
+ },
+ "u_drop_apoi_create_fara_go": {
+  "asteptat": [
+   [
+    "dbo.p",
+    "modificat"
+   ]
+  ],
+  "nota": "DROP + CREATE PROC fara GO: SQL Server refuza batch-ul"
+ },
+ "v_trigger_instead_of": {
+  "asteptat": [
+   [
+    "dbo.trNou",
+    "nou"
+   ]
+  ],
+  "nota": "DELETE din corpul triggerului nu e instructiune a scriptului"
+ },
+ "w_insert_in_view": {
+  "asteptat": [
+   [
+    "dbo.p",
+    "alta schimbare"
+   ]
+  ],
+  "nota": "INSERT intr-o procedura: avertizare de fel"
+ },
+ "x_doar_comentarii": {
+  "asteptat": [],
+  "nota": "nimic in afara comentariilor"
+ },
+ "y_rename_coloana_tabel_lipsa": {
+  "asteptat": [
+   [
+    "dbo.Lipsa",
+    "alta schimbare"
+   ]
+  ],
+  "nota": "sp_rename pe coloana unui tabel lipsa"
+ },
+ "z_truncate_si_merge": {
+  "asteptat": [
+   [
+    "dbo.Factura",
+    "alta schimbare"
+   ]
+  ],
+  "nota": "TRUNCATE si MERGE"
+ }
+}

@@ -1,0 +1,3 @@
+CREATE SCHEMA rap AUTHORIZATION dbo
+  CREATE TABLE rap.t (a int)
+GO

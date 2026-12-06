@@ -1,0 +1,4 @@
+ALTER PROCEDURE [dbo].[a.b] AS SELECT 1
+GO
+ALTER PROCEDURE [dbo].[proc cu spatiu] AS SELECT 1
+GO

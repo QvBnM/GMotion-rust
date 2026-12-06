@@ -1,0 +1,2 @@
+ALTER PROCEDURE dbo.criptat AS SELECT 2
+GO
