@@ -1,6 +1,6 @@
 # gmotion-fereastra
 
-<!-- api-hash: 03362f42cd22d9a7 -->
+<!-- api-hash: a8de3acda36dfa99 -->
 
 ## Rol
 
@@ -79,6 +79,7 @@ etapa care a atins-o: 28 (tabelele in comparare).
 | `model_lista::Obiect::{in_plan, se_poate_deploia}`, `Lista::{comuta_in_plan, scoate_din_plan, in_plan}` | ce e pus in planul de deploy |
 | `incarca_previzualizare(ui, sursa, baza, setari)`, `goleste_previzualizarea(ui)`, `randuri_doar_diferente`, `model_editor::{rezumat_linii, RezumatLinii}` | previzualizarea obiectului selectat: **doar blocurile diferite**, fara context, rupte pe latimea panoului, la 11 px; rezumatul de linii (adaugate / sterse / modificate / mutate) pe aceeasi aliniere ca editorul |
 | `incarca_detalii(ui, panou)`, `PanouDetalii` | panoul de detalii din lista (deschis, impact, „Folosit de" / „Foloseste" ca **text selectabil**, toate numele, fara navigare —, nota); nota se rescrie doar cand se schimba obiectul |
+| `KitAfisat`, `incarca_kit(ui, k)`, `incarca_banda_script(lista, linii)`, `texte::{kit_amprenta, kit_compara, kit_info}` | Kit SQL in ecran: cardul After (scriptul, amprenta, obiectele colorate dupa efect, avertizarea, lipirea textului) si banda de deasupra listei; in modul `kit` ecranul de conectare arata Before doar cu lista bazelor, fara campurile conexiunii |
 | `model_conectare::Conectare::{kit, script}` | modul Kit SQL al conectarii: `ce_lipseste` cere atunci doar Before (conexiune si baza) si scriptul .sql ales |
 | `model_conectare::Conectare::recenta_potrivita()` | sesiunea aratata pe conectare: a perechii alese, altfel a martorului, altfel cea mai noua |
 | `model_editor::construieste_cu(ref, tinta, uneste_cursor)` | acelasi model, cu ciclul de cursor luat intr-un singur bloc |

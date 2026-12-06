@@ -3375,3 +3375,31 @@ Server pastreaza comentariul), dar in scripturile de deploy fiecare obiect are
 un antet, deci totul ar fi iesit modificat. Analiza goleste amprenta
 comentariilor pe ambele parti inainte de acelasi `compara`; lista
 baza-contra-baza le numara in continuare (decizia din etapa 30 ramane acolo).
+
+**Completare 2026-12-06 (fereastra Kit SQL).** Mihai: nu un ecran nou, ci
+compararea obisnuita, tintita; bara laterala peste tot.
+
+- **Kit SQL e un mod al ecranului de conectare** (`Conectare::kit`), pus din
+  zona aleasa in bara, nu un ecran al lui: refoloseste lista bazelor Before,
+  butonul Compara, progresul, Anuleaza si jurnalul. Alternativa (ecran nou in
+  shell) ar fi dublat toate astea si drumul firului de comparare.
+- **Acelasi fir, acelasi motor:** `pornire::compara_cu` ramifica pe `kit`,
+  analizeaza scriptul pe baza citita si cheama `compara_cu_oprire` cu
+  `AnalizaScript::{baza_obiecte, script}`. Testul
+  `bazele_analizei_dau_in_compara_aceleasi_verdicte` tine verdictele listei
+  egale cu ale `analizeaza-script`.
+- **Cheia sesiunii** e `server = "<identitate> · <script>"`: sesiunile se tin
+  pe (server, referinta), iar o comparare Kit pe aceeasi baza ar fi
+  suprascris revizuirea celei obisnuite.
+- **Deploy-ul e oprit** (`Aplicatie::fara_deploy`): After e un fisier, nu o
+  baza; n-are unde scrie.
+- **O comparare incarcata nu se pierde cand schimbi zona:** se arata
+  formularul cand compararea e de alt fel decat zona (`arata_formularul`);
+  Compara din celalalt fel o inlocuieste.
+- **Banda „Din script"** deasupra listei, nu o coloana: tabelele, datele,
+  drepturile si comenzile care ar cadea nu au text de comparat, deci n-au
+  loc in randuri. Cel mult 6 randuri, restul numarat.
+- **Textul lipit** se scrie in `scripturi-lipite/` din folderul de date si
+  merge ca un fisier ales: un singur drum (Recompara il reciteste de acolo).
+- **Inca nu:** citirea tintita din baza (doar obiectele amprentei). Acum se
+  citeste toata baza; compararea e tintita, citirea nu.

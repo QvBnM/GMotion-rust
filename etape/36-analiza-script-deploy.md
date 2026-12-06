@@ -48,17 +48,17 @@ Fereastra (Mihai, 2026-12-06: „da", pe pasii din
       (tras cu mouse-ul sau „Alege fisier .sql"), cu amprenta lui (obiect,
       comanda, linia) si avertizarile; jos „Compara N obiecte" si jurnalul.
       Captura la 1440x900 langa macheta si „da"-ul lui Mihai pe pereche.
-- [ ] „Compara" trece prin **acelasi fir** ca o comparare obisnuita
+- [x] „Compara" trece prin **acelasi fir** ca o comparare obisnuita
       (progres, Anuleaza, Recompara care reciteste scriptul de pe disc) si
       deschide lista obisnuita: Before = baza, After = scriptul, doar
       obiectele din script. Verdictele sunt cele din `analizeaza-script`
       (acelasi `compara`, comentariile nu conteaza).
-- [ ] Ce nu intra in compararea pe text (tabele, date, drepturi, comenzi
+- [x] Ce nu intra in compararea pe text (tabele, date, drepturi, comenzi
       care ar cadea) apare intr-o banda deasupra listei.
-- [ ] Deploy-ul e oprit cand After e un script (n-are unde scrie).
-- [ ] Bara laterala si marca pe toate ecranele de lucru, editorul inclus;
+- [x] Deploy-ul e oprit cand After e un script (n-are unde scrie).
+- [x] Bara laterala si marca pe toate ecranele de lucru, editorul inclus;
       capturile o arata (unealta de captura a editorului o punea lipsa).
-- [ ] Texte in romana si engleza; teste pe calea din `pornire` (instantaneu
+- [x] Texte in romana si engleza; teste pe calea din `pornire` (instantaneu
       + script) si pe `ce_lipseste`; `CRATE.md` la zi; poarta verde.
 
 ## Pasi
@@ -94,6 +94,17 @@ Fereastra (Mihai, 2026-12-06: „da", pe pasii din
   baza (cazul 28, test vazut cazand).
 - **2026-12-06** Mihai: comentariile nu conteaza la analiza scriptului.
   Cazurile 23, 27 (view) si `s_comentariu_imbricat` trec pe „identic".
+
+- **2026-12-06** Fereastra Kit SQL: un mod al ecranului de conectare
+  (`Conectare::kit`), ales din zona barii; Before = lista bazelor pe
+  conexiunea de la Conexiuni, After = cardul scriptului (tras, ales sau
+  lipit). Compara pe acelasi fir, cu acelasi motor; banda de deasupra listei;
+  deploy oprit. Bara laterala si in capturile editorului, deploy-ului si
+  detaliilor. Capturi in `cercetare/machete/etapa-36/capturi/`; primul
+  criteriu asteapta „da"-ul lui Mihai pe pereche (pas2/pas5 cu
+  `kit-gol.png` / `kit-script-incarcat.png`). Diferente fata de macheta:
+  cardurile sunt cat cele de pe Conexiuni (macheta le avea mai scunde),
+  zona Kit sta in „Lucru", nu in „In curand".
 
 ## Ce a iesit altfel decat planul
 

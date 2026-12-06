@@ -52,6 +52,14 @@ export struct RandListaUi {
     modificat: string,
 }
 
+// Un rand din banda Kit SQL de deasupra listei: ce face scriptul si nu se
+// vede in compararea de text. fel 0 informatie (tabel, date, drepturi),
+// 1 comanda care ar cadea sau presupunere a analizei
+export struct LinieBandaUi {
+    text: string,
+    fel: int,
+}
+
 export struct CategorieUi {
     litera: string,
     nume: string,
@@ -894,6 +902,10 @@ export component FereastraLista inherits Rectangle {
     in property <bool> recompara-ruleaza;
     in property <string> recompara-text;
     in property <float> recompara-fractie;
+    // Kit SQL (etapa 36): banda de deasupra listei; goala in compararea
+    // obisnuita
+    in property <[LinieBandaUi]> banda-script;
+    in-out property <bool> banda-ascunsa;
     callback ajutor();
     in property <string> text-ajutor;
     in-out property <bool> arata-ajutorul;
@@ -1427,6 +1439,28 @@ export component FereastraLista inherits Rectangle {
             Rectangle { height: 10px; }
             // santul dintre zona de sus si lista: o muchie, fara directie
             separator-sus := Rectangle { height: 1px; background: Sapat.muchie; }
+            if root.banda-script.length > 0 && !root.banda-ascunsa: Rectangle {
+                background: Tema.mod-fundal;
+                VerticalLayout {
+                    padding-left: 24px;
+                    padding-right: 24px;
+                    padding-top: 8px;
+                    padding-bottom: 8px;
+                    spacing: 3px;
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Text { text: Texte.kit-banda-titlu; font-family: Tema.font-ui; font-size: 12.5px; font-weight: 600; color: Tema.text; vertical-alignment: center; horizontal-stretch: 1; }
+                        Buton { text: Texte.kit-banda-ascunde; inalt: 24px; apasat => { root.banda-ascunsa = true; } }
+                    }
+                    for l in root.banda-script: Text {
+                        text: l.text;
+                        font-family: Tema.font-mono;
+                        font-size: 12px;
+                        color: l.fel == 1 ? Tema.mod-text : Tema.text-secundar;
+                        overflow: elide;
+                    }
+                }
+            }
 
             // ---- tabelul si previzualizarea
             HorizontalLayout {

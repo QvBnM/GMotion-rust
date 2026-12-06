@@ -61,12 +61,28 @@ Imi trebuie iesirea. Daca scrie „modificat" la o procedura despre care stii
 ca e identica, trimite si `gmotion instantaneu --baze BAZA -o b.json`: asa
 devine test.
 
-**Urmatorul pas:** in fereastra, **compararea obisnuita, tintita** (Mihai,
-2026-12-06), nu un ecran nou: scriptul da amprenta, din baza se citesc doar
-obiectele ei, Before = baza, After = scriptul, aceeasi lista si acelasi
-editor, cu bara laterala. Captura reala: `cercetare/machete/etapa-36/`.
-De hotarat cu Mihai: unde apar tabelele, datele, drepturile si comenzile
-care ar cadea (nu intra in compararea pe text).
+**Fereastra Kit SQL e facuta** (zona „Kit SQL pe baza", in Lucru): Before =
+o baza de pe conexiunea de la Conexiuni, After = scriptul (tras, „Alege
+fisier .sql" sau „Lipeste textul"), amprenta pe loc, „Compara N obiecte" pe
+acelasi fir ca o comparare obisnuita, lista cu banda „Din script" deasupra
+(comenzi care ar cadea, tabele, date, drepturi), deploy oprit. Bara
+laterala apare acum si in capturile editorului, deploy-ului si detaliilor.
+
+**Ce astept de la tine (Mihai), pentru fereastra:** „da" sau ce nu seamana
+pe perechile `cercetare/machete/etapa-36/pas2-kit-gol.png` /
+`capturi/kit-gol.png` si `pas5-script-incarcat.png` /
+`capturi/kit-script-incarcat.png` (lista: `capturi/kit-lista-cu-banda.png`).
+Diferente stiute: cardurile au inaltimea celor de pe Conexiuni, zona Kit e
+in „Lucru". Apoi o proba reala: `unelte\porneste.bat`, zona Kit SQL, o baza
+si scriptul tau, Compara; imi trebuie captura listei si ce scrie in banda.
+
+**Urmatorul pas concret:** dupa „da", bifa primului criteriu si incheierea
+etapei 36. Ramas pe dinafara (etapa noua, de cerut): citirea din baza doar a
+obiectelor din amprenta (acum se citeste toata baza si se compara doar ce e
+in script; pe 12.000 de obiecte dureaza cat o comparare obisnuita).
+
+**Capcana:** sesiunea Kit are cheia `server = "<identitate> · <script>"`,
+ca sa nu suprascrie revizuirea compararii obisnuite pe aceeasi baza.
 
 **Ramase din etapa 35 (inchisa fara proba):** clicul real pe butonul de
 actualizare din bara, descarcarea si repornirea pe Windows; „da"-ul pe

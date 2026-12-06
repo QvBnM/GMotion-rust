@@ -270,6 +270,23 @@ pub struct Texte {
     pub legenda_revizuit: &'static str,
     pub sfat_reseteaza_filtrele: &'static str,
     pub sfat_after: &'static str,
+    pub kit_titlu: &'static str,
+    pub kit_subtitlu: &'static str,
+    pub kit_rol_before: &'static str,
+    pub kit_rol_after: &'static str,
+    pub kit_script: &'static str,
+    pub kit_after_explica: &'static str,
+    pub kit_trage: &'static str,
+    pub kit_alege: &'static str,
+    pub kit_lipeste: &'static str,
+    pub kit_codari: &'static str,
+    pub kit_alt_fisier: &'static str,
+    pub kit_amprenta_explica: &'static str,
+    pub kit_lipeste_titlu: &'static str,
+    pub kit_foloseste: &'static str,
+    pub kit_din_server: &'static str,
+    pub kit_banda_titlu: &'static str,
+    pub kit_banda_ascunde: &'static str,
     pub modificata_explicatie: &'static str,
     pub anuleaza_ctrlz: &'static str,
     pub opreste: &'static str,
@@ -551,6 +568,23 @@ pub static RO: Texte = Texte {
     sfat_reseteaza_filtrele: "Inapoi la vederea de pornire: Modificate, Similar crescator, fara alte filtre",
     sfat_before: "Before = starea de DINAINTE (de exemplu baza inainte de deploy). E referinta: de aici se ia codul cand aduci un bloc sau faci deploy.",
     sfat_after: "After = starea de DUPA (de exemplu baza dupa deploy). Aici vezi ce s-a adus in plus peste Before; aici se scrie textul final si deploy-ul.",
+    kit_titlu: "Kit SQL pe baza",
+    kit_subtitlu: "ce ar face un script de deploy pe o baza: doar obiectele din script, comparate cu baza",
+    kit_rol_before: "baza de acum",
+    kit_rol_after: "ce aduce deploy-ul",
+    kit_script: "script",
+    kit_after_explica: "scriptul de deploy: .sql cu GO, IF EXISTS ... DROP, CREATE / ALTER, date",
+    kit_trage: "Trage scriptul aici",
+    kit_alege: "Alege fisier .sql",
+    kit_lipeste: "Lipeste textul",
+    kit_codari: "orice codare: UTF-8, UTF-16, cu sau fara BOM",
+    kit_alt_fisier: "Alt fisier",
+    kit_amprenta_explica: "acestea se citesc din baza, nimic altceva",
+    kit_lipeste_titlu: "Lipeste scriptul de deploy",
+    kit_foloseste: "Foloseste textul",
+    kit_din_server: "din conexiunea facuta la Conexiuni",
+    kit_banda_titlu: "Din script, in afara compararii de text",
+    kit_banda_ascunde: "Ascunde",
     modificata_explicatie: "starea de dupa",
     anuleaza_ctrlz: "Anuleaza",
     opreste: "Anuleaza",
@@ -833,6 +867,23 @@ pub static EN: Texte = Texte {
     sfat_reseteaza_filtrele: "Back to the starting view: Modified, Similar ascending, no other filters",
     sfat_before: "Before = the state BEFORE (for example the database before the deploy). It is the reference: code is taken from here when you bring a block or deploy.",
     sfat_after: "After = the state AFTER (for example the database after the deploy). Here you see what was added on top of Before; the final text and the deploy are written here.",
+    kit_titlu: "SQL kit against a database",
+    kit_subtitlu: "what a deploy script would do to a database: only the objects in the script, compared with the database",
+    kit_rol_before: "the database as it is now",
+    kit_rol_after: "what the deploy brings",
+    kit_script: "script",
+    kit_after_explica: "the deploy script: .sql with GO, IF EXISTS ... DROP, CREATE / ALTER, data",
+    kit_trage: "Drop the script here",
+    kit_alege: "Choose a .sql file",
+    kit_lipeste: "Paste the text",
+    kit_codari: "any encoding: UTF-8, UTF-16, with or without BOM",
+    kit_alt_fisier: "Another file",
+    kit_amprenta_explica: "only these are read from the database",
+    kit_lipeste_titlu: "Paste the deploy script",
+    kit_foloseste: "Use the text",
+    kit_din_server: "from the connection made in Connections",
+    kit_banda_titlu: "From the script, outside the text comparison",
+    kit_banda_ascunde: "Hide",
     modificata_explicatie: "the state after",
     anuleaza_ctrlz: "Undo",
     opreste: "Cancel",
@@ -1117,6 +1168,23 @@ macro_rules! cu_textele {
         legenda_revizuit set_legenda_revizuit,
         sfat_reseteaza_filtrele set_sfat_reseteaza_filtrele,
         sfat_after set_sfat_after,
+        kit_titlu set_kit_titlu,
+        kit_subtitlu set_kit_subtitlu,
+        kit_rol_before set_kit_rol_before,
+        kit_rol_after set_kit_rol_after,
+        kit_script set_kit_script,
+        kit_after_explica set_kit_after_explica,
+        kit_trage set_kit_trage,
+        kit_alege set_kit_alege,
+        kit_lipeste set_kit_lipeste,
+        kit_codari set_kit_codari,
+        kit_alt_fisier set_kit_alt_fisier,
+        kit_amprenta_explica set_kit_amprenta_explica,
+        kit_lipeste_titlu set_kit_lipeste_titlu,
+        kit_foloseste set_kit_foloseste,
+        kit_din_server set_kit_din_server,
+        kit_banda_titlu set_kit_banda_titlu,
+        kit_banda_ascunde set_kit_banda_ascunde,
         modificata_explicatie set_modificata_explicatie,
         anuleaza_ctrlz set_anuleaza_ctrlz,
         opreste set_opreste,
@@ -1301,9 +1369,45 @@ pub fn insigna_categorie(acum: bool, l: Limba) -> &'static str {
     }
 }
 
+/// Textele Kit SQL care poarta numere: nu stau in globalul Slint, fiindca
+/// numarul vine din Rust odata cu ele.
+pub fn kit_amprenta(l: Limba, n: usize) -> String {
+    match l {
+        Limba::Romana => format!("Amprenta scriptului: {n} obiecte"),
+        Limba::Engleza => format!("Script fingerprint: {n} objects"),
+    }
+}
+
+/// Butonul Compara din Kit SQL, cu cate obiecte se citesc din baza.
+pub fn kit_compara(l: Limba, n: usize) -> String {
+    match l {
+        Limba::Romana => format!("Compara {n} obiecte"),
+        Limba::Engleza => format!("Compare {n} objects"),
+    }
+}
+
+/// Langa numele scriptului: cate linii si cate batch-uri are.
+pub fn kit_info(l: Limba, linii: usize, batch_uri: usize) -> String {
+    match l {
+        Limba::Romana => format!("{linii} linii \u{00b7} {batch_uri} batch-uri"),
+        Limba::Engleza => format!("{linii} lines \u{00b7} {batch_uri} batches"),
+    }
+}
+
 #[cfg(test)]
 mod teste_categorii {
     use super::*;
+
+    #[test]
+    fn textele_kit_cu_numere_difera_pe_limba() {
+        assert_eq!(
+            kit_amprenta(Limba::Romana, 9),
+            "Amprenta scriptului: 9 obiecte"
+        );
+        assert_eq!(kit_compara(Limba::Engleza, 3), "Compare 3 objects");
+        assert!(kit_info(Limba::Romana, 81, 17).starts_with("81 linii"));
+        assert!(kit_info(Limba::Engleza, 81, 17).ends_with("17 batches"));
+    }
 
     #[test]
     fn fiecare_categorie_are_ambele_limbi() {

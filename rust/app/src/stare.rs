@@ -30,10 +30,63 @@ pub struct AmprentaScript {
     pub nume: String,
     pub linii: usize,
     pub batch_uri: usize,
-    /// (obiect, comenzile, linia, felul starii: 0 schimba definitia,
-    /// 1 doar date / drepturi / indecsi, 2 sterge)
-    pub obiecte: Vec<(String, String, usize, i32)>,
+    pub obiecte: Vec<ObiectKit>,
     pub avertizari: Vec<String>,
+}
+
+/// Un obiect din amprenta: ce e, ce comenzi il ating, unde, si culoarea
+/// punctului din ecran.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ObiectKit {
+    pub obiect: String,
+    /// `PROCEDURE`, `TABLE`, ...
+    pub fel: String,
+    pub actiuni: Vec<String>,
+    pub linie: usize,
+    /// 0 schimba definitia, 1 tabel / tip (doar existenta), 2 sterge,
+    /// 3 doar CREATE (obiect nou), 4 alta schimbare (date, drepturi,
+    /// trigger pornit / oprit)
+    pub culoare: i32,
+}
+
+/// Comenzile unui obiect, pe scurt, ca in macheta: aceeasi comanda o data,
+/// cu `xN`; INSERT / UPDATE / DELETE / MERGE / TRUNCATE sunt „date"; felul
+/// obiectului dupa ultima comanda de definitie („DROP + CREATE PROCEDURE").
+pub fn comenzi_pe_scurt(o: &ObiectKit, l: gmotion_core::Limba) -> String {
+    const DATE: &str = "\u{0}date";
+    let mut unice: Vec<(&str, usize)> = Vec::new();
+    for a in &o.actiuni {
+        let a = match a.as_str() {
+            "INSERT" | "UPDATE" | "DELETE" | "MERGE" | "TRUNCATE" => DATE,
+            x => x,
+        };
+        match unice.iter_mut().find(|(x, _)| *x == a) {
+            Some((_, n)) => *n += 1,
+            None => unice.push((a, 1)),
+        }
+    }
+    let definitie = unice
+        .iter()
+        .rposition(|(a, _)| matches!(*a, "CREATE" | "ALTER" | "CREATE OR ALTER" | "DROP"));
+    unice
+        .iter()
+        .enumerate()
+        .map(|(i, (a, n))| {
+            let mut t = if *a == DATE {
+                l.alege("date", "data").to_string()
+            } else {
+                a.to_string()
+            };
+            if Some(i) == definitie && !o.fel.is_empty() {
+                t = format!("{t} {}", o.fel);
+            }
+            if *n > 1 {
+                t = format!("{t} x{n}");
+            }
+            t
+        })
+        .collect::<Vec<_>>()
+        .join(" + ")
 }
 
 impl AmprentaScript {
@@ -43,12 +96,26 @@ impl AmprentaScript {
             .randuri
             .iter()
             .map(|r| {
-                let fel = match r.stare {
+                let doar_create = r.actiuni.iter().any(|x| x == "CREATE")
+                    && !r
+                        .actiuni
+                        .iter()
+                        .any(|x| matches!(x.as_str(), "ALTER" | "CREATE OR ALTER" | "DROP"));
+                let culoare = match r.stare {
                     modul::StareScript::StergereFaraEfect | modul::StareScript::DeSters => 2,
-                    modul::StareScript::AltaSchimbare => 1,
+                    _ if doar_create => 3,
+                    modul::StareScript::AltaSchimbare => 4,
+                    // un tabel nu are text de comparat: doar daca exista
+                    _ if r.fel == "TABLE" || r.stare == modul::StareScript::Necomparat => 1,
                     _ => 0,
                 };
-                (r.obiect.clone(), r.actiuni.join(" + "), r.linie, fel)
+                ObiectKit {
+                    obiect: r.obiect.clone(),
+                    fel: r.fel.clone(),
+                    actiuni: r.actiuni.clone(),
+                    linie: r.linie,
+                    culoare,
+                }
             })
             .collect();
         let mut avertizari = a.avertizari.clone();
@@ -1011,6 +1078,105 @@ impl Stare {
         tracing::info!(target: "gmotion::app", ok = self.conectare.script.is_some(), "script ales");
     }
 
+    /// Kit SQL: scriptul lipit in ecran. Se scrie in `dir` (folderul de
+    /// date, `scripturi-lipite/`) si merge mai departe ca un fisier ales:
+    /// compararea il reciteste de acolo, la fel ca pe un `.sql` de pe disc.
+    pub fn lipeste_script(&mut self, text: &str, dir: &std::path::Path) {
+        let cale = dir.join(format!(
+            "lipit_{}.sql",
+            gmotion_platforma::timp::acum_compact()
+        ));
+        let scris = std::fs::create_dir_all(dir).and_then(|_| std::fs::write(&cale, text));
+        match scris {
+            Ok(()) => self.alege_script(&cale),
+            Err(e) => {
+                tracing::warn!(target: "gmotion::app", eroare = %e, "nu pot scrie scriptul lipit");
+                self.kit_amprenta = Some(Err(format!("{}: {e}", cale.display())));
+                self.conectare.script = None;
+            }
+        }
+    }
+
+    /// Cardul After din Kit SQL, din scriptul ales. Cu mai multe avertizari
+    /// se arata prima si cate mai sunt: lista intreaga apare in banda de
+    /// deasupra listei, dupa Compara.
+    pub fn kit_afisat(&self, l: gmotion_core::Limba) -> gmotion_fereastra::KitAfisat {
+        use gmotion_fereastra::texte;
+        let mut k = gmotion_fereastra::KitAfisat::default();
+        match &self.kit_amprenta {
+            None => {}
+            Some(Err(e)) => k.eroare = e.clone(),
+            Some(Ok(a)) => {
+                k.script = a.nume.clone();
+                k.info = texte::kit_info(l, a.linii, a.batch_uri);
+                k.amprenta = texte::kit_amprenta(l, a.obiecte.len());
+                k.obiecte = a
+                    .obiecte
+                    .iter()
+                    .map(|o| {
+                        (
+                            o.obiect.clone(),
+                            comenzi_pe_scurt(o, l),
+                            o.linie.to_string(),
+                            o.culoare,
+                        )
+                    })
+                    .collect();
+                k.avertizare = match a.avertizari.as_slice() {
+                    [] => String::new(),
+                    [w] => format!("! {w}"),
+                    [w, rest @ ..] => format!("! {w} (+{})", rest.len()),
+                };
+                if !a.obiecte.is_empty() {
+                    k.buton = texte::kit_compara(l, a.obiecte.len());
+                }
+            }
+        }
+        k
+    }
+
+    /// Banda de deasupra listei, dupa o comparare din Kit SQL: ce face
+    /// scriptul si nu se vede in compararea de text. Intai comenzile care ar
+    /// cadea si presupunerile analizei (fel 1), apoi tabelele, datele si
+    /// drepturile (fel 0). Cel mult `MAX_BANDA` randuri; restul se numara.
+    pub fn banda_script(&self, l: gmotion_core::Limba) -> Vec<(String, i32)> {
+        const MAX_BANDA: usize = 6;
+        let Some(a) = &self.script else {
+            return Vec::new();
+        };
+        let mut v: Vec<(String, i32)> =
+            a.avertizari.iter().map(|w| (format!("! {w}"), 1)).collect();
+        for r in &a.randuri {
+            v.extend(
+                r.avertizari
+                    .iter()
+                    .map(|w| (format!("! {}: {w}", r.obiect), 1)),
+            );
+        }
+        for r in &a.randuri {
+            if matches!(
+                r.stare,
+                modul::StareScript::AltaSchimbare | modul::StareScript::Necomparat
+            ) {
+                v.push((format!("{} ({}): {}", r.obiect, r.fel, r.rezumat), 0));
+            }
+        }
+        if v.len() > MAX_BANDA {
+            let rest = v.len() - (MAX_BANDA - 1);
+            v.truncate(MAX_BANDA - 1);
+            v.push((format!("{} {rest}", l.alege("... si inca", "... and")), 0));
+        }
+        v
+    }
+
+    /// Se arata formularul de conectare (sau al Kit SQL), nu compararea:
+    /// cand nu e nicio comparare, sau cand cea incarcata e de alt fel decat
+    /// zona aleasa (o comparare obisnuita in zona Kit, sau invers). Asa
+    /// compararea obisnuita ramane in memorie cat te uiti la Kit.
+    pub fn arata_formularul(&self) -> bool {
+        self.app.is_none() || self.script.is_some() != self.conectare.kit
+    }
+
     /// Compararea a doua texte lipite (offline). `Err` cu mesajul pentru om.
     pub fn compara_offline(&mut self, a: &str, b: &str) -> Result<(), String> {
         let r = pornire::compara_offline(a, b, self.conectare.limba)?;
@@ -1815,22 +1981,49 @@ mod teste {
         let a = s.kit_amprenta.clone().unwrap().unwrap();
         assert_eq!(a.linii, 7);
         assert_eq!(a.batch_uri, 4);
+        let pe_scurt: Vec<(String, String, usize, i32)> = a
+            .obiecte
+            .iter()
+            .map(|o| {
+                (
+                    o.obiect.clone(),
+                    comenzi_pe_scurt(o, gmotion_core::Limba::Romana),
+                    o.linie,
+                    o.culoare,
+                )
+            })
+            .collect();
         assert_eq!(
-            a.obiecte,
+            pe_scurt,
             vec![
-                ("dbo.p".to_string(), "DROP + CREATE".to_string(), 3, 0),
-                ("dbo.T".to_string(), "INSERT".to_string(), 5, 1),
-                ("dbo.f".to_string(), "DROP".to_string(), 7, 2),
+                (
+                    "dbo.p".to_string(),
+                    "DROP + CREATE PROCEDURE".to_string(),
+                    3,
+                    0
+                ),
+                ("dbo.T".to_string(), "date".to_string(), 5, 4),
+                ("dbo.f".to_string(), "DROP FUNCTION".to_string(), 7, 2),
             ]
         );
         assert_eq!(
             s.conectare.script.as_deref(),
             Some(cale.to_string_lossy().as_ref())
         );
+        let k = s.kit_afisat(gmotion_core::Limba::Romana);
+        assert_eq!(k.buton, "Compara 3 obiecte");
+        assert_eq!(k.amprenta, "Amprenta scriptului: 3 obiecte");
+        assert_eq!(
+            k.obiecte[2],
+            ("dbo.f".into(), "DROP FUNCTION".into(), "7".into(), 2)
+        );
+        assert!(k.eroare.is_empty());
 
         std::fs::write(&cale, "  \n").unwrap();
         s.alege_script(&cale);
         assert!(matches!(s.kit_amprenta, Some(Err(_))));
+        let k = s.kit_afisat(gmotion_core::Limba::Romana);
+        assert!(!k.eroare.is_empty() && k.script.is_empty() && k.buton.is_empty());
         assert_eq!(s.conectare.script, None);
     }
 
@@ -1849,11 +2042,91 @@ mod teste {
         s.primeste_compararea(r);
         assert!(s.script.is_some());
         assert!(s.app.as_ref().is_some_and(|a| a.deploy_oprit()));
+        assert!(!s.arata_formularul(), "in zona Kit se vede compararea Kit");
+        s.conectare.kit = false;
+        assert!(s.arata_formularul(), "in alta zona, formularul obisnuit");
+        s.conectare.kit = true;
         // inapoi la compararea obisnuita: lista Kit-ului nu ramane sub ea
         s.conectare.kit = false;
         s.compara();
         assert!(s.app.is_none() && s.script.is_none());
         s.anuleaza();
+    }
+
+    #[test]
+    fn comenzile_pe_scurt_numara_si_strang_datele() {
+        let o = ObiectKit {
+            obiect: "dbo.Factura".into(),
+            fel: "TABLE".into(),
+            actiuni: ["ALTER", "INSERT", "ALTER", "UPDATE", "ALTER", "GRANT"]
+                .map(String::from)
+                .to_vec(),
+            linie: 9,
+            culoare: 1,
+        };
+        assert_eq!(
+            comenzi_pe_scurt(&o, gmotion_core::Limba::Romana),
+            "ALTER TABLE x3 + date x2 + GRANT"
+        );
+        assert_eq!(
+            comenzi_pe_scurt(&o, gmotion_core::Limba::Engleza),
+            "ALTER TABLE x3 + data x2 + GRANT"
+        );
+        let nou = ObiectKit {
+            actiuni: vec!["CREATE".into()],
+            fel: String::new(),
+            ..o
+        };
+        assert_eq!(
+            comenzi_pe_scurt(&nou, gmotion_core::Limba::Romana),
+            "CREATE"
+        );
+    }
+
+    #[test]
+    fn banda_spune_ce_nu_se_vede_in_compararea_de_text() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        static N: AtomicUsize = AtomicUsize::new(0);
+        let (mut s, d) = stare("kit-banda");
+        assert!(s.banda_script(gmotion_core::Limba::Romana).is_empty());
+        let cale = d.join(format!("b{}.sql", N.fetch_add(1, Ordering::Relaxed)));
+        let mut text = String::from("CREATE PROC dbo.pNou AS SELECT 1\nGO\n");
+        for i in 0..8 {
+            text.push_str(&format!("INSERT INTO dbo.T{i} VALUES (1)\nGO\n"));
+        }
+        std::fs::write(&cale, text).unwrap();
+        s.conectare.kit = true;
+        s.alege_script(&cale);
+        let r = comparata(&s);
+        s.primeste_compararea(r);
+        let b = s.banda_script(gmotion_core::Limba::Romana);
+        assert_eq!(b.len(), 6, "{b:?}");
+        // intai ce ar cadea: 1 CREATE + 8 INSERT pe tabele lipsa, apoi cele 8
+        // tabele; 17 in total, se vad 5 si restul numarat
+        assert!(
+            b[..5].iter().all(|(t, f)| *f == 1 && t.starts_with("! ")),
+            "{b:?}"
+        );
+        assert_eq!(b[5].0, "... si inca 12");
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn scriptul_lipit_ajunge_ca_un_fisier_ales() {
+        let (mut s, d) = stare("kit-lipit");
+        s.lipeste_script("DROP PROC dbo.p\nGO\n", &d.join("lipite"));
+        let a = s.kit_amprenta.clone().unwrap().unwrap();
+        assert_eq!(a.obiecte.len(), 1);
+        assert!(a.nume.starts_with("lipit_") && a.nume.ends_with(".sql"));
+        let cale = s.conectare.script.clone().unwrap();
+        assert!(std::path::Path::new(&cale).starts_with(d.join("lipite")));
+        // un folder in care nu se poate scrie: eroarea ajunge in ecran
+        let fisier = d.join("ocupat");
+        std::fs::write(&fisier, "x").unwrap();
+        s.lipeste_script("SELECT 1", &fisier);
+        assert!(s.kit_amprenta.as_ref().unwrap().is_err());
+        assert!(s.conectare.script.is_none());
+        std::fs::remove_dir_all(&d).ok();
     }
 
     #[test]

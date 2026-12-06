@@ -2585,7 +2585,20 @@ pub fn incarca_conectare(ui: &FereastraConectare, c: &model_conectare::Conectare
         .collect();
     // numele panourilor vin din `Texte`, ca sa urmeze limba aleasa
     let t = ui.global::<Texte>();
-    ui.set_sursa(parte(&c.sursa, &t.get_martor(), &t.get_martor_explicatie()));
+    let rol_before = if c.kit {
+        t.get_kit_rol_before()
+    } else {
+        t.get_martor_explicatie()
+    };
+    ui.set_sursa(parte(&c.sursa, &t.get_martor(), &rol_before));
+    ui.set_kit(c.kit);
+    // Kit SQL: in locul campurilor conexiunii, de unde vine (starea ei se
+    // vede langa, din `sursa`)
+    ui.set_kit_subtitlu_before(if c.instantaneu.is_some() || c.sursa.server.is_empty() {
+        t.get_kit_din_server()
+    } else {
+        c.sursa.server.as_str().into()
+    });
     ui.set_baza(parte(
         &c.baza,
         &t.get_modificata(),
@@ -2625,6 +2638,55 @@ pub fn incarca_conectare(ui: &FereastraConectare, c: &model_conectare::Conectare
             .unwrap_or_default()
             .into(),
     );
+}
+
+/// Banda Kit SQL de deasupra listei: (text, fel 0 informatie, 1 comanda
+/// care ar cadea). Goala = banda nu se vede.
+pub fn incarca_banda_script(ui: &FereastraLista, linii: &[(String, i32)]) {
+    let v: Vec<LinieBandaUi> = linii
+        .iter()
+        .map(|(t, f)| LinieBandaUi {
+            text: t.as_str().into(),
+            fel: *f,
+        })
+        .collect();
+    ui.set_banda_script(ModelRc::new(VecModel::from(v)));
+}
+
+/// Ce arata cardul After din Kit SQL. `Default` = niciun script ales.
+/// `obiecte`: (obiect, comenzile, linia, fel: 0 definitie, 1 alta schimbare,
+/// 2 sters), in ordinea din script.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct KitAfisat {
+    pub script: String,
+    pub info: String,
+    pub amprenta: String,
+    pub obiecte: Vec<(String, String, String, i32)>,
+    pub avertizare: String,
+    pub eroare: String,
+    /// textul butonului Compara; gol = „Compara"
+    pub buton: String,
+}
+
+/// Pune cardul After al Kit SQL in ecranul de conectare.
+pub fn incarca_kit(ui: &FereastraConectare, k: &KitAfisat) {
+    ui.set_kit_script(k.script.as_str().into());
+    ui.set_kit_info(k.info.as_str().into());
+    ui.set_kit_amprenta(k.amprenta.as_str().into());
+    ui.set_kit_avertizare(k.avertizare.as_str().into());
+    ui.set_kit_eroare(k.eroare.as_str().into());
+    ui.set_kit_buton(k.buton.as_str().into());
+    let obiecte: Vec<KitObiectUi> = k
+        .obiecte
+        .iter()
+        .map(|(o, c, l, f)| KitObiectUi {
+            obiect: o.as_str().into(),
+            comenzi: c.as_str().into(),
+            linie: l.as_str().into(),
+            fel: *f,
+        })
+        .collect();
+    ui.set_kit_obiecte(ModelRc::new(VecModel::from(obiecte)));
 }
 
 /// Latimea si inaltimea in care se aseaza harta: ecranul ei, fara capul de
@@ -5298,6 +5360,53 @@ mod teste {
         assert_eq!(ui.get_nota_instanta(), "");
         assert_eq!(ui.get_sursa().stare, "se cauta servere in retea…");
         assert_eq!(ui.get_sursa().fel_stare, 1, "ca o operatie in curs");
+    }
+
+    #[test]
+    fn banda_scriptului_ajunge_in_lista() {
+        let w = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        let _ = slint::platform::set_platform(Box::new(Platforma(w)));
+        let ui = FereastraLista::new().expect("fereastra de test");
+        incarca_banda_script(
+            &ui,
+            &[("dbo.T: INSERT".into(), 0), ("linia 3: cade".into(), 1)],
+        );
+        assert_eq!(ui.get_banda_script().row_count(), 2);
+        assert_eq!(ui.get_banda_script().row_data(1).unwrap().fel, 1);
+        incarca_banda_script(&ui, &[]);
+        assert_eq!(ui.get_banda_script().row_count(), 0);
+    }
+
+    /// Etapa 36: in Kit SQL, Before e doar baza, pe conexiunea de la
+    /// Conexiuni, iar After e scriptul.
+    #[test]
+    fn kit_sql_arata_serverul_before_si_scriptul_after() {
+        use model_conectare::{Conectare, StareConexiune};
+        let ui = fereastra_conectare();
+        let mut c = Conectare::noua();
+        c.kit = true;
+        c.sursa.server = "srv-prod".into();
+        c.sursa.stare = StareConexiune::Conectat("conectat".into());
+        incarca_conectare(&ui, &c);
+        assert!(ui.get_kit());
+        assert_eq!(ui.get_kit_subtitlu_before(), "srv-prod");
+        assert_eq!(ui.get_sursa().rol, "baza de acum");
+        assert_eq!(ui.get_ce_lipseste(), "alege baza Before");
+        incarca_kit(
+            &ui,
+            &KitAfisat {
+                script: "deploy.sql".into(),
+                obiecte: vec![("dbo.p".into(), "DROP".into(), "3".into(), 2)],
+                buton: "Compara 1 obiecte".into(),
+                ..KitAfisat::default()
+            },
+        );
+        assert_eq!(ui.get_kit_script(), "deploy.sql");
+        assert_eq!(ui.get_kit_obiecte().row_data(0).unwrap().fel, 2);
+        assert_eq!(ui.get_kit_buton(), "Compara 1 obiecte");
+        c.kit = false;
+        incarca_conectare(&ui, &c);
+        assert!(!ui.get_kit());
     }
 
     #[test]

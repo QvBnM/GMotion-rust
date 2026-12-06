@@ -44,6 +44,16 @@ export struct ParteUi {
     se-cauta: bool,
 }
 
+// Un obiect din amprenta scriptului (Kit SQL): ce comenzi il ating, pe ce
+// linie apare prima data; fel 0 schimba definitia, 1 tabel / tip, 2 sters,
+// 3 doar CREATE (nou), 4 alta schimbare (date, drepturi, trigger oprit)
+export struct KitObiectUi {
+    obiect: string,
+    comenzi: string,
+    linie: string,
+    fel: int,
+}
+
 // O etapa a compararii, in panoul de progres: ce face, cat a durat;
 // stare 0 asteapta, 1 in curs, 2 gata
 export struct EtapaUi {
@@ -406,6 +416,10 @@ component ListaBaze inherits Rectangle {
 component PanouParte inherits Zona {
     in property <ParteUi> p;
     in property <bool> fara-servere;
+    // Kit SQL: conexiunea e cea de la Conexiuni, aici se alege doar baza;
+    // in locul campurilor, un rand cu serverul si starea
+    in property <bool> doar-baze;
+    in property <string> subtitlu;
     // doar la modificata: bifa „Aceeasi conexiune"
     in property <bool> are-bifa;
     in property <bool> aceeasi;
@@ -416,7 +430,7 @@ component PanouParte inherits Zona {
     // listele sa inceapa la aceeasi linie
     in property <length> inaltime-aceeasi;
     out property <length> inaltime-conexiune: interior.preferred-height;
-    property <bool> arata-conexiune: !root.fara-servere && !(root.are-bifa && root.aceeasi);
+    property <bool> arata-conexiune: !root.fara-servere && !root.doar-baze && !(root.are-bifa && root.aceeasi);
     callback server-schimbat(string);
     callback auth-schimbat(bool);
     callback utilizator-schimbat(string);
@@ -450,15 +464,15 @@ component PanouParte inherits Zona {
                 Rectangle {
                     height: 22px;
                     width: Math.min(eb.preferred-width + 16px, 320px);
-                    border-radius: 11px;
-                    background: root.are-bifa ? Tema.mod-fundal : Tema.add-fundal;
+                    border-radius: root.doar-baze ? 4px : 11px;
+                    background: root.doar-baze ? Tema.before.transparentize(0.85) : root.are-bifa ? Tema.mod-fundal : Tema.add-fundal;
                     eb := Text {
                         x: 8px;
                         width: parent.width - 16px;
                         text: p.eticheta-baze;
                         font-family: Tema.font-mono;
                         font-size: 12px;
-                        color: root.are-bifa ? Tema.mod-text : Tema.add-text;
+                        color: root.doar-baze ? Tema.before : root.are-bifa ? Tema.mod-text : Tema.add-text;
                         vertical-alignment: center;
                         overflow: elide;
                     }
@@ -472,6 +486,13 @@ component PanouParte inherits Zona {
             }
         }
 
+        if root.doar-baze: HorizontalLayout {
+            spacing: 6px;
+            Text { text: root.subtitlu; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; }
+            if p.stare != "": Text { text: "\u{00b7} " + p.stare; font-family: Tema.font-ui; font-size: 12.5px; color: p.fel-stare == 2 ? Tema.add-text : p.fel-stare == 3 ? Tema.del-text : Tema.text-secundar; overflow: elide; horizontal-stretch: 1; }
+            if p.stare == "": Rectangle { horizontal-stretch: 1; }
+        }
+
         // o singura zona, cat conexiunea martorului: fie campurile, fie
         // „Aceeasi conexiune ca martorul". Doua elemente separate ar fi adus
         // un spatiu in plus si listele n-ar mai incepe la aceeasi linie.
@@ -480,10 +501,10 @@ component PanouParte inherits Zona {
             border-width: 1px;
             border-color: Tema.linie;
             background: root.arata-conexiune ? Tema.fundal : transparent;
-            height: root.arata-conexiune ? interior.preferred-height : root.fara-servere ? 0px : root.inaltime-aceeasi;
-            visible: !root.fara-servere;
+            height: root.arata-conexiune ? interior.preferred-height : root.fara-servere || root.doar-baze ? 0px : root.inaltime-aceeasi;
+            visible: !root.fara-servere && !root.doar-baze;
             clip: true;
-            if !root.arata-conexiune && !root.fara-servere: VerticalLayout {
+            if !root.arata-conexiune && !root.fara-servere && !root.doar-baze: VerticalLayout {
                 alignment: center;
                 spacing: 6px;
                 Text { text: Texte.aceeasi-conexiune-ca; font-family: Tema.font-ui; font-size: 13px; color: Tema.text-secundar; horizontal-alignment: center; }
@@ -683,6 +704,140 @@ component RandRecenta inherits Rectangle {
     rand := TouchArea { clicked => { root.reia(); } }
 }
 
+// Kit SQL: partea After e scriptul de deploy. Gol: locul unde se trage
+// fisierul si cele doua butoane; incarcat: amprenta, obiectele pe care le
+// atinge scriptul, singurele care se citesc din baza la Compara.
+component CardScript inherits Zona {
+    in property <string> nume;
+    in property <string> info;
+    in property <string> amprenta;
+    in property <[KitObiectUi]> obiecte;
+    in property <string> avertizare;
+    in property <string> eroare;
+    in property <bool> strans;
+    callback alege();
+    callback lipeste();
+    min-width: 360px;
+    clip: true;
+
+    VerticalLayout {
+        padding: root.strans ? 14px : 18px;
+        padding-top: root.strans ? 12px : 16px;
+        spacing: root.strans ? 10px : 12px;
+
+        HorizontalLayout {
+            spacing: 10px;
+            height: 26px;
+            Rectangle {
+                width: tt.preferred-width;
+                tt := Text { text: Texte.modificata; font-family: Tema.font-ui; font-size: 17px; font-weight: 600; color: Tema.text; vertical-alignment: center; letter-spacing: -0.3px; }
+                ZonaSfat { sfat: Texte.sfat-after; }
+            }
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    height: 22px;
+                    width: Math.min(en.preferred-width + 16px, 320px);
+                    border-radius: 4px;
+                    background: Tema.after.transparentize(0.85);
+                    en := Text {
+                        x: 8px;
+                        width: parent.width - 16px;
+                        text: root.nume == "" ? Texte.kit-script : root.nume;
+                        font-family: Tema.font-mono;
+                        font-size: 12px;
+                        color: Tema.after;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+            }
+            Text { text: root.nume == "" ? Texte.kit-rol-after : root.info; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+            if root.nume != "": Buton { text: Texte.kit-alt-fisier; inalt: 28px; apasat => { root.alege(); } }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            if root.nume == "": Text { text: Texte.kit-after-explica; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; overflow: elide; horizontal-stretch: 1; }
+            if root.nume != "": Text { text: root.amprenta; font-family: Tema.font-ui; font-size: 12.5px; font-weight: 600; color: Tema.text; }
+            if root.nume != "": Text { text: "\u{00b7} " + Texte.kit-amprenta-explica; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; overflow: elide; horizontal-stretch: 1; }
+        }
+
+        // nimic ales: locul unde se trage fisierul
+        if root.nume == "": Rectangle {
+            vertical-stretch: 1;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Tema.linie;
+            VerticalLayout {
+                alignment: center;
+                spacing: 12px;
+                HorizontalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 52px;
+                        height: 60px;
+                        border-radius: 6px;
+                        border-width: 1px;
+                        border-color: Tema.after;
+                        Text { text: ".sql"; font-family: Tema.font-mono; font-size: 12px; color: Tema.after; } // text-permis: extensie
+                    }
+                }
+                Text { text: Texte.kit-trage; font-family: Tema.font-ui; font-size: 15px; color: Tema.text; horizontal-alignment: center; }
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 10px;
+                    Buton { text: Texte.kit-alege; apasat => { root.alege(); } }
+                    Buton { text: Texte.kit-lipeste; apasat => { root.lipeste(); } }
+                }
+                Text { text: Texte.kit-codari; font-family: Tema.font-ui; font-size: 12px; color: Tema.text-secundar; horizontal-alignment: center; }
+                if root.eroare != "": Text { text: root.eroare; font-family: Tema.font-ui; font-size: 12px; color: Tema.del-text; horizontal-alignment: center; wrap: word-wrap; }
+            }
+        }
+
+        // scriptul ales: obiectele pe care le atinge, in ordinea din script
+        if root.nume != "": Rectangle {
+            vertical-stretch: 1;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Tema.linie;
+            background: Tema.fundal;
+            clip: true;
+            lista-kit := ListView {
+                for o in root.obiecte: Rectangle {
+                    height: 30px;
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 12px;
+                        spacing: 12px;
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 7px;
+                                height: 7px;
+                                border-radius: 3.5px;
+                                background: o.fel == 2 ? Tema.del-bara : o.fel == 3 ? Tema.add-bara : o.fel == 4 ? Tema.s-variabila : o.fel == 1 ? Tema.text-tert : Tema.mod-bara;
+                            }
+                        }
+                        Text { text: o.obiect; font-family: Tema.font-mono; font-size: 12.5px; color: Tema.text; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                        Text { text: o.comenzi; font-family: Tema.font-mono; font-size: 11px; color: Tema.text-secundar; vertical-alignment: center; width: 34%; overflow: elide; }
+                        Text { text: o.linie; font-family: Tema.font-mono; font-size: 11px; color: Tema.text-tert; vertical-alignment: center; horizontal-alignment: right; width: 44px; }
+                    }
+                    Rectangle { y: parent.height - 1px; height: 1px; background: Tema.linie-slaba; }
+                }
+            }
+            BaraDerulare {
+                x: parent.width - self.width;
+                height: parent.height;
+                pozitie <=> lista-kit.content-y;
+                continut: lista-kit.content-height;
+                vizibil: lista-kit.visible-height;
+            }
+        }
+        if root.nume != "" && root.avertizare != "": Text { text: root.avertizare; font-family: Tema.font-ui; font-size: 12px; color: Tema.mod-text; overflow: elide; }
+        if root.nume != "" && root.eroare != "": Text { text: root.eroare; font-family: Tema.font-ui; font-size: 12px; color: Tema.del-text; wrap: word-wrap; }
+    }
+}
+
 export component FereastraConectare inherits Rectangle {
     // tastele vin aici cand ecranul devine vizibil (shell-ul cheama focus)
     forward-focus: taste;
@@ -718,6 +873,22 @@ export component FereastraConectare inherits Rectangle {
     in property <string> baza-blocata;
     /// 0 Conectare, 1 Sesiuni (comparatiile recente, toate).
     in-out property <int> tab;
+    // Kit SQL (etapa 36): Before = baza aleasa aici, pe conexiunea de la
+    // Conexiuni; After = scriptul de deploy (`CardScript`)
+    in property <bool> kit;
+    in property <string> kit-subtitlu-before;
+    in property <string> kit-script;
+    in property <string> kit-info;
+    in property <string> kit-amprenta;
+    in property <[KitObiectUi]> kit-obiecte;
+    in property <string> kit-avertizare;
+    in property <string> kit-eroare;
+    // „Compara 9 obiecte"; gol = „Compara"
+    in property <string> kit-buton;
+    in-out property <bool> kit-lipire;
+    in-out property <string> kit-text-lipit;
+    callback kit-alege-script();
+    callback kit-foloseste-textul(string);
     in-out property <bool> arata-setarile;
 
     callback server-schimbat(bool, string);
@@ -799,6 +970,7 @@ export component FereastraConectare inherits Rectangle {
             if (e.text == Key.Escape && root.arata-despre) { root.arata-despre = false; return accept; }
             if (e.text == Key.Escape && root.arata-setarile) { root.arata-setarile = false; return accept; }
             if (e.text == Key.Escape && root.offline-alege-obiect) { root.inchide-alegerea-offline(); return accept; }
+            if (e.text == Key.Escape && root.kit-lipire) { root.kit-lipire = false; return accept; }
             if (e.text == Key.Escape && root.offline) { root.inchide-offline(); return accept; }
             if (e.text == Key.Escape && root.alege-fisierul) { root.alege-fisierul = false; return accept; }
             if (e.text == Key.Escape && root.ruleaza) { root.anuleaza(); return accept; }
@@ -807,8 +979,14 @@ export component FereastraConectare inherits Rectangle {
         }
     VerticalLayout {
         Antet {
+            if root.kit: HorizontalLayout {
+                spacing: 14px;
+                horizontal-stretch: 0;
+                Text { text: Texte.kit-titlu; font-family: Tema.font-ui; font-size: 15px; font-weight: 600; color: Tema.text; vertical-alignment: center; }
+                Text { text: Texte.kit-subtitlu; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; vertical-alignment: center; overflow: elide; }
+            }
             // taburile Conectare / Sesiuni, in locul numelui ecranului
-            HorizontalLayout {
+            if !root.kit: HorizontalLayout {
                 spacing: 4px;
                 horizontal-stretch: 0;
                 for t[i] in [Texte.conectare, Texte.sesiuni]: Rectangle {
@@ -836,15 +1014,15 @@ export component FereastraConectare inherits Rectangle {
             }
             // impinge restul la dreapta; spatiul din `Antet` ramane ~0
             Rectangle { horizontal-stretch: 1000; }
-            VerticalLayout { alignment: center; Legatura { text: Texte.comparare-offline; apasat => { root.deschide-offline(); } } }
-            VerticalLayout {
+            if !root.kit: VerticalLayout { alignment: center; Legatura { text: Texte.comparare-offline; apasat => { root.deschide-offline(); } } }
+            if !root.kit: VerticalLayout {
                 alignment: center;
                 Legatura {
                     text: root.instantaneu == "" ? Texte.deschide-instantaneu : root.instantaneu;
                     apasat => { root.deschide-instantaneu(); }
                 }
             }
-            VerticalLayout { alignment: center; Legatura { text: Texte.setari; apasat => { root.arata-setarile = true; } } }
+            if !root.kit: VerticalLayout { alignment: center; Legatura { text: Texte.setari; apasat => { root.arata-setarile = true; } } }
             VerticalLayout { alignment: center; Legatura { text: Texte.ajutor-tasta; apasat => { root.arata-ajutorul = true; root.ajutor(); } } }
         }
 
@@ -864,7 +1042,7 @@ export component FereastraConectare inherits Rectangle {
                 // cele doua parti, jumatate fiecare: aceeasi latime preferata
                 // (1px) si acelasi stretch, deci spatiul se imparte egal oricat
                 // de lung e un mesaj (Mihai, 2026-11-19)
-                if root.tab == 0: HorizontalLayout {
+                if root.tab == 0 || root.kit: HorizontalLayout {
                     vertical-stretch: 3;
                     min-height: 300px;
                     max-height: 640px;
@@ -875,6 +1053,8 @@ export component FereastraConectare inherits Rectangle {
                         p: root.sursa;
                         strans: root.scund;
                         fara-servere: root.instantaneu != "";
+                        doar-baze: root.kit;
+                        subtitlu: root.kit-subtitlu-before;
                         server-schimbat(t) => { root.server-schimbat(true, t); }
                         auth-schimbat(w) => { root.auth-schimbat(true, w); }
                         utilizator-schimbat(t) => { root.utilizator-schimbat(true, t); }
@@ -885,7 +1065,20 @@ export component FereastraConectare inherits Rectangle {
                         cauta-servere => { root.cauta-servere(true); }
                         server-ales(t) => { root.server-ales(true, t); }
                     }
-                    PanouParte {
+                    if root.kit: CardScript {
+                        preferred-width: 1px;
+                        horizontal-stretch: 1;
+                        strans: root.scund;
+                        nume: root.kit-script;
+                        info: root.kit-info;
+                        amprenta: root.kit-amprenta;
+                        obiecte: root.kit-obiecte;
+                        avertizare: root.kit-avertizare;
+                        eroare: root.kit-eroare;
+                        alege => { root.kit-alege-script(); }
+                        lipeste => { root.kit-text-lipit = ""; root.kit-lipire = true; }
+                    }
+                    if !root.kit: PanouParte {
                         preferred-width: 1px;
                         horizontal-stretch: 1;
                         p: root.baza;
@@ -910,7 +1103,7 @@ export component FereastraConectare inherits Rectangle {
                 }
 
                 // tabul Sesiuni: toate comparatiile recente, in locul cardurilor
-                if root.tab == 1: Zona {
+                if root.tab == 1 && !root.kit: Zona {
                     vertical-stretch: 3;
                     min-height: 300px;
                     VerticalLayout {
@@ -951,7 +1144,7 @@ export component FereastraConectare inherits Rectangle {
                             background: root.ce-lipseste == "" ? Tema.accent : Tema.strat;
                             opacity: root.ce-lipseste == "" && zp.has-hover ? 0.88 : 1;
                             Text {
-                                text: Texte.compara;
+                                text: root.kit && root.kit-buton != "" ? root.kit-buton : Texte.compara;
                                 font-family: Tema.font-ui;
                                 font-size: 15px;
                                 font-weight: 600;
@@ -988,7 +1181,7 @@ export component FereastraConectare inherits Rectangle {
                 }
                 // ultima sesiune: cea potrivita cu ce e ales acum, altfel cea
                 // mai noua; toate sunt in tabul Sesiuni (Mihai, 2026-11-25)
-                if root.tab == 0 && !root.scund && root.recente.length > 0: VerticalLayout {
+                if root.tab == 0 && !root.kit && !root.scund && root.recente.length > 0: VerticalLayout {
                     vertical-stretch: 0;
                     spacing: 8px;
                     HorizontalLayout {
@@ -1059,6 +1252,37 @@ export component FereastraConectare inherits Rectangle {
     }
 
     // ---- compararea offline: doua bucati de cod lipite, fara server
+    // Kit SQL: scriptul lipit in loc de fisier; Rust il pune intr-un fisier
+    // in folderul de date si merge mai departe ca un .sql ales
+    if root.kit-lipire: Rectangle {
+        background: Tema.intunecat ? #00000099 : #0f111566;
+        TouchArea { }
+        Rectangle {
+            width: Math.min(root.width - 80px, 900px);
+            height: Math.min(root.height - 80px, 620px);
+            border-radius: 14px;
+            border-width: 1px;
+            border-color: Tema.linie;
+            background: Tema.suprafata;
+            VerticalLayout {
+                padding: 18px;
+                spacing: 12px;
+                HorizontalLayout {
+                    Text { text: Texte.kit-lipeste-titlu; font-family: Tema.font-ui; font-size: 16px; font-weight: 600; color: Tema.text; horizontal-stretch: 1; }
+                    Buton { text: Texte.inchide-esc; apasat => { root.kit-lipire = false; } }
+                }
+                PanouCod { vertical-stretch: 1; text <=> root.kit-text-lipit; }
+                HorizontalLayout {
+                    alignment: end;
+                    ButonPrincipal {
+                        text: Texte.kit-foloseste;
+                        apasat => { root.kit-lipire = false; root.kit-foloseste-textul(root.kit-text-lipit); }
+                    }
+                }
+            }
+        }
+    }
+
     if root.offline: Rectangle {
         background: Tema.intunecat ? #00000099 : #0f111566;
         TouchArea { }

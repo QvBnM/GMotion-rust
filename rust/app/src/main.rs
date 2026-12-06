@@ -331,6 +331,11 @@ fn ruleaza() -> Result<(), String> {
         None => gmotion_platforma::jurnal::porneste(),
     }
     let director_date = gmotion_platforma::cai::director_date().ok();
+    // scripturile lipite in Kit SQL; `director_date` se muta in desenare
+    let dir_lipite = director_date
+        .clone()
+        .unwrap_or_else(std::env::temp_dir)
+        .join("scripturi-lipite");
     // o cadere ajunge si ea in jurnal, cu locul ei, nu doar pe consola
     let vechi = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
@@ -661,8 +666,17 @@ fn ruleaza() -> Result<(), String> {
                 // cu mai multe baze modificate incape doar numarul lor, ca
                 // in antetul listei de pana acum
                 let baze = s.baze();
+                // in Kit SQL, After e scriptul, nu o baza
+                let in_kit = s.meniu.zona().id == gmotion_app::meniu::ID_KIT;
+                let script = match &s.kit_amprenta {
+                    Some(Ok(k)) if in_kit => Some(k.nume.clone()),
+                    _ => None,
+                };
                 a.set_after_nume(
                     match baze.as_slice() {
+                        _ if in_kit => script.clone().unwrap_or_else(|| {
+                            gmotion_app::meniu::nume_conexiune(&Default::default(), limba)
+                        }),
                         [] | [_] => gmotion_app::meniu::nume_conexiune(t, limba),
                         multe => format!(
                             "{} {}",
@@ -674,7 +688,11 @@ fn ruleaza() -> Result<(), String> {
                 );
                 let (b_ok, t_ok) = (
                     gmotion_app::meniu::stare_buna(&b.stare),
-                    gmotion_app::meniu::stare_buna(&t.stare),
+                    if in_kit {
+                        script.is_some()
+                    } else {
+                        gmotion_app::meniu::stare_buna(&t.stare)
+                    },
                 );
                 a.set_before_ok(b_ok);
                 a.set_after_ok(t_ok);
@@ -696,7 +714,10 @@ fn ruleaza() -> Result<(), String> {
             // panoul de comparare offline sta peste ecranul de conectare, deci
             // cat e deschis se arata conectarea, chiar daca o comparare e deja
             // incarcata: altfel randul din bara s-ar aprinde degeaba
-            if s.app.is_none() || c_ui.get_offline() {
+            // Kit SQL e un mod al formularului de conectare: zona aleasa
+            // spune care formular, si care comparare se arata (`arata_formularul`)
+            s.conectare.kit = s.meniu.zona().id == gmotion_app::meniu::ID_KIT;
+            if s.arata_formularul() || c_ui.get_offline() {
                 // Cat ruleaza compararea, formularul e blocat si nu se schimba:
                 // bataia ceasului (8 pe secunda) pune doar progresul. Pana pe
                 // 2026-11-25 refacea tot formularul (listele de baze, jurnalul)
@@ -709,6 +730,7 @@ fn ruleaza() -> Result<(), String> {
                     // modificata, inainte sa se deseneze
                     s.conectare.sincronizeaza();
                     incarca_conectare(&c_ui, &s.conectare);
+                    gmotion_fereastra::incarca_kit(&c_ui, &s.kit_afisat(limba));
                 }
                 // progresul compararii, cat ruleaza pe alt fir
                 match s.rulare.as_ref() {
@@ -757,6 +779,8 @@ fn ruleaza() -> Result<(), String> {
             let verificare = s.text_verificare(limba);
             let progres = s.progres_recomparare(limba);
             let server = s.server.clone();
+            // Kit SQL: ce face scriptul in afara compararii de text
+            let banda = s.banda_script(limba);
             let app = s.app.as_mut().expect("verificat mai sus");
             // timpii pe bucati (debug): o redesenare lenta spune unde a stat
             let mut bucati = gmotion_app::cadre::Bucati::porneste();
@@ -778,6 +802,7 @@ fn ruleaza() -> Result<(), String> {
                     },
                     app.lista(),
                 );
+                gmotion_fereastra::incarca_banda_script(&l_ui, &banda);
             }
             bucati.marcheaza("lista");
             l_ui.set_mesaj_csv(bara.into());
@@ -1164,6 +1189,27 @@ fn ruleaza() -> Result<(), String> {
             }
             d();
         });
+        // Kit SQL: scriptul After, ales cu dialogul. Dialogul se deschide
+        // inainte de a lua starea: cat sta deschis, fereastra se mai poate
+        // redesena.
+        let s = stare.clone();
+        let d = deseneaza.clone();
+        conectare_ui.on_kit_alege_script(move || {
+            actiune("conectare", "kit_alege_script", "", false);
+            let Some(cale) = rfd::FileDialog::new()
+                .add_filter("SQL", &["sql", "txt"])
+                .pick_file()
+            else {
+                return;
+            };
+            s.borrow_mut().alege_script(&cale);
+            d();
+        });
+        // scriptul lipit: se scrie in folderul de date si merge ca un fisier
+        {
+            let dir = dir_lipite.clone();
+            pe_stare!(secret conectare_ui.on_kit_foloseste_textul(|st, text| st.lipeste_script(&text, &dir)));
+        }
         // „Fisier .sql": aceeasi comparare, dar textul vine de pe disc.
         // `cli` il citeste la fel (`gmotion compara-texte --before A.sql`).
         let c_ui = conectare_ui.as_weak();
@@ -1296,6 +1342,13 @@ fn ruleaza() -> Result<(), String> {
                         let Some(ui) = c_ui.upgrade() else {
                             return EventResult::Propagate;
                         };
+                        // Kit SQL: un fisier tras peste formular e scriptul After
+                        if ui.get_kit() && !ui.get_offline() {
+                            actiune("conectare", "kit_fisier_tras", "", false);
+                            s.borrow_mut().alege_script(cale);
+                            d();
+                            return EventResult::Propagate;
+                        }
                         let limba = gmotion_fereastra::limba_curenta(&ui);
                         let latime = ui.window().size().width as f32;
                         let ce = gmotion_app::pornire::fisier_tras(
