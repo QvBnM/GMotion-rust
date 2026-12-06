@@ -85,6 +85,12 @@ Decizia (varianta, costul, unde apare anuntul): `JURNAL.md`, 2026-12-04.
   **Neprobat aici:** clicul real, descarcarea si repornirea in fereastra
   (fara ecran); asta e proba lui Mihai.
 
+- **2026-12-06** Verificarea release-ului: ambele exe au marimea si SHA-ul
+  din manifest, au commit-ul si data compilate in ele, runtime-ul C e legat
+  static (nu importa `vcruntime140.dll`). Gasit: `gmotion-ui.exe` era
+  aplicatie de consola, deci la dublu clic deschidea si o consola neagra.
+  Reparat (`JURNAL.md` 2026-12-06).
+
 ## Ce a iesit altfel decat planul
 
 Se completeaza la incheiere.

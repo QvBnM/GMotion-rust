@@ -1,6 +1,6 @@
 # gmotion-app
 
-<!-- api-hash: 97b0cb4d461951c8 -->
+<!-- api-hash: 492b37c68c33b7d5 -->
 
 ## Rol
 
@@ -35,7 +35,7 @@ Binarul (`main.rs`) doar deseneaza si trimite comenzi.
 | `Aplicatie::id_obiect()` | cheia obiectului deschis, `baza/schema.nume`: pleaca spre fereastra si se intoarce cu textul scris de mana |
 | `Ecran` | `Lista`, `Editor` sau `Deploy` |
 | `meniu::{Meniu, Zona, Grup, Bara, Pornire, ID_AJUTOR, ID_OFFLINE, zone_ui, nume_conexiune, stare_buna}` | zonele aplicatiei si starea barii laterale. Zonele pleaca de la numele modulelor inregistrate la platforma (`Meniu::nou`), ca un modul nou sa apara fara sa se atinga lista; directiile care inca nu sunt module sunt declarate intr-un singur loc. `Meniu::direct_in_conectare` e `--fara-meniu`. `Pornire::Intrare` e intrarea, care ruleaza o data pe sesiune: `bate(pasi)` o avanseaza cu un pas, `sari_intrarea()` o taie; dupa ea se intra direct intr-o zona (`deschide_id`). `Bara` tine cele trei stari (`lata`, `deschisa`), schimbate cu `comuta_latimea`, `deschide_bara`, `inchide_bara`. `zone_ui` face cele doua liste pentru bara, ca fereastra si capturile sa plece de pe acelasi drum. `ID_AJUTOR` si `ID_OFFLINE` nu sunt ecrane: `deschide_id` le refuza (doar inchide bara), fiindca ajutorul si panoul de comparare offline se arata **peste** ecranul de acum |
-| `monitor::{alege_geometria, citeste_sistemul, Dreptunghi, Monitor, MARIME_GANDITA, CEL_MULT}` | unde porneste fereastra: unde a fost lasata data trecuta daca monitorul mai exista, altfel centrata pe monitorul cursorului, cel mult 92% din zona de lucru; `citeste_sistemul` e singura parte Win32 (monitoare, DPI, cursor), goala pe alte sisteme |
+| `monitor::{alege_geometria, citeste_sistemul, Dreptunghi, Monitor, MARIME_GANDITA, CEL_MULT}` | unde porneste fereastra: unde a fost lasata data trecuta daca monitorul mai exista, altfel centrata pe monitorul cursorului, cel mult 92% din zona de lucru; `citeste_sistemul` e singura parte Win32 (monitoare, DPI, cursor), goala pe alte sisteme. `leaga_consola_parinte`: `gmotion-ui.exe` e aplicatie grafica (fara consola la dublu clic); pornita din cmd se leaga de consola de acolo, ca `--help` si erorile de pornire sa se vada |
 | `actualizare::{verifica, ce_arat, aplica, curata_la_pornire, reporneste, argumente_repornire, VAR_FARA_VERIFICARE}` | actualizarea din fereastra (etapa 35): `verifica` (blocheaza, se cheama pe alt fir) aduce `versiune.json` si da verdictul; `ce_arat` il face text pentru „Despre" si spune daca se anunta (doar `Noua`; un binar local sau mai nou nu); `aplica` inlocuieste exe-urile din directorul programului (`platforma::actualizare::aplica`); dupa inchiderea obisnuita, `reporneste` porneste exe-ul nou cu aceleasi argumente. `GMOTION_FARA_ACTUALIZARE` opreste verificarea de la pornire |
 | `Aplicatie::model_editor()`, `texte_obiect()`, `asigura_detalii(de_la, pana_la)` | ce are nevoie desenul; `model_editor` da un `Ref` la modelul tinut minte pe `(obiect, amprenta textului final, unirea cursorului)`, nu-l reface la fiecare desenare (P1) |
 | `Aplicatie::refaceri_model()` | de cate ori s-a construit modelul editorului: masura inghetarilor, si singurul fel in care se poate proba ca desenarea nu-l reface; fereastra il da ca `AntetEditor::generatie` |

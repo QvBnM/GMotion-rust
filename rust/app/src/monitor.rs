@@ -1,6 +1,6 @@
 //! Unde si cat de mare porneste fereastra: pe monitorul pe care e cursorul,
 //! centrata, sau unde a fost lasata data trecuta, daca monitorul acela mai
-//! exista. Partea de Win32 (monitoare, DPI, cursor) e toata aici.
+//! exista. Partea de Win32 (monitoare, DPI, cursor, consola) e toata aici.
 //!
 //! **Se strica astfel:** fereastra porneste mai mare decat ecranul, taiata la
 //! dreapta sau jos (laptop la 125-150%, Mihai 2026-11-25), pe alt monitor
@@ -92,8 +92,22 @@ pub fn citeste_sistemul() -> (Vec<Monitor>, Option<(i32, i32)>) {
     sistem::citeste()
 }
 
+/// `gmotion-ui.exe` e o aplicatie grafica (`windows_subsystem`): pornita cu
+/// dublu clic nu deschide o consola neagra langa fereastra. Pornita din cmd
+/// sau din `unelte\\porneste.bat`, se leaga de consola de acolo, ca
+/// `--help`, argumentele gresite si erorile de pornire sa se vada tot acolo.
+/// Intoarce `true` daca s-a legat de o consola; pe alte sisteme, `false`
+/// (acolo iesirile standard sunt deja ale terminalului).
+pub fn leaga_consola_parinte() -> bool {
+    sistem::leaga_consola_parinte()
+}
+
 #[cfg(not(windows))]
 mod sistem {
+    pub fn leaga_consola_parinte() -> bool {
+        false
+    }
+
     pub fn citeste() -> (Vec<super::Monitor>, Option<(i32, i32)>) {
         (Vec::new(), None)
     }
@@ -178,6 +192,18 @@ mod sistem {
         1
     }
 
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn AttachConsole(proces: u32) -> i32;
+    }
+
+    pub fn leaga_consola_parinte() -> bool {
+        // ATTACH_PARENT_PROCESS; esueaza (si nu e nimic de facut) cand
+        // parintele n-are consola, adica la dublu clic din Explorer
+        // SAFETY: apel fara pointeri
+        unsafe { AttachConsole(u32::MAX) != 0 }
+    }
+
     pub fn citeste() -> (Vec<Monitor>, Option<(i32, i32)>) {
         let mut v: Vec<Monitor> = Vec::new();
         // SAFETY: callback-ul primeste adresa lui `v` si o foloseste doar cat
@@ -194,6 +220,17 @@ mod sistem {
         // SAFETY: `p` e local
         let cursor = (unsafe { GetCursorPos(&mut p) } != 0).then_some((p.x, p.y));
         (v, cursor)
+    }
+}
+
+#[cfg(test)]
+mod teste_consola {
+    #[test]
+    fn consola_parinte_nu_cade_si_pe_linux_nu_face_nimic() {
+        let legata = super::leaga_consola_parinte();
+        if !cfg!(windows) {
+            assert!(!legata);
+        }
     }
 }
 

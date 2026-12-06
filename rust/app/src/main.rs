@@ -13,6 +13,10 @@
 //!
 //! Modul ferestrei (acelasi pe toate ecranele): `--tema intunecat|luminos`.
 
+// Aplicatie grafica pe Windows: fara consola neagra la dublu clic. Din cmd,
+// `main` se leaga de consola parintelui (`monitor::leaga_consola_parinte`).
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;
@@ -178,6 +182,7 @@ fn porneste_monitorul_cadre(aplicatie: &Aplicatie, stare: &Rc<RefCell<Stare>>) -
 }
 
 fn main() {
+    gmotion_app::monitor::leaga_consola_parinte();
     if std::env::args().any(|a| a == "--help" || a == "-h" || a == "--ajutor") {
         print!("{AJUTOR_CLI}");
         return;

@@ -3253,3 +3253,24 @@ alegerii are teste, dar ca evenimentul chiar ajunge se vede numai pe Windows.
 „actualizeaza" inapoi unul mai nou decat cel publicat; din `cli`, ambele
 doar cu `--forteaza`. Dupa inlocuire, aplicatia se inchide pe drumul
 obisnuit (locul ferestrei, sesiunea) si abia apoi porneste exe-ul nou.
+
+---
+
+## 2026-12-06 — `gmotion-ui.exe` devine aplicatie grafica
+
+**Context.** La verificarea release-ului `ultima`: exe-ul era compilat ca
+aplicatie de consola (subsistem 3). Pornit cu dublu clic, cum il porneste
+acum Mihai, Windows deschidea o consola neagra langa fereastra. Din
+`porneste.bat` nu se vedea, fiindca rula deja intr-un cmd.
+
+**Decizia.** `windows_subsystem = "windows"` si, la pornire,
+`AttachConsole(ATTACH_PARENT_PROCESS)` (`monitor::leaga_consola_parinte`):
+din cmd, `--help`, argumentele gresite si erorile de pornire apar tot in
+consola de acolo; la dublu clic nu apare nicio consola. Jurnalul in fisier
+ramane ca inainte. Fara dependinta noua: un apel `kernel32`, ca restul
+partii Win32 din `monitor.rs`.
+
+**Alternativa respinsa:** subsistem grafic doar in release
+(`cfg_attr(not(debug_assertions))`): `porneste.bat` compileaza profilul
+`proba`, tot fara `debug_assertions`, deci ar fi pierdut consola fara
+`AttachConsole` oricum.
