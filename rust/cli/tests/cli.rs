@@ -2698,3 +2698,192 @@ fn analizeaza_script_fara_obiecte_sau_pe_baza_lipsa_iese_cu_eroare() {
     assert!(!o.status.success());
     assert!(err(&o).contains("GM-CLI-005"), "{}", err(&o));
 }
+
+/// MARTOR / UPGRADE (etapa 37): cinci obiecte standard intr-un val, o
+/// personalizare rescrisa de deployer, una neatinsa, un obiect nou.
+fn scrie_instantaneu_upgrade(cale: &Path) {
+    let ob = |n: &str, corp: &str, modificat: &str| {
+        serde_json::json!({
+            "schema": "dbo", "nume": n, "tip": "P",
+            "definitie": format!("CREATE PROCEDURE dbo.{n} AS\n{corp}"),
+            "modificat": modificat,
+        })
+    };
+    let mut martor: Vec<serde_json::Value> = (0..5)
+        .map(|i| {
+            ob(
+                &format!("pStd{i}"),
+                "SELECT 1",
+                &format!("2023-03-29 11:32:0{i}"),
+            )
+        })
+        .collect();
+    martor.push(ob(
+        "pClient",
+        "SELECT 'personalizat'",
+        "2024-06-11 09:15:00",
+    ));
+    martor.push(ob("pPastrat", "SELECT 'al meu'", "2024-07-01 10:00:00"));
+    let mut upgrade = martor.clone();
+    upgrade[5] = ob("pClient", "SELECT 'versiunea noua'", "2026-12-01 10:00:00");
+    upgrade.push(ob("pNou", "SELECT 9", "2026-12-01 10:00:01"));
+    let inst = serde_json::json!({
+        "versiune": 1,
+        "server": "SRV-TEST",
+        "creat": "2026-12-06T10:00:00Z",
+        "baze": {"MARTOR_X": martor, "UPGRADE_X": upgrade},
+        "evenimente": {"UPGRADE_X": [
+            {"obiect": "pClient", "program": "CharismaDatabaseDeployer"}
+        ]},
+    });
+    std::fs::write(cale, serde_json::to_string_pretty(&inst).unwrap()).unwrap();
+}
+
+#[test]
+fn upgrade_analiza_pe_instantaneu() {
+    let d = dir("upgrade");
+    let inst = d.join("inst.json");
+    scrie_instantaneu_upgrade(&inst);
+    let i = inst.to_str().unwrap();
+    let csv = d.join("raport.csv");
+    let c = csv.to_str().unwrap();
+    let baza = [
+        "upgrade",
+        "analiza",
+        "--sursa",
+        i,
+        "--martor",
+        "MARTOR_X",
+        "--upgrade",
+        "UPGRADE_X",
+        "--val-min",
+        "5",
+    ];
+
+    // text: conflictul intai, standardul nu apare fara --toate
+    let mut args = baza.to_vec();
+    args.extend(["--csv", c]);
+    let o = ruleaza(&args);
+    assert!(o.status.success(), "{}", err(&o));
+    let t = out(&o);
+    let conflict = t.find("dbo.pClient").expect(&t);
+    let pastrat = t.find("dbo.pPastrat").expect(&t);
+    assert!(conflict < pastrat, "{t}");
+    assert!(t.contains("custom suprascris  1"), "{t}");
+    assert!(t.contains("CharismaDatabaseDeployer"), "{t}");
+    assert!(!t.contains("dbo.pStd0"), "{t}");
+    let brut = std::fs::read(&csv).unwrap();
+    assert!(brut.starts_with(&[0xEF, 0xBB, 0xBF]));
+    assert_eq!(String::from_utf8_lossy(&brut).lines().count(), 9);
+
+    // --toate listeaza si standardul
+    let mut args = baza.to_vec();
+    args.push("--toate");
+    let o = ruleaza(&args);
+    assert!(out(&o).contains("dbo.pStd0"), "{}", out(&o));
+
+    // --json: doar JSON pe iesirea standard
+    let mut args = baza.to_vec();
+    args.push("--json");
+    let o = ruleaza(&args);
+    assert!(o.status.success(), "{}", err(&o));
+    let v: serde_json::Value = serde_json::from_str(&out(&o)).expect("JSON valid");
+    assert_eq!(v["numaratoare"]["custom_suprascris"], 1);
+    assert_eq!(v["numaratoare"]["nou_in_versiune"], 1);
+    assert_eq!(v["analiza"]["randuri"][0]["id"], "dbo.pClient");
+    assert_eq!(v["analiza"]["randuri"][0]["clasa"], "custom_suprascris");
+    std::fs::remove_dir_all(&d).ok();
+}
+
+#[test]
+fn upgrade_analiza_refuza_baze_lipsa_sau_identice() {
+    let d = dir("upgrade-erori");
+    let inst = d.join("inst.json");
+    scrie_instantaneu_upgrade(&inst);
+    let i = inst.to_str().unwrap();
+
+    let o = ruleaza(&[
+        "upgrade",
+        "analiza",
+        "--sursa",
+        i,
+        "--martor",
+        "MARTOR_X",
+        "--upgrade",
+        "NU",
+    ]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(err(&o).contains("GM-CLI-005"), "{}", err(&o));
+    assert!(out(&o).is_empty(), "{}", out(&o));
+
+    let o = ruleaza(&[
+        "upgrade",
+        "analiza",
+        "--sursa",
+        i,
+        "--martor",
+        "MARTOR_X",
+        "--upgrade",
+        "martor_x",
+    ]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(err(&o).contains("GM-CLI-001"), "{}", err(&o));
+
+    let o = ruleaza(&[
+        "upgrade",
+        "analiza",
+        "--sursa",
+        i,
+        "--martor",
+        "MARTOR_X",
+        "--upgrade",
+        "UPGRADE_X",
+        "--val-gol",
+        "0",
+    ]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(err(&o).contains("GM-CLI-001"), "{}", err(&o));
+
+    // pe --json, eroarea e JSON cu codul, pe iesirea de erori
+    let o = ruleaza(&[
+        "upgrade",
+        "analiza",
+        "--sursa",
+        i,
+        "--martor",
+        "MARTOR_X",
+        "--upgrade",
+        "NU",
+        "--json",
+    ]);
+    assert_eq!(out(&o), "", "stdout ramane curat");
+    let v: serde_json::Value = serde_json::from_str(&err(&o)).expect("stderr e JSON");
+    assert_eq!(v["eroare"]["cod"], "GM-CLI-005");
+    std::fs::remove_dir_all(&d).ok();
+}
+
+/// `gmotion instantaneu` scrie si evenimentele DDL, iar reluarea lor din
+/// instantaneu da aceeasi analiza.
+#[test]
+fn instantaneul_pastreaza_evenimentele_ddl() {
+    let d = dir("upgrade-inst");
+    let inst = d.join("inst.json");
+    scrie_instantaneu_upgrade(&inst);
+    let copie = d.join("copie.json");
+    let o = ruleaza(&[
+        "instantaneu",
+        "--sursa",
+        inst.to_str().unwrap(),
+        "-o",
+        copie.to_str().unwrap(),
+    ]);
+    assert!(o.status.success(), "{}", err(&o));
+    let v: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&copie).unwrap()).unwrap();
+    assert_eq!(
+        v["evenimente"]["UPGRADE_X"][0]["program"],
+        "CharismaDatabaseDeployer"
+    );
+    assert!(v["evenimente"].get("MARTOR_X").is_none());
+    std::fs::remove_dir_all(&d).ok();
+}

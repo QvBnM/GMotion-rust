@@ -392,6 +392,13 @@ enum Comanda {
         iesire: Option<PathBuf>,
     },
 
+    /// Upgrade CharismaERP CORE (modulul 2): MARTOR (productia inainte)
+    /// fata de UPGRADE (dupa deployer).
+    Upgrade {
+        #[command(subcommand)]
+        actiune: ActiuneUpgrade,
+    },
+
     /// Exporta lista de diferente ca CSV, pentru Excel.
     Export {
         #[command(flatten)]
@@ -406,6 +413,41 @@ enum Comanda {
         /// Fisierul de iesire. Lipsa lui genereaza un nume cu data.
         #[arg(short = 'o', long = "iesire", alias = "iesire", value_name = "CALE")]
         iesire: Option<PathBuf>,
+    },
+}
+
+#[derive(Subcommand)]
+enum ActiuneUpgrade {
+    /// Ce obiecte personalizate de client a suprascris upgrade-ul: valurile de
+    /// instalare din MARTOR, evenimentele DDL (InstallationDataDDLEvents) si
+    /// textul din UPGRADE. Conflictele intai.
+    Analiza {
+        #[command(flatten)]
+        sursa: ArgumenteSursa,
+
+        /// Copia productiei de dinainte de upgrade.
+        #[arg(long, value_name = "BAZA")]
+        martor: String,
+
+        /// Copia pe care a rulat deployer-ul.
+        #[arg(long, value_name = "BAZA")]
+        upgrade: String,
+
+        /// Scrie si raportul complet ca CSV (Excel: BOM, `;`).
+        #[arg(long, value_name = "CALE")]
+        csv: Option<PathBuf>,
+
+        /// Cate obiecte modificate aproape deodata fac un val de instalare.
+        #[arg(long, value_name = "N", default_value_t = 50)]
+        val_min: usize,
+
+        /// Golul maxim, in secunde, intre doua modificari din acelasi val.
+        #[arg(long, value_name = "SECUNDE", default_value_t = 120)]
+        val_gol: i64,
+
+        /// Listeaza toate obiectele, nu doar pe cele care cer o decizie.
+        #[arg(long)]
+        toate: bool,
     },
 }
 
@@ -459,6 +501,31 @@ fn main() -> std::process::ExitCode {
             script,
             baza,
         } => comenzi::analizeaza_script(sursa, script, baza, format),
+        Comanda::Upgrade {
+            actiune:
+                ActiuneUpgrade::Analiza {
+                    sursa,
+                    martor,
+                    upgrade,
+                    csv,
+                    val_min,
+                    val_gol,
+                    toate,
+                },
+        } => comenzi::upgrade_analiza(
+            sursa,
+            martor,
+            upgrade,
+            &comenzi::OptiuniUpgrade {
+                csv: csv.as_deref(),
+                praguri: gmotion_modul_upgrade::Praguri {
+                    minim_obiecte: *val_min,
+                    gol_maxim_s: *val_gol,
+                },
+                toate: *toate,
+            },
+            format,
+        ),
         Comanda::Revizuire {
             sursa,
             referinta,

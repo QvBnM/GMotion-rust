@@ -1,6 +1,6 @@
 # gmotion-cli
 
-<!-- api-hash: 1814894ca39888a4 -->
+<!-- api-hash: 44ffeaabf6e8bc30 -->
 
 ## Rol
 
@@ -35,9 +35,10 @@ comenzile de mai jos, cu argumentele si codurile lor de iesire.
 | `servere` | descoperire prin SQL Browser (UDP 1434) |
 | `baze` | bazele disponibile |
 | `testeaza` | testul de conexiune, ca butonul din fereastra: editia, versiunea, de cand merge, cate baze; doar pe server |
-| `instantaneu` | obiectele brute intr-un fisier, pentru reluare offline |
+| `instantaneu` | obiectele brute intr-un fisier, pentru reluare offline; si evenimentele DDL CharismaERP, pentru `upgrade analiza` |
 | `compara` | lista de diferente (`--detalii`: in ce difera fiecare obiect, cate linii se misca, coloana `SCHIMBAT` — cat la suta din obiect e atins, ponderat pe marimea blocurilor — si `NOTE`: blocuri mutate, segmente imperecheate pozitional, instructiuni retezate) |
 | `compara-texte` | compararea a doua fisiere cu cod (`--before` / `--after`), fara server si fara instantaneu: acelasi drum pe care intra panoul de comparare offline din fereastra (`modul::compara_texte`). Accepta `--detalii` si `--json`, ca `compara`; fisierele se citesc cu `db::citeste_text` (UTF-8 sau UTF-16 cu BOM, ca la instantaneu). O parte poate fi si un instantaneu: `--before fisier.json --before-obiect BAZA:schema.nume`; fara obiect, mesajul listeaza ce are inauntru |
+| `upgrade analiza` | MARTOR fata de UPGRADE (`--martor M --upgrade U`, server sau `--sursa`): valurile de instalare, evenimentele DDL, clasa fiecarui obiect (custom suprascris / sters / pastrat, nou in versiune, standard ...), conflictele intai. `--csv`, `--json`, `--toate`, `--val-min` (50), `--val-gol` (120 s). Logica e modulul `upgrade` (etapa 37) |
 | `analizeaza-script` | ce ar face un script de deploy (`--script X.sql`) pe o baza (`--baza B`, de pe server sau din `--sursa`): pentru fiecare obiect atins, comenzile din script, linia, starea (nou / identic / modificat cu scor / de sters / alta schimbare / alta baza / stergere fara efect / necomparat), comenzile care ar cadea si ce nu se poate urmari (`:r`, `$(...)`). `--json`. Logica e `modul::analizeaza_script` (etapa 36) |
 | `revizuire` | ce s-a marcat ca revizuit sau omis (`--omite`); bifa cade cand obiectul s-a schimbat; note (`--nota X --text T`, text gol = sterge); `--goleste` sterge doar bifele (textele finale, notele si marcajele de deploy raman) |
 | `impact` | impactul estimat al deploy-ului fiecarui obiect care difera; cu `--obiect`, si cine il foloseste |

@@ -230,6 +230,12 @@ pub fn instantaneu(
     let mut total = 0usize;
     for (baza, obiecte) in citite {
         total += obiecte.len();
+        // evenimentele DDL CharismaERP, pentru `upgrade analiza` (etapa 37);
+        // o baza fara tabela de audit nu are intrare
+        let evenimente = s.evenimente_ddl(&baza).map_err(|e| e.to_string())?;
+        if !evenimente.is_empty() {
+            inst.evenimente.insert(baza.clone(), evenimente);
+        }
         inst.baze.insert(baza, obiecte);
     }
     inst.scrie(iesire).map_err(|e| e.to_string())?;
@@ -533,6 +539,84 @@ pub fn analizeaza_script(
         }
         Format::Text => {
             afisare::bucata(&afisare::analiza_script_text(&cale, &a));
+            Ok(())
+        }
+    }
+}
+
+/// Optiunile lui `upgrade analiza`.
+pub struct OptiuniUpgrade<'a> {
+    pub csv: Option<&'a Path>,
+    pub praguri: gmotion_modul_upgrade::Praguri,
+    pub toate: bool,
+}
+
+/// MARTOR fata de UPGRADE (etapa 37). Logica e in modulul `upgrade`; aici se
+/// citesc cele doua baze si evenimentele lor DDL.
+pub fn upgrade_analiza(
+    args: &ArgumenteSursa,
+    martor: &str,
+    upgrade: &str,
+    opt: &OptiuniUpgrade,
+    format: Format,
+) -> Result<(), String> {
+    use gmotion_platforma::Modul;
+    if martor.eq_ignore_ascii_case(upgrade) {
+        return Err("[GM-CLI-001] --martor si --upgrade trebuie sa fie baze diferite".into());
+    }
+    if opt.praguri.minim_obiecte == 0 || opt.praguri.gol_maxim_s <= 0 {
+        return Err("[GM-CLI-001] --val-min si --val-gol trebuie sa fie mai mari ca 0".into());
+    }
+    let m = gmotion_modul_upgrade::ModulUpgrade;
+    m.cerinte()
+        .verifica(m.nume(), martor, &[upgrade.to_string()])
+        .map_err(|e| e.to_string())?;
+
+    let mut s = args.deschide()?;
+    let disponibile = s.baze().map_err(|e| e.to_string())?;
+    for b in [martor, upgrade] {
+        if !disponibile.iter().any(|d| d == b) {
+            return Err(format!(
+                "[GM-CLI-005] baza {:?} nu exista in sursa data. Disponibile: {}",
+                afisare::fara_control(b),
+                afisare::fara_control(&disponibile.join(", "))
+            ));
+        }
+    }
+    let nume = [martor.to_string(), upgrade.to_string()];
+    let mut citite = s
+        .obiecte_multe(&nume, &mut |i, n, baza| {
+            if !baza.is_empty() {
+                format.progres(&format!("[{}/{n}] citesc {baza}...", i + 1));
+            }
+        })
+        .map_err(|e| e.to_string())?;
+    let (_, ob_u) = citite.pop().ok_or("[GM-CLI-008] UPGRADE nu s-a citit")?;
+    let (_, ob_m) = citite.pop().ok_or("[GM-CLI-008] MARTOR nu s-a citit")?;
+    format.progres("Citesc evenimentele DDL...");
+    let ev_m = s.evenimente_ddl(martor).map_err(|e| e.to_string())?;
+    let ev_u = s.evenimente_ddl(upgrade).map_err(|e| e.to_string())?;
+
+    let a = gmotion_modul_upgrade::analizeaza(&ob_m, &ev_m, &ob_u, &ev_u, &opt.praguri);
+
+    if let Some(cale) = opt.csv {
+        std::fs::write(cale, gmotion_modul_upgrade::csv(&a)).map_err(|e| {
+            format!(
+                "[GM-CLI-007] {} nu se scrie: {e}",
+                afisare::fara_control(&cale.display().to_string())
+            )
+        })?;
+        format.progres(&format!(
+            "Scris {} ({} obiecte).",
+            cale.display(),
+            a.randuri.len()
+        ));
+    }
+    match format {
+        Format::Json => afisare::scrie_json(&afisare::upgrade_json(martor, upgrade, &a))
+            .map_err(|e| e.to_string()),
+        Format::Text => {
+            afisare::bucata(&afisare::upgrade_text(martor, upgrade, &a, opt.toate));
             Ok(())
         }
     }
