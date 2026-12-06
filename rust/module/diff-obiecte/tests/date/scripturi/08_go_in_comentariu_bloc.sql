@@ -1,0 +1,7 @@
+/*
+GO
+CREATE PROC dbo.Fals AS SELECT 1
+GO
+*/
+CREATE PROC dbo.pAdev AS SELECT 1
+GO

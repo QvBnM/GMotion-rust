@@ -1,0 +1,102 @@
+//! `analizeaza_script` pe scripturi de deploy in formele care apar in
+//! practica: SSMS „DROP and CREATE", stub-ul nou al SSMS (`sp_executesql` +
+//! `ALTER`), `EXEC('...')`, `CREATE OR ALTER`, `USE`, `SET QUOTED_IDENTIFIER`,
+//! date de configurare, `sp_rename`, indecsi, drepturi, `sqlcmd`, UTF-16.
+//! Fiecare script e un fisier in `tests/date/scripturi/`, contra bazei `B` din
+//! `inst.json`; starea asteptata a fiecarui obiect e in `asteptat.json`.
+//!
+//! Un caz nou: fisierul `.sql` si randul lui in `asteptat.json`. Un caz care
+//! cade aici e un obiect pe care analiza l-ar arata gresit lui Mihai.
+
+use std::path::Path;
+
+use gmotion_db::{SursaFixture, SursaObiecte};
+use gmotion_modul_diff_obiecte::analizeaza_script;
+
+fn director() -> &'static Path {
+    Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/date/scripturi"))
+}
+
+#[test]
+fn fiecare_script_da_starile_asteptate() {
+    let mut sursa = SursaFixture::din_fisier(director().join("inst.json")).unwrap();
+    let obiecte = sursa.obiecte("B").unwrap();
+    let asteptat: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(director().join("asteptat.json")).unwrap())
+            .unwrap();
+    let cazuri = asteptat.as_object().unwrap();
+    let mut gresite = Vec::new();
+    for (nume, caz) in cazuri {
+        let text = gmotion_db::citeste_text(&director().join(format!("{nume}.sql"))).unwrap();
+        let a = analizeaza_script(&text, "B", &obiecte);
+        let iese: Vec<(String, String)> = a
+            .randuri
+            .iter()
+            .map(|r| (r.obiect.clone(), r.stare.eticheta().to_string()))
+            .collect();
+        let vrea: Vec<(String, String)> = caz["asteptat"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| {
+                (
+                    p[0].as_str().unwrap().to_string(),
+                    p[1].as_str().unwrap().to_string(),
+                )
+            })
+            .collect();
+        if iese != vrea {
+            gresite.push(format!("{nume}: asteptat {vrea:?}, iese {iese:?}"));
+        }
+    }
+    assert!(cazuri.len() >= 26, "lipsesc cazuri: {}", cazuri.len());
+    assert!(gresite.is_empty(), "\n{}", gresite.join("\n"));
+}
+
+#[test]
+fn fiecare_fisier_sql_are_asteptarea_lui() {
+    let asteptat: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(director().join("asteptat.json")).unwrap())
+            .unwrap();
+    for f in std::fs::read_dir(director()).unwrap() {
+        let p = f.unwrap().path();
+        if p.extension().is_some_and(|e| e == "sql") {
+            let nume = p.file_stem().unwrap().to_string_lossy().to_string();
+            assert!(
+                asteptat.get(&nume).is_some(),
+                "{nume}.sql n-are rand in asteptat.json: nu e verificat de nimic"
+            );
+        }
+    }
+}
+
+#[test]
+fn avertizarile_care_conteaza_apar() {
+    let mut sursa = SursaFixture::din_fisier(director().join("inst.json")).unwrap();
+    let obiecte = sursa.obiecte("B").unwrap();
+    let citeste = |n: &str| gmotion_db::citeste_text(&director().join(format!("{n}.sql"))).unwrap();
+
+    // stub-ul SSMS e sub IF: ALTER-ul de dupa nu cade, deci nicio avertizare
+    let a = analizeaza_script(&citeste("02_ssms_stub_alter"), "B", &obiecte);
+    assert!(
+        a.randuri[0].avertizari.is_empty(),
+        "{:?}",
+        a.randuri[0].avertizari
+    );
+
+    // aceeasi procedura, alta setare: se spune, si CREATE-ul ar cadea
+    let a = analizeaza_script(&citeste("19_setari_diferite"), "B", &obiecte);
+    assert!(a.randuri[0].rezumat.contains("QUOTED_IDENTIFIER"));
+    assert!(a.randuri[0]
+        .avertizari
+        .iter()
+        .any(|w| w.contains("CREATE pe un obiect")));
+
+    // :r si $(...) sunt pe script, nu pe un obiect
+    let a = analizeaza_script(&citeste("20_sqlcmd"), "B", &obiecte);
+    assert_eq!(a.avertizari.len(), 2, "{:?}", a.avertizari);
+
+    // schema dedusa din baza, spusa pe rand
+    let a = analizeaza_script(&citeste("10_fara_schema_alta_schema"), "B", &obiecte);
+    assert!(a.randuri[0].avertizari[0].contains("doar rap.pRaport"));
+}

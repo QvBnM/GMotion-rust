@@ -16,3 +16,8 @@
 # scrie LF, git pusese CRLF. Diagnosticat pe masina lui Mihai, 2026-11-25.
 referinta/** -text
 mostenire/** -text
+
+# Scripturile de deploy din teste: octetii asa cum ii salveaza SSMS (CRLF,
+# UTF-16 cu BOM), ca analiza sa fie probata pe ce primeste de la Mihai.
+rust/core/tests/date/deploy_*.sql -text
+rust/module/diff-obiecte/tests/date/scripturi/** -text

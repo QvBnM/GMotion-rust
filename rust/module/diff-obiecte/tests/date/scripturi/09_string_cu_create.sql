@@ -1,0 +1,7 @@
+CREATE PROCEDURE dbo.pGen AS
+BEGIN
+ DECLARE @s nvarchar(max) = N'CREATE PROCEDURE dbo.Fals AS SELECT 1'
+ PRINT @s
+ -- DROP PROCEDURE dbo.Fals2
+END
+GO

@@ -1,0 +1,276 @@
+{
+ "01_ssms_drop_create": {
+  "asteptat": [
+   [
+    "dbo.pFactura",
+    "identic"
+   ]
+  ],
+  "nota": "SSMS: Script as DROP And CREATE"
+ },
+ "02_ssms_stub_alter": {
+  "asteptat": [
+   [
+    "dbo.pNoua",
+    "nou"
+   ]
+  ],
+  "nota": "SSMS nou: stub prin sp_executesql + ALTER; fara avertizare ALTER"
+ },
+ "03_exec_dinamic": {
+  "asteptat": [
+   [
+    "dbo.vRaport",
+    "nou"
+   ]
+  ],
+  "nota": "CREATE in EXEC('...')"
+ },
+ "04_create_or_alter_multe": {
+  "asteptat": [
+   [
+    "dbo.vClient",
+    "identic"
+   ],
+   [
+    "dbo.fTotal",
+    "modificat"
+   ],
+   [
+    "dbo.trgFactura",
+    "identic"
+   ]
+  ],
+  "nota": ""
+ },
+ "05_functii_tvf": {
+  "asteptat": [
+   [
+    "dbo.fLista",
+    "nou"
+   ],
+   [
+    "dbo.fMulti",
+    "nou"
+   ]
+  ],
+  "nota": ""
+ },
+ "06_object_id_drop": {
+  "asteptat": [
+   [
+    "dbo.pFactura",
+    "modificat"
+   ]
+  ],
+  "nota": ""
+ },
+ "07_go_variante": {
+  "asteptat": [
+   [
+    "dbo.pA",
+    "nou"
+   ],
+   [
+    "dbo.pB",
+    "nou"
+   ],
+   [
+    "dbo.pC",
+    "nou"
+   ],
+   [
+    "dbo.pD",
+    "nou"
+   ]
+  ],
+  "nota": ""
+ },
+ "08_go_in_comentariu_bloc": {
+  "asteptat": [
+   [
+    "dbo.pAdev",
+    "nou"
+   ]
+  ],
+  "nota": ""
+ },
+ "09_string_cu_create": {
+  "asteptat": [
+   [
+    "dbo.pGen",
+    "nou"
+   ]
+  ],
+  "nota": ""
+ },
+ "10_fara_schema_alta_schema": {
+  "asteptat": [
+   [
+    "rap.pRaport",
+    "identic"
+   ]
+  ],
+  "nota": "nume fara schema, obiectul exista doar in schema rap"
+ },
+ "11_ghilimele_si_comentariu_in_antet": {
+  "asteptat": [
+   [
+    "dbo.pQ",
+    "nou"
+   ]
+  ],
+  "nota": ""
+ },
+ "12_drop_lista": {
+  "asteptat": [
+   [
+    "dbo.fTotal",
+    "de sters"
+   ],
+   [
+    "dbo.fLipsa",
+    "stergere fara efect"
+   ]
+  ],
+  "nota": ""
+ },
+ "13_tabel_coloane": {
+  "asteptat": [
+   [
+    "dbo.Factura",
+    "necomparat"
+   ]
+  ],
+  "nota": "ALTER TABLE ADD pe tabel existent: necomparat (coloana existenta inca nu se verifica)"
+ },
+ "14_date_config": {
+  "asteptat": [
+   [
+    "dbo.Property",
+    "alta schimbare"
+   ]
+  ],
+  "nota": "INSERT / UPDATE in tabel de configurare: alta schimbare"
+ },
+ "15_sp_rename": {
+  "asteptat": [
+   [
+    "dbo.pFactura",
+    "alta schimbare"
+   ]
+  ],
+  "nota": "sp_rename pe procedura: alta schimbare"
+ },
+ "16_tip_si_sinonim": {
+  "asteptat": [
+   [
+    "dbo.ListaId",
+    "necomparat"
+   ],
+   [
+    "dbo.sFact",
+    "necomparat"
+   ]
+  ],
+  "nota": ""
+ },
+ "17_index_si_grant": {
+  "asteptat": [
+   [
+    "dbo.Factura",
+    "alta schimbare"
+   ],
+   [
+    "dbo.pFactura",
+    "alta schimbare"
+   ]
+  ],
+  "nota": "CREATE INDEX si GRANT: alta schimbare"
+ },
+ "18_tranzactie": {
+  "asteptat": [
+   [
+    "dbo.vClient",
+    "identic"
+   ]
+  ],
+  "nota": ""
+ },
+ "19_setari_diferite": {
+  "asteptat": [
+   [
+    "dbo.pFactura",
+    "modificat"
+   ]
+  ],
+  "nota": "acelasi text, QUOTED_IDENTIFIER OFF fata de ON in baza; plus CREATE pe existent"
+ },
+ "20_sqlcmd": {
+  "asteptat": [
+   [
+    "dbo.pS",
+    "nou"
+   ]
+  ],
+  "nota": ":setvar, $(var) si :r: avertizari pe script"
+ },
+ "21_use_alta_baza": {
+  "asteptat": [
+   [
+    "dbo.vClient",
+    "alta baza"
+   ]
+  ],
+  "nota": "USE catre alta baza: obiectul nu e in baza analizata"
+ },
+ "22_trigger_ddl_baza": {
+  "asteptat": [
+   [
+    "trgDdl",
+    "necomparat"
+   ]
+  ],
+  "nota": "trigger DDL, nu e in sys.objects ca obiect de schema"
+ },
+ "23_comentariu_inainte_ssms_diferit": {
+  "asteptat": [
+   [
+    "dbo.pFactura",
+    "modificat"
+   ]
+  ],
+  "nota": "doar comentariu in plus fata de baza"
+ },
+ "24_alter_spatii_majuscule": {
+  "asteptat": [
+   [
+    "dbo.pFactura",
+    "identic"
+   ]
+  ],
+  "nota": "doar majuscule/spatii/ALTER"
+ },
+ "25_proc_numerotata_si_with": {
+  "asteptat": [
+   [
+    "dbo.pW",
+    "nou"
+   ],
+   [
+    "dbo.vS",
+    "nou"
+   ]
+  ],
+  "nota": ""
+ },
+ "26_utf16_bom": {
+  "asteptat": [
+   [
+    "dbo.pU",
+    "nou"
+   ]
+  ],
+  "nota": "SSMS salveaza UTF-16"
+ }
+}
