@@ -14,8 +14,9 @@ Analiza si ordinea etapelor: `cercetare/upgrade-analiza.md`.
 
 - **Nu citeste din baza.** Primeste obiectele si evenimentele DDL prin
   `gmotion_db::SursaObiecte` (`obiecte`, `evenimente_ddl`).
-- **Nu compara texte cu alt motor.** „Acelasi text" e
-  `gmotion_core::normalizeaza` egal, ca in lista modulului 1.
+- **Nu compara texte cu alt motor.** „Acelasi text" e regula listei
+  modulului 1, pe functiile din `core`: `normalizeaza`, `hinturi`,
+  `amprenta_comentarii` egale si aceleasi setari de creare (cand se stiu).
 - **Nu depinde de `diff-obiecte`.** Merge-ul conflictelor se face in editorul
   modulului 1, legat prin `cli` / `app` (etapa C din analiza), nu prin import.
 - **Nu creeaza tabele de lucru in bazele clientului** (`_ObiecteModiff` din
@@ -46,7 +47,8 @@ Analiza si ordinea etapelor: `cercetare/upgrade-analiza.md`.
    evenimente e val de **personalizare** (pachet de scripturi), nu de
    instalare. Fara data si fara evenimente: standard, numarat in `fara_data`.
 2. **Clasa vine din doua intrebari:** personalizat in MARTOR? si acelasi text
-   in UPGRADE (prin normalizare)? Lipsa dintr-o parte da `*_sters` /
+   in UPGRADE (regula listei modulului 1: un comentariu sau un hint schimbat
+   e alt text, spatiile nu)? Lipsa dintr-o parte da `*_sters` /
    `nou_in_versiune`. `custom_suprascris` = personalizat si alt text.
 3. **Valul:** goluri **sub** `gol_maxim_s` intre modificari consecutive (la
    exact atat se rupe), cel putin `minim_obiecte` obiecte. Datele care nu se

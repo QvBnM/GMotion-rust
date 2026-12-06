@@ -8,7 +8,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use gmotion_core::normalizeaza;
+use gmotion_core::{amprenta_comentarii, hinturi, normalizeaza};
 use gmotion_db::{EvenimentDdl, Obiect};
 use serde::{Deserialize, Serialize};
 
@@ -315,7 +315,7 @@ pub fn analizeaza(
                 )
             }
             Some(ou) => {
-                let acelasi_text = normalizeaza(&om.definitie) == normalizeaza(&ou.definitie);
+                let acelasi_text = acelasi_text(om, ou);
                 let data_schimbata = om.modificat.is_some()
                     && ou.modificat.is_some()
                     && om.modificat != ou.modificat;
@@ -414,6 +414,20 @@ fn programe_noi(
         .unwrap_or_default()
 }
 
+/// „Acelasi text", cu regula listei modulului 1 (`diff-obiecte`): textul
+/// normalizat, hinturile de blocare, comentariile si setarile de creare
+/// (cand se stiu de ambele parti). Altfel un obiect schimbat doar intr-un
+/// comentariu era „pastrat" aici si „modificat" in lista (etapa 40).
+fn acelasi_text(a: &Obiect, b: &Obiect) -> bool {
+    normalizeaza(&a.definitie) == normalizeaza(&b.definitie)
+        && hinturi(&a.definitie) == hinturi(&b.definitie)
+        && amprenta_comentarii(&a.definitie) == amprenta_comentarii(&b.definitie)
+        && match (a.setari, b.setari) {
+            (Some(x), Some(y)) => x == y,
+            _ => true,
+        }
+}
+
 #[cfg(test)]
 mod teste {
     use super::*;
@@ -497,6 +511,45 @@ mod teste {
         // conflictele sunt primele in raport
         assert_eq!(a.randuri[0].id, "dbo.pClient");
         assert_eq!(a.valuri_martor.len(), 1);
+    }
+
+    /// Aceeasi regula ca lista modulului 1: un comentariu, un hint sau o
+    /// setare de creare schimbata nu mai e „acelasi text"; spatiile, da.
+    #[test]
+    fn acelasi_text_e_cel_din_lista_modulului_1() {
+        let mut martor = val_instalare(6);
+        for n in ["pComentariu", "pHint", "pSetari", "pSpatii"] {
+            martor.push(ob(n, "SELECT a FROM t", Some("2024-01-01 08:00:00")));
+        }
+        let mut upgrade = martor.clone();
+        for o in upgrade.iter_mut() {
+            let corp = match o.nume.as_str() {
+                "pComentariu" => "SELECT a FROM t -- 4.12",
+                "pHint" => "SELECT a FROM t WITH (NOLOCK)",
+                "pSpatii" => "SELECT   a\nFROM t",
+                _ => continue,
+            };
+            o.definitie = format!("CREATE PROCEDURE dbo.{} AS\n{corp}", o.nume);
+        }
+        let setari = |q| {
+            Some(gmotion_db::Setari {
+                ansi_nulls: true,
+                quoted_identifier: q,
+            })
+        };
+        martor
+            .iter_mut()
+            .filter(|o| o.nume == "pSetari")
+            .for_each(|o| o.setari = setari(true));
+        upgrade
+            .iter_mut()
+            .filter(|o| o.nume == "pSetari")
+            .for_each(|o| o.setari = setari(false));
+        let a = analizeaza(&martor, &[], &upgrade, &[], &p());
+        assert_eq!(clasa(&a, "dbo.pComentariu"), Clasa::CustomSuprascris);
+        assert_eq!(clasa(&a, "dbo.pHint"), Clasa::CustomSuprascris);
+        assert_eq!(clasa(&a, "dbo.pSetari"), Clasa::CustomSuprascris);
+        assert_eq!(clasa(&a, "dbo.pSpatii"), Clasa::CustomPastrat);
     }
 
     #[test]
