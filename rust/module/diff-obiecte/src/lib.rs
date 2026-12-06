@@ -7,6 +7,8 @@
 //!
 //! Modulele, fiecare cu categoria lui de bug:
 //!
+//! - [`analiza_script`] — ce ar face un script de deploy pe o baza. Se
+//!   strica spunand „identic" despre un obiect pe care scriptul il schimba;
 //! - [`comparare`] — clasificarea obiectelor. Se strica punand un obiect in
 //!   categoria gresita;
 //! - [`diferente`] — diff-ul unui obiect, la cerere;
@@ -24,6 +26,7 @@
 //!
 //! Contractul complet e in `CRATE.md`.
 
+pub mod analiza_script;
 pub mod comparare;
 pub mod deploy;
 pub mod diferente;
@@ -35,6 +38,7 @@ mod modul;
 pub mod plan;
 pub mod revizuire;
 
+pub use analiza_script::{analizeaza_script, AnalizaScript, RandScript, StareScript};
 pub use comparare::{
     compara, compara_cu_oprire, compara_texte, diferente_ascunse, pregateste, setari_diferite,
     Baza, Categorie, Comparare, Numaratoare, Progres, Rand, TexteComparate, NUME_TEXT_LIPIT,

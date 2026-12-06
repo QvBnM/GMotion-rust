@@ -1,6 +1,6 @@
 # gmotion-modul-diff-obiecte
 
-<!-- api-hash: f8c1eb1c98ff7055 -->
+<!-- api-hash: 15f52f06bb65277c -->
 
 ## Rol
 
@@ -25,6 +25,7 @@ biblioteca** — fara nicio interfata.
 | Zona | Ce ofera |
 |---|---|
 | `comparare` | `pregateste(obiecte) -> Baza`, `compara(...) -> Comparare`, `compara_cu_oprire(..., continua) -> Option<Comparare>` (se opreste cel mult dupa un obiect, P8), `compara_texte(before, after, nume_referinta, nume_tinta) -> Option<TexteComparate>` (doua texte, fara server si fara instantaneu: acelasi drum pentru panoul de comparare offline din fereastra si pentru `gmotion compara-texte`; `None` daca un text e gol), `NUME_TEXT_LIPIT`, `setari_diferite(a, b)`, `diferente_ascunse(a, b)` (setari + hinturi de blocare, F-M3, + amprenta comentariilor, etapa 30), `ObiectPregatit::hinturi`, `ObiectPregatit::comentarii`, `Rand` (cu `modificat` si `creat`: din baza comparata, la `Lipsa` din martor, etapa 25; `exacta_curent`, amprenta exacta a versiunii din baza, F-D5; si `schimbat`, cat la suta din obiect e atins, ponderat pe marimea blocurilor, etapa 30), `Categorie`, `Numaratoare`, `Progres` |
+| `analiza_script` | `analizeaza_script(script, baza, obiecte) -> AnalizaScript`: ce ar face un script de deploy pe o baza, obiect cu obiect (`RandScript`: `actiuni` din script, `linie`, `StareScript` — nou, modificat, de sters, stergere fara efect, criptat, necomparat, identic —, `rezumat`, `scor`, `schimbat`, `avertizari`: `CREATE` pe obiect existent, `ALTER` pe obiect lipsa, nume fara schema, fel diferit de cel din baza). Modulele trec prin **acelasi `compara`** (scriptul e martorul), cu antetul adus la `CREATE <FEL>` pe ambele parti; `DROP` + `CREATE` = efectul final; nume fara schema = `SCHEMA_IMPLICITA` (`dbo`); tabelele si celelalte nu se compara, se spune doar daca exista. `AnalizaScript::numaratoare()`; `script` si `baza_obiecte` raman ca `Baza`, pentru editor (etapa 36) |
 | `diferente` | `diferente_obiect(ref, cur) -> (Vec<Diferenta>, rezumat)`, `detalii_obiect(ref, cur, setari) -> Detalii` (in ce difera, linii +/-, `schimbat`, `mutate`, si cele doua semne de degradare: `segmente_pozitionale`, `instructiuni_retezate`), `plasari_obiect(ref, cur) -> Vec<Plasare>`, `Fel` (cu `Mutat`: acelasi bloc, in alt loc — vine pe doua randuri, ca in `core`), `Bucata`, `Marcaj` |
 
 | `deploy` | `aplica_create_or_alter`, `verifica_text_final(obiect, tip, text)`, `scrie(...)`, `scrie_cu_revenire(...)`, `DeDeployat`, `PasRevenire`, `ModImpartire`, `Raport` (cu `avertismente`), `avertismente(revenire) -> Vec<Avertisment>` (view-uri cu `SCHEMABINDING` si triggere existente in tinta: ce pierde `CREATE OR ALTER`, F-D8) |
