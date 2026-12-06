@@ -11,6 +11,7 @@
 //! - [`protejare`] — DPAPI pe Windows, marcaj clar in dezvoltare;
 //! - [`sesiune`] — progres salvat, cu spatiu de nume per modul;
 //! - [`configurare`] — ce se schimba fara recompilare;
+//! - [`csv`] — campurile CSV pentru Excel, comune exporturilor;
 //! - [`jurnal`] — tinte per crate, plus tampon in memorie;
 //! - [`modul`] — contractul de modul, registrul si rutarea;
 //! - [`actualizare`] — versiunea publicata, descarcarea si inlocuirea exe-ului.
@@ -20,6 +21,7 @@
 pub mod actualizare;
 pub mod cai;
 pub mod configurare;
+pub mod csv;
 pub mod eroare;
 pub mod jurnal;
 pub mod modul;

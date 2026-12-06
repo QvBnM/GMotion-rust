@@ -11,9 +11,7 @@ use std::path::Path;
 use crate::comparare::Rand;
 use crate::eroare::{Eroare, Rezultat};
 
-/// Byte Order Mark UTF-8. Fara el, Excel citeste fisierul ca ANSI si strica
-/// diacriticele.
-const BOM: &[u8] = &[0xEF, 0xBB, 0xBF];
+use gmotion_platforma::csv::{camp, BOM};
 
 const CAP: [&str; 11] = [
     "Obiect",
@@ -31,28 +29,6 @@ const CAP: [&str; 11] = [
     // la fel, la sfarsit: „cat s-a schimbat", nu „cat seamana" (etapa 30)
     "Schimbat %",
 ];
-
-/// Un camp CSV: se pun ghilimele doar daca e nevoie, iar ghilimelele din
-/// continut se dubleaza.
-///
-/// Un camp care incepe cu `=`, `+`, `-`, `@`, tab sau CR e luat de Excel drept
-/// formula (`=HYPERLINK(...)`, `@SUM(...)`); numele de baze si obiecte vin din
-/// baze sau din instantanee, deci nu sunt de incredere. Primeste un apostrof
-/// in fata, cum recomanda OWASP. Gasit la audit.
-fn camp(v: &str) -> String {
-    let neutralizat;
-    let v = if v.starts_with(['=', '+', '-', '@', '\t', '\r']) {
-        neutralizat = format!("'{v}");
-        neutralizat.as_str()
-    } else {
-        v
-    };
-    if v.contains(';') || v.contains('"') || v.contains('\n') || v.contains('\r') {
-        format!("\"{}\"", v.replace('"', "\"\""))
-    } else {
-        v.to_string()
-    }
-}
 
 /// Starea de lucru a utilizatorului pe un rand, care nu vine din comparare.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -193,19 +169,6 @@ mod teste {
         assert!(text.contains("\"rezumat \"\"citat\"\"\""));
         assert!(text.contains("\"linia 1\nlinia 2\""));
         std::fs::remove_dir_all(&d).ok();
-    }
-
-    /// Regresie din audit: `@SUM(1+1)` ajungea brut intr-o celula.
-    #[test]
-    fn formulele_nu_ajung_in_excel() {
-        for v in ["=HYPERLINK(\"http://x\")", "@SUM(1+1)", "+1", "-2", "\tx"] {
-            assert!(
-                camp(v).trim_start_matches('"').starts_with('\''),
-                "{v:?} -> {:?}",
-                camp(v)
-            );
-        }
-        assert_eq!(camp("dbo.pNormal"), "dbo.pNormal");
     }
 
     #[test]
