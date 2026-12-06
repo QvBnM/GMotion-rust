@@ -1,0 +1,17 @@
+[package]
+name = "gmotion-modul-upgrade"
+description = "Modulul 2: analiza unui upgrade CORE, MARTOR fata de UPGRADE: ce personalizari a suprascris deployer-ul."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+gmotion-core = { path = "../../core" }
+gmotion-db = { path = "../../db" }
+gmotion-platforma = { path = "../../platforma" }
+serde = { version = "1", features = ["derive"] }
+tracing = "0.1"
+
+[dev-dependencies]
+serde_json = "1"
