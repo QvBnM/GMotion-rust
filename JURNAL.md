@@ -3468,3 +3468,44 @@ porturile).
 - **Starea de upgrade intra in instantaneu** (`stari_upgrade`, optional), ca
   orice comanda sa mearga si cu `--sursa`. `gmotion instantaneu` reluat
   dintr-un instantaneu vechi sare peste ea (`GM-DB-017` nu opreste copia).
+
+## 2026-12-06 — Pachetul de upgrade pentru productie
+
+**Context.** Etapa 39: ghidul cere „salvam toate modificarile ca sa le refacem
+repede pe productie". Pana acum ele ramaneau in Araxis si in scripturi
+copiate de mana.
+
+**Decizii.**
+
+- **Un director, nu o arhiva**: pasii numerotati in ordinea din ghid
+  (`02-dezactiveaza-triggere.sql` ... `10-scripturi-client/`), cu numere
+  fixe, `00-CITESTE.txt` (lista de bifat, cu pasii manuali intre scripturi) si
+  `manifest.json`. Omul lucreaza in SSMS cu fisiere; o arhiva ar fi inca un
+  pas.
+- **Obiectele refacute se scriu cu deploy-ul modulului 1**, nu cu unul nou
+  (un singur motor): `cli` face planul din compararea Before = MARTOR, After =
+  UPGRADE cu textele finale salvate, redenumeste tinta UPGRADE in productie si
+  da totul lui `deploy::scrie_cu_revenire`. Revenirea reface versiunea noua
+  (cea pe care o lasa deployer-ul si pe productie). Modulul `upgrade` nu
+  importa `diff-obiecte`.
+- **Ce intra la pasul 9:** doar personalizarile suprascrise cu text final
+  valabil, altul decat versiunea noua. Text final = versiunea noua inseamna
+  „pastrez upgrade-ul" si apare separat; fara text final, obiectul e
+  **nerefacut**, se spune pe erori si in lista de bifat, dar pachetul se
+  scrie (omul vede ce lipseste; nu e blocat).
+- **Licenta** vine din `--licenta`, altfel din `LicensingServer` de pe
+  UPGRADE (pus acolo de configurator); fara niciuna, pasul 6 lipseste si se
+  spune.
+- **Amprente SHA-256** in manifest, `gmotion upgrade verifica-pachet` le
+  verifica (`GM-CLI-011`); pachetul e verificat si imediat dupa scriere,
+  inainte de a fi mutat la locul lui. Dependinte noi in modul: `sha2` si
+  `hex` (deja in `core` si `platforma`, aceleasi versiuni, deci nimic nou in
+  arborele de build) si `serde_json` (pentru manifest; e in tot workspace-ul).
+  Alternativa, amprenta din `core` (`calc_hash`), e pe text normalizat, nu pe
+  octeti: un fisier schimbat doar la sfarsitul de rand ar fi trecut.
+- **Scrierea e intreg-sau-deloc:** director de lucru unic pe proces
+  (`.gmotion-lucru-<pid>-<n>`, ca la deploy), mutat la sfarsit; un director
+  tinta negol se refuza.
+- **Nu se ruleaza nimic.** Ramane decizia „Ruleaza": GMotion scrie, SSMS /
+  `sqlcmd -b` executa.
+- Cod nou `GM-CLI-011`.

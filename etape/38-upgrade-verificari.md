@@ -1,8 +1,8 @@
 # Etapa 38 — Modulul `upgrade`: verificarile de dinainte si de dupa upgrade
 
-**Stare:** ACTIVA
+**Stare:** INCHEIATA
 **Branch:** claude/friendly-darwin-c20mql
-**Deschisa:** 2026-12-06 · **Incheiata:** —
+**Deschisa:** 2026-12-06 · **Incheiata:** 2026-12-06
 
 ## Scop
 
@@ -36,7 +36,9 @@ proba F-D7).
 - [x] coduri noi in `JURNAL.md` si `CRATE.md`-uri; documentele la zi.
 - [ ] proba pe serverul lui Mihai, pe o baza UPGRADE reala (comanda in
       `STARE.md`): verificarile spun ce stie el ca e adevarat. Adaugat pe
-      drum: interogarile de stare n-au rulat niciodata pe SQL Server
+      drum: interogarile de stare n-au rulat niciodata pe SQL Server.
+      **Ramas deschis la inchidere** (Mihai: „mergi pana la capat", fara
+      acces la server); comanda e in `STARE.md`
 - [x] poarta verde: `unelte/verifica.sh`
 - [x] `STARE.md` actualizat
 - [x] `JURNAL.md` completat, daca s-a luat vreo decizie
@@ -65,3 +67,8 @@ proba F-D7).
     intreaga facea tabelul de sute de coloane.
 
 ## Ce a iesit altfel decat planul
+
+- Verificarile s-au putut face toate fara server, pe instantanee construite
+  de mana; ce lipseste e dovada ca interogarile merg pe SQL Server.
+- Doua teste au cazut din cauza datelor de test, nu a codului (vezi
+  jurnalul); regula din `CLAUDE.md` („prima ipoteza e testul") a tinut.
