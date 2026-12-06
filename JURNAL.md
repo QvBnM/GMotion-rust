@@ -3367,3 +3367,11 @@ doar „structura nu se compara". Acum `ALTER TABLE` e citit (`ADD COLUMN`,
 pe definitia tabelului din baza: `ADD` pe o coloana care exista sau `DROP` /
 `ALTER` pe una lipsa e avertizare ca ar cadea, in afara de cele sub `IF`.
 Starea tabelului ramane „necomparat": structura intreaga nu se compara.
+
+**Decizie 2026-12-06 (Mihai): la analiza scriptului comentariile nu
+conteaza.** Un obiect identic cu cel din baza, cu un comentariu-antet pus de
+script, iesea „modificat, difera doar in comentarii". Tehnic e adevarat (SQL
+Server pastreaza comentariul), dar in scripturile de deploy fiecare obiect are
+un antet, deci totul ar fi iesit modificat. Analiza goleste amprenta
+comentariilor pe ambele parti inainte de acelasi `compara`; lista
+baza-contra-baza le numara in continuare (decizia din etapa 30 ramane acolo).

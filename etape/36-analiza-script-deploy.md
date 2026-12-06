@@ -73,6 +73,8 @@ ecranul de conectare) e pasul urmator, cu macheta inainte: nu intra aici.
 - **2026-12-06** Script amestecat (cazul 27): obiect cu obiect corect, dar
   tabelele fara detalii. `ALTER TABLE` citit si verificat pe coloanele din
   baza (cazul 28, test vazut cazand).
+- **2026-12-06** Mihai: comentariile nu conteaza la analiza scriptului.
+  Cazurile 23, 27 (view) si `s_comentariu_imbricat` trec pe „identic".
 
 ## Ce a iesit altfel decat planul
 

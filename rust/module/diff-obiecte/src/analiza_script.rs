@@ -599,10 +599,20 @@ pub fn analizeaza_script(script: &str, baza: &str, obiecte: &[Obiect]) -> Analiz
     };
     let s_cmp: Vec<Obiect> = de_comparat.iter().map(|(_, s, _, _)| cu_antet(s)).collect();
     let b_cmp: Vec<Obiect> = de_comparat.iter().map(|(_, _, b, _)| cu_antet(b)).collect();
+    // comentariile nu conteaza aici (Mihai, 2026-12-06): un antet de
+    // comentariu pus de script deasupra unui obiect identic nu e o schimbare.
+    // Lista baza-contra-baza le numara in continuare (etapa 30).
+    let fara_comentarii = |o: &[Obiect]| {
+        let mut p = pregateste(o);
+        for x in p.iter_mut() {
+            x.1.comentarii.clear();
+        }
+        p
+    };
     let comparare = compara(
         "script",
-        &pregateste(&s_cmp),
-        &[(baza.to_string(), pregateste(&b_cmp))],
+        &fara_comentarii(&s_cmp),
+        &[(baza.to_string(), fara_comentarii(&b_cmp))],
         |_| {},
     );
     for (k, s, _, alte) in &de_comparat {

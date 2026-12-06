@@ -64,7 +64,7 @@
  "g_unicode": {
   "asteptat": [
    [
-    "dbo.pFactur\u0103",
+    "dbo.pFactură",
     "identic"
    ]
   ],
@@ -176,10 +176,10 @@
   "asteptat": [
    [
     "dbo.p",
-    "modificat"
+    "identic"
    ]
   ],
-  "nota": "comentariu /* /* */ */ cu CREATE inauntru"
+  "nota": "comentariu /* /* */ */ cu CREATE inauntru; comentariile nu conteaza, identic"
  },
  "t_identificator_cu_paranteza_dubla": {
   "asteptat": [

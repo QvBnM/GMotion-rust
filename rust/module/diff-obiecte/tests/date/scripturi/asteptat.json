@@ -237,10 +237,10 @@
   "asteptat": [
    [
     "dbo.pFactura",
-    "modificat"
+    "identic"
    ]
   ],
-  "nota": "doar comentariu in plus fata de baza"
+  "nota": "doar comentariu in plus fata de baza: comentariile nu conteaza, identic"
  },
  "24_alter_spatii_majuscule": {
   "asteptat": [
@@ -289,7 +289,7 @@
    ],
    [
     "dbo.vClient",
-    "modificat"
+    "identic"
    ],
    [
     "dbo.fTotal",
