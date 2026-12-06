@@ -385,6 +385,7 @@ pub fn compara_offline(sursa: &str, tinta: &str, l: Limba) -> Result<Comparata, 
             .to_string(),
         referinta: l.alege("Lipit (Before)", "Pasted (Before)").to_string(),
         dependente: None,
+        script: None,
     })
 }
 
@@ -405,6 +406,10 @@ pub struct Comparata {
     /// Legaturile dintre obiecte, calculate pe firul compararii; `None` =
     /// le calculeaza `Aplicatie` (offline: un singur obiect).
     pub dependente: Option<DependenteCalculate>,
+    /// Analiza scriptului, cand After e un script (Kit): ce nu intra in
+    /// compararea pe text (tabele, date, drepturi, comenzi care ar cadea)
+    /// ajunge din ea in banda listei.
+    pub script: Option<modul::AnalizaScript>,
 }
 
 /// Legaturile dintre obiecte („Folosit de", impactul), pe fiecare baza
@@ -509,6 +514,9 @@ pub fn compara_cu(
     continua: impl FnMut() -> bool,
 ) -> Result<Comparata, String> {
     let mut progres = progres;
+    if c.kit {
+        return compara_script(c, progres, continua);
+    }
     let x = citeste(c, &mut progres)?;
     // ultima etapa: compararea propriu-zisa (dupa citiri), ca progresul sa
     // spuna si ea cat a durat
@@ -533,6 +541,78 @@ pub fn compara_cu(
         server: x.server,
         referinta: x.referinta,
         dependente,
+        script: None,
+    })
+}
+
+/// „Kit SQL pe baza" (etapa 36): Before = baza aleasa pe conexiunea Before,
+/// After = scriptul de deploy. Scriptul se citeste de pe disc acum (deci si
+/// la Recompara), se analizeaza cu `analizeaza_script`, iar compararea e
+/// acelasi `compara` ca a unei liste obisnuite, pe bazele pregatite de
+/// analiza: doar obiectele din script.
+///
+/// **Se strica astfel:** sesiunea salvata a Kit-ului ar inlocui-o pe a
+/// compararii obisnuite a aceleiasi baze (aceeasi cheie server + referinta),
+/// si revizuirea de acolo s-ar pierde. De-aia `server` poarta si numele
+/// scriptului.
+fn compara_script(
+    c: &Conectare,
+    mut progres: impl FnMut(Pas) -> bool,
+    continua: impl FnMut() -> bool,
+) -> Result<Comparata, String> {
+    let l = c.limba;
+    let Some(cale) = c.script.as_deref() else {
+        return Err(l
+            .alege("alege scriptul .sql", "choose the .sql script")
+            .to_string());
+    };
+    let cale = std::path::Path::new(cale);
+    let text = citeste_sql(cale, l)?;
+    let nume = cale
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "script.sql".to_string());
+    let baza = c.sursa.baza.clone();
+    if !progres(Pas {
+        baza: baza.clone(),
+        facut: 0,
+        din: 2,
+    }) {
+        return Err(ANULAT.to_string());
+    }
+    let mut db = deschide(c, &c.sursa)?;
+    let server = format!("{} \u{00b7} {nume}", db.identitate());
+    let obiecte = db.obiecte(&baza).map_err(|e| e.to_string())?;
+    let analiza = modul::analizeaza_script(&text, &baza, &obiecte);
+    if !progres(Pas {
+        baza: nume.clone(),
+        facut: 1,
+        din: 2,
+    }) {
+        return Err(ANULAT.to_string());
+    }
+    let tinte = vec![(nume, analiza.script.clone())];
+    let comparare =
+        modul::compara_cu_oprire(&baza, &analiza.baza_obiecte, &tinte, |_| {}, continua)
+            .ok_or_else(|| ANULAT.to_string())?;
+    let dependente = Some(DependenteCalculate::calculeaza(
+        &analiza.baza_obiecte,
+        &tinte,
+    ));
+    tracing::info!(
+        target: "gmotion::app",
+        obiecte = analiza.randuri.len(),
+        diferite = comparare.randuri.len(),
+        "script comparat"
+    );
+    Ok(Comparata {
+        randuri: comparare.randuri,
+        sursa: analiza.baza_obiecte.clone(),
+        tinte,
+        server,
+        referinta: baza,
+        dependente,
+        script: Some(analiza),
     })
 }
 
@@ -639,6 +719,59 @@ mod teste {
         assert_eq!(r.randuri.len(), 1);
         assert_eq!(r.randuri[0].obiect, "dbo.p");
         assert_eq!(r.prima_tinta(), "B");
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    /// Kit (etapa 36): Before = baza din instantaneu, After = scriptul de pe
+    /// disc; in lista intra doar obiectele din script, cu verdictele
+    /// analizei. Scriptul se reciteste la fiecare comparare.
+    #[test]
+    fn in_kit_scriptul_e_after_si_se_reciteste() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        static N: AtomicUsize = AtomicUsize::new(0);
+        let d = std::env::temp_dir().join(format!(
+            "gmotion-kit-{}-{}",
+            std::process::id(),
+            N.fetch_add(1, Ordering::Relaxed)
+        ));
+        std::fs::create_dir_all(&d).unwrap();
+        let inst = d.join("inst.json");
+        instantaneu(&inst);
+        let script = d.join("deploy.sql");
+        std::fs::write(
+            &script,
+            "-- antet\nALTER PROC dbo.p AS\nSELECT 1\nGO\nCREATE PROC dbo.nou AS SELECT 3\nGO\n",
+        )
+        .unwrap();
+
+        let mut c = Conectare::noua();
+        c.instantaneu = Some(inst.to_string_lossy().to_string());
+        c.kit = true;
+        c.sursa.baza = "A".into();
+        c.script = Some(script.to_string_lossy().to_string());
+        let r = compara(&c).expect("compararea merge");
+        // dbo.p e identic (ALTER si comentariul nu conteaza), dbo.nou e doar
+        // in After
+        let randuri: Vec<_> = r
+            .randuri
+            .iter()
+            .map(|x| (x.obiect.as_str(), x.categorie))
+            .collect();
+        assert_eq!(randuri, vec![("dbo.nou", modul::Categorie::Extra)]);
+        assert_eq!(r.prima_tinta(), "deploy.sql");
+        assert_eq!(r.referinta, "A");
+        assert!(r.server.ends_with("deploy.sql"), "{}", r.server);
+        assert_eq!(r.script.as_ref().map(|a| a.randuri.len()), Some(2));
+
+        // scriptul schimbat pe disc: Recompara il vede
+        std::fs::write(&script, "ALTER PROC dbo.p AS\nSELECT 9\n").unwrap();
+        let r = compara(&c).expect("recompararea merge");
+        assert_eq!(r.randuri.len(), 1);
+        assert_eq!(r.randuri[0].categorie, modul::Categorie::Diferit);
+
+        // fara script: mesajul spune ce lipseste
+        c.script = Some(d.join("lipsa.sql").to_string_lossy().to_string());
+        assert!(compara(&c).is_err());
         std::fs::remove_dir_all(&d).ok();
     }
 

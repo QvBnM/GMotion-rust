@@ -161,3 +161,41 @@ fn avertizarile_care_conteaza_apar() {
         .iter()
         .any(|w| w.contains("nu e prima instructiune")));
 }
+
+/// Fereastra compara `baza_obiecte` (Before) cu `script` (After) prin
+/// `compara`, ca o lista obisnuita: trebuie sa iasa aceleasi verdicte ca in
+/// analiza. Altfel lista din fereastra si `analizeaza-script` ar spune
+/// lucruri diferite despre acelasi script.
+#[test]
+fn bazele_analizei_dau_in_compara_aceleasi_verdicte() {
+    use gmotion_modul_diff_obiecte::comparare::{compara, Categorie};
+    let mut sursa = SursaFixture::din_fisier(director().join("inst.json")).unwrap();
+    let obiecte = sursa.obiecte("B").unwrap();
+    let text = gmotion_db::citeste_text(&director().join("27_deploy_amestecat.sql")).unwrap();
+    let a = analizeaza_script(&text, "B", &obiecte);
+    let c = compara(
+        "B",
+        &a.baza_obiecte,
+        &[("deploy.sql".to_string(), a.script.clone())],
+        |_| {},
+    );
+    let mut iese: Vec<(String, Categorie)> = c
+        .randuri
+        .iter()
+        .map(|r| (r.obiect.clone(), r.categorie))
+        .collect();
+    iese.sort_by(|x, y| x.0.cmp(&y.0));
+    assert_eq!(
+        iese,
+        vec![
+            // sters de script: doar in Before
+            ("dbo.fTotal".to_string(), Categorie::Lipsa),
+            // creat de script: doar in After
+            ("dbo.fTotalCuTva".to_string(), Categorie::Extra),
+            ("dbo.pFactura".to_string(), Categorie::Diferit),
+        ]
+    );
+    // identicul (vClient, cu antet de comentariu in script) e in ambele, dar
+    // nu e rand de diferenta
+    assert!(a.script.contains_key("dbo.vClient") && a.baza_obiecte.contains_key("dbo.vClient"));
+}

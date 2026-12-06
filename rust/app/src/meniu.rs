@@ -31,7 +31,9 @@ const ZONE_FIXE: [(&str, Grup, bool, &str, &str); 5] = [
     // Compararea offline exista (panoul cu doua texte lipite, peste ecranul
     // de conectare), deci sta in grupul de lucru, nu in „In curand".
     (ID_OFFLINE, Grup::Lucru, true, "off", ""),
-    ("kit-sql", Grup::InCurand, false, "kit", ""),
+    // Kit SQL (etapa 36): scriptul de deploy fata de o baza. Exista, deci
+    // sta in grupul de lucru, dupa compararea offline.
+    (ID_KIT, Grup::Lucru, true, "kit", ""),
     ("analiza-initiala", Grup::InCurand, false, "anz", ""),
     ("configurare", Grup::Jos, false, "cfg", ""),
 ];
@@ -40,6 +42,10 @@ const ZONE_FIXE: [(&str, Grup, bool, &str, &str); 5] = [
 /// panoul se deschide peste ecranul de conectare, deci nu devine zona aleasa
 /// (vezi `deschide_id`).
 pub const ID_OFFLINE: &str = "comparare-offline";
+
+/// „Kit SQL pe baza": ecranul de conectare cu After = un script de deploy
+/// (`Conectare::kit`).
+pub const ID_KIT: &str = "kit-sql";
 
 /// Ajutorul, ultimul, cu tasta lui. **Nu e un ecran**: se deschide peste cel
 /// de acum, deci nu poarta pastila „in curand" si nu devine zona aleasa
@@ -424,8 +430,15 @@ mod teste {
         m.sari_intrarea();
         assert!(m.deschide_id("conexiuni"));
         assert!(m.in_curand().is_none(), "conexiunile exista");
-        assert!(m.deschide_id("kit-sql"));
-        assert_eq!(m.in_curand().map(|z| z.id.as_str()), Some("kit-sql"));
+        assert!(m.deschide_id("analiza-initiala"));
+        assert_eq!(
+            m.in_curand().map(|z| z.id.as_str()),
+            Some("analiza-initiala")
+        );
+        // Kit SQL exista (etapa 36): nu mai e „in curand"
+        assert!(m.deschide_id(ID_KIT));
+        assert!(m.in_curand().is_none());
+        assert_eq!(m.zona().grup, Grup::Lucru);
     }
 
     #[test]

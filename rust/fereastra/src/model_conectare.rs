@@ -300,6 +300,13 @@ pub struct Conectare {
     /// (si „baza X nu exista" la modificata) cerea „conecteaza-te la martor"
     /// (F-A12).
     pub eroare_comparare: Option<String>,
+    /// „Kit SQL pe baza" (etapa 36): After nu e o baza, ci un script de
+    /// deploy. Before ramane conexiunea si baza de mai sus; `baza` nu se
+    /// foloseste. Compararea trece prin acelasi fir (`pornire::compara_cu`).
+    pub kit: bool,
+    /// Calea scriptului din Kit. Se reciteste de pe disc la fiecare
+    /// comparare, ca „Recompara" sa vada scriptul schimbat.
+    pub script: Option<String>,
 }
 
 impl Conectare {
@@ -462,6 +469,9 @@ impl Conectare {
 
     /// `ce_lipseste`, in limba data.
     pub fn ce_lipseste_in(&self, l: Limba) -> Option<String> {
+        if self.kit {
+            return self.ce_lipseste_kit(l);
+        }
         if self.instantaneu.is_some() {
             return match (self.sursa.baza.is_empty(), self.baza.baza.is_empty()) {
                 (true, _) => Some(
@@ -508,6 +518,43 @@ impl Conectare {
         self.acelasi_lucru(l)
     }
 
+    /// In Kit: conexiunea Before, baza ei si scriptul. After nu e o baza.
+    fn ce_lipseste_kit(&self, l: Limba) -> Option<String> {
+        let p = &self.sursa;
+        if self.instantaneu.is_none() {
+            if let Some(ce) = p.ce_lipseste() {
+                return Some(match l {
+                    Limba::Romana => format!("completeaza {ce} pentru Before, la Conexiuni"),
+                    Limba::Engleza => {
+                        format!("fill in {} for Before, under Connections", camp_in(ce, l))
+                    }
+                });
+            }
+            if !p.stare.e_conectat() {
+                return Some(
+                    l.alege(
+                        "conecteaza-te la Before, la Conexiuni",
+                        "connect to Before, under Connections",
+                    )
+                    .into(),
+                );
+            }
+        }
+        if p.baza.is_empty() {
+            return Some(
+                l.alege("alege baza Before", "choose the Before database")
+                    .into(),
+            );
+        }
+        if self.script.is_none() {
+            return Some(
+                l.alege("alege scriptul .sql", "choose the .sql script")
+                    .into(),
+            );
+        }
+        None
+    }
+
     fn acelasi_lucru(&self, l: Limba) -> Option<String> {
         let acelasi_server =
             self.instantaneu.is_some() || self.sursa.server.eq_ignore_ascii_case(&self.baza.server);
@@ -550,6 +597,33 @@ impl Conectare {
 
 #[cfg(test)]
 mod teste {
+    use super::*;
+
+    /// In Kit, After e scriptul: lipseste conexiunea Before, baza ei sau
+    /// scriptul, in ordinea asta; partea After nu conteaza.
+    #[test]
+    fn in_kit_lipseste_before_baza_apoi_scriptul() {
+        let mut c = Conectare::noua();
+        c.kit = true;
+        assert!(c.ce_lipseste().unwrap().contains("serverul"));
+        c.sursa.server = "srv".into();
+        assert!(c.ce_lipseste().unwrap().contains("conecteaza-te la Before"));
+        c.sursa.stare = StareConexiune::Conectat("SQL Server".into());
+        assert_eq!(c.ce_lipseste().as_deref(), Some("alege baza Before"));
+        c.sursa.baza = "Prod".into();
+        assert_eq!(c.ce_lipseste().as_deref(), Some("alege scriptul .sql"));
+        c.script = Some("deploy.sql".into());
+        assert_eq!(c.ce_lipseste(), None);
+        // pe instantaneu nu e conexiune
+        let mut c = Conectare::noua();
+        c.kit = true;
+        c.instantaneu = Some("i.json".into());
+        c.sursa.baza = "B".into();
+        c.script = Some("d.sql".into());
+        assert_eq!(c.ce_lipseste(), None);
+        assert_eq!(c.ce_lipseste_in(Limba::Engleza), None);
+    }
+
     /// Pe ecranul de conectare se vede o singura sesiune (Mihai, 2026-11-25):
     /// a perechii alese, altfel a martorului ales, altfel cea mai noua.
     #[test]
@@ -576,8 +650,6 @@ mod teste {
         c.sursa.baza = "Nimic".into();
         assert_eq!(c.recenta_potrivita(), Some((0, false)));
     }
-
-    use super::*;
 
     fn parte_gata(server: &str, baza: &str) -> Parte {
         Parte {

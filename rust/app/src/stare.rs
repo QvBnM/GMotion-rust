@@ -21,6 +21,73 @@ pub type BazeCitite = (Vec<String>, StareConexiune);
 pub type DetaliiCalculate = ((String, String), gmotion_fereastra::model_lista::Detalii);
 
 /// Ce stie aplicatia in orice moment.
+/// Amprenta unui script de deploy, pentru panoul After din Kit: ce obiecte
+/// atinge, fara baza. Vine din aceeasi analiza ca restul
+/// (`analizeaza_script` pe o baza goala), deci nu poate spune altceva decat
+/// compararea.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AmprentaScript {
+    pub nume: String,
+    pub linii: usize,
+    pub batch_uri: usize,
+    /// (obiect, comenzile, linia, felul starii: 0 schimba definitia,
+    /// 1 doar date / drepturi / indecsi, 2 sterge)
+    pub obiecte: Vec<(String, String, usize, i32)>,
+    pub avertizari: Vec<String>,
+}
+
+impl AmprentaScript {
+    pub fn din(nume: &str, text: &str) -> Self {
+        let a = modul::analizeaza_script(text, "", &[]);
+        let obiecte = a
+            .randuri
+            .iter()
+            .map(|r| {
+                let fel = match r.stare {
+                    modul::StareScript::StergereFaraEfect | modul::StareScript::DeSters => 2,
+                    modul::StareScript::AltaSchimbare => 1,
+                    _ => 0,
+                };
+                (r.obiect.clone(), r.actiuni.join(" + "), r.linie, fel)
+            })
+            .collect();
+        let mut avertizari = a.avertizari.clone();
+        for r in &a.randuri {
+            // pe o baza goala, „nu exista in baza" e adevarat pentru tot:
+            // raman doar avertizarile despre script
+            for w in &r.avertizari {
+                if w.contains("nu e prima") || w.contains("nu se inchide") {
+                    avertizari.push(format!("{}: {w}", r.obiect));
+                }
+            }
+        }
+        AmprentaScript {
+            nume: nume.to_string(),
+            linii: text.lines().count(),
+            batch_uri: batch_uri(text),
+            obiecte,
+            avertizari,
+        }
+    }
+}
+
+/// Cate batch-uri are un script: cele dintre `GO`-uri care au cod.
+fn batch_uri(text: &str) -> usize {
+    let go: std::collections::BTreeSet<usize> =
+        gmotion_core::lexer::linii_go(text).into_iter().collect();
+    let mut n = 0;
+    let mut are_cod = false;
+    for (i, l) in text.lines().enumerate() {
+        if go.contains(&(i + 1)) {
+            n += usize::from(are_cod);
+            are_cod = false;
+        } else if !l.trim().is_empty() {
+            are_cod = true;
+        }
+    }
+    n + usize::from(are_cod)
+}
+
 pub struct Stare {
     pub conectare: Conectare,
     /// Unde suntem inainte de prima comparare: meniul, un ecran „in curand",
@@ -69,6 +136,13 @@ pub struct Stare {
     /// anulata. Pe ecranul listei, o eroare pusa pe formularul de conectare
     /// nu se vedea deloc (F-A8).
     pub mesaj_lista: String,
+    /// Kit SQL (etapa 36): amprenta scriptului ales, citita pe loc, fara
+    /// baza: ce obiecte atinge, cu comanda si linia. `Err` = mesajul pentru
+    /// om (fisier gol, nu e text).
+    pub kit_amprenta: Option<Result<AmprentaScript, String>>,
+    /// Analiza scriptului din compararea incarcata acum, cand After e un
+    /// script; de aici vine banda listei. `None` = o comparare obisnuita.
+    pub script: Option<modul::AnalizaScript>,
     /// Revizuirea si textele finale de la ultima citire / salvare: baza
     /// unirii in trei cai cu ce a scris intre timp `gmotion` din linia de
     /// comanda. Fara ea, prima autosalvare a ferestrei stergea marcajele
@@ -201,6 +275,8 @@ impl Stare {
             salvat_la: String::new(),
             uneste_implicit: false,
             mesaj_lista: String::new(),
+            kit_amprenta: None,
+            script: None,
             salvate_ultima: Default::default(),
             folder_deploy: None,
             verificare: None,
@@ -396,8 +472,9 @@ impl Stare {
     ///
     /// La recomparare pastram ce s-a revizuit deja si vederea listei; la
     /// prima comparare, ce s-a salvat in sesiune.
-    pub fn primeste_compararea(&mut self, r: pornire::Comparata) {
+    pub fn primeste_compararea(&mut self, mut r: pornire::Comparata) {
         let recomparare = self.app.is_some();
+        let script = r.script.take();
         let diferite = r.randuri.len();
         let referinta = r.referinta.clone();
         let vederea = self.app.as_ref().map(|a| a.lista().clone());
@@ -440,6 +517,11 @@ impl Stare {
         };
         // ca la offline: comutatorul porneste din configurare
         app.comanda(Comanda::ComutaUnireaCursorului(self.uneste_implicit));
+        // After e un script: n-are unde scrie
+        if script.is_some() {
+            app = app.fara_deploy();
+        }
+        self.script = script;
         // `diferite` = randurile compararii (modificate, lipsa, extra,
         // criptate); lista mai tine si identicele, ca sa le numere si sa le
         // gaseasca la cautare. Pana pe 2026-11-25 jurnalul scria doar
@@ -859,6 +941,14 @@ impl Stare {
     /// Porneste compararea (si recompararea) pe alt fir, cu progres. O
     /// recomparare pastreaza revizuirea: vezi `primeste_compararea`.
     pub fn compara(&mut self) {
+        // din Kit spre o comparare obisnuita (sau invers) nu e o recomparare:
+        // revizuirea si vederea uneia n-au ce cauta peste cealalta
+        if self.app.is_some() && self.script.is_some() != self.conectare.kit {
+            self.app = None;
+            self.detalii = None;
+            self.deploy = None;
+            self.script = None;
+        }
         tracing::info!(target: "gmotion::app", recomparare = self.app.is_some(), "pornesc compararea");
         self.conectare.eroare_comparare = None;
         self.rulare = Some(crate::fir::Rulare::porneste(self.conectare.clone()));
@@ -901,6 +991,24 @@ impl Stare {
         }
         let l = self.conectare.limba;
         self.conectare.recente = recente(&self.sesiuni, l);
+    }
+
+    /// Kit SQL: scriptul ales de pe disc. Se citeste pe loc si se arata
+    /// amprenta lui; compararea il reciteste.
+    pub fn alege_script(&mut self, cale: &std::path::Path) {
+        let l = self.conectare.limba;
+        self.kit_amprenta = Some(pornire::citeste_sql(cale, l).map(|text| {
+            let nume = cale
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            AmprentaScript::din(&nume, &text)
+        }));
+        self.conectare.script = match &self.kit_amprenta {
+            Some(Ok(_)) => Some(cale.to_string_lossy().into_owned()),
+            _ => None,
+        };
+        tracing::info!(target: "gmotion::app", ok = self.conectare.script.is_some(), "script ales");
     }
 
     /// Compararea a doua texte lipite (offline). `Err` cu mesajul pentru om.
@@ -1688,6 +1796,64 @@ mod teste {
         let t = s.text_pozitie(gmotion_core::Limba::Romana);
         assert!(t.starts_with("obiectul 2 din "), "{t}");
         std::fs::remove_dir_all(&d).ok();
+    }
+
+    /// Kit: scriptul ales se citeste pe loc; amprenta spune ce obiecte
+    /// atinge, cu comanda si linia. Un fisier gol nu ajunge in conectare.
+    #[test]
+    fn scriptul_ales_da_amprenta_si_ajunge_in_conectare() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        static N: AtomicUsize = AtomicUsize::new(0);
+        let (mut s, d) = stare("kit");
+        let cale = d.join(format!("deploy{}.sql", N.fetch_add(1, Ordering::Relaxed)));
+        std::fs::write(
+            &cale,
+            "DROP PROC IF EXISTS dbo.p\nGO\nCREATE PROC dbo.p AS SELECT 1\nGO\nINSERT INTO dbo.T VALUES (1)\nGO\nDROP FUNCTION dbo.f\n",
+        )
+        .unwrap();
+        s.alege_script(&cale);
+        let a = s.kit_amprenta.clone().unwrap().unwrap();
+        assert_eq!(a.linii, 7);
+        assert_eq!(a.batch_uri, 4);
+        assert_eq!(
+            a.obiecte,
+            vec![
+                ("dbo.p".to_string(), "DROP + CREATE".to_string(), 3, 0),
+                ("dbo.T".to_string(), "INSERT".to_string(), 5, 1),
+                ("dbo.f".to_string(), "DROP".to_string(), 7, 2),
+            ]
+        );
+        assert_eq!(
+            s.conectare.script.as_deref(),
+            Some(cale.to_string_lossy().as_ref())
+        );
+
+        std::fs::write(&cale, "  \n").unwrap();
+        s.alege_script(&cale);
+        assert!(matches!(s.kit_amprenta, Some(Err(_))));
+        assert_eq!(s.conectare.script, None);
+    }
+
+    /// Compararea din Kit: lista are deploy-ul oprit si analiza scriptului
+    /// pentru banda; o comparare obisnuita pornita dupa ea nu e recomparare.
+    #[test]
+    fn compararea_din_kit_opreste_deploy_ul_si_nu_se_amesteca() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        static N: AtomicUsize = AtomicUsize::new(0);
+        let (mut s, d) = stare("kit-comparare");
+        let cale = d.join(format!("k{}.sql", N.fetch_add(1, Ordering::Relaxed)));
+        std::fs::write(&cale, "CREATE PROC dbo.pNou AS SELECT 1\n").unwrap();
+        s.conectare.kit = true;
+        s.alege_script(&cale);
+        let r = comparata(&s);
+        s.primeste_compararea(r);
+        assert!(s.script.is_some());
+        assert!(s.app.as_ref().is_some_and(|a| a.deploy_oprit()));
+        // inapoi la compararea obisnuita: lista Kit-ului nu ramane sub ea
+        s.conectare.kit = false;
+        s.compara();
+        assert!(s.app.is_none() && s.script.is_none());
+        s.anuleaza();
     }
 
     #[test]

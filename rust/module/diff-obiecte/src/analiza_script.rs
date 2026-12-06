@@ -92,8 +92,10 @@ pub struct RandScript {
     pub avertizari: Vec<String>,
 }
 
-/// Rezultatul analizei. `script` si `baza_obiecte` sunt in forma pe care o
-/// asteapta restul modulului (editorul, diferentele): martorul e scriptul.
+/// Rezultatul analizei. `script` si `baza_obiecte` sunt gata de comparat cu
+/// acelasi `compara` ca lista (fereastra: Before = `baza_obiecte`, After =
+/// `script`): antetul adus la `CREATE <FEL> [schema].[nume]`, comentariile
+/// scoase din amprenta, deci verdictele sunt cele din `randuri`.
 #[derive(Debug, Clone)]
 pub struct AnalizaScript {
     pub baza: String,
@@ -101,9 +103,10 @@ pub struct AnalizaScript {
     /// Ce nu se poate urmari din script: fisiere incluse (`:r`), variabile
     /// `sqlcmd`, SQL dinamic din variabile. Cu linia.
     pub avertizari: Vec<String>,
-    /// Modulele create de script, cu textul lor original.
+    /// Modulele pe care le lasa scriptul (create sau modificate).
     pub script: Baza,
-    /// Obiectele din baza care apar in script.
+    /// Modulele din baza pe care scriptul le atinge, si cele pe care le
+    /// sterge (acelea lipsesc din `script`: in lista ies „doar in Before").
     pub baza_obiecte: Baza,
 }
 
@@ -409,6 +412,30 @@ fn alter_tabel(instr: &[Instructiune], din_baza: Option<&Obiect>) -> (String, Ve
     (descrieri.join("; "), avertizari)
 }
 
+/// Obiectele in forma in care se compara: antetul adus la `CREATE <FEL>
+/// [schema].[nume]` (cuvantul `ALTER` / `PROC` si felul in care e scris
+/// numele, `p` / `dbo.p` / `[rap].[p]`, nu sunt modificari; numele se rescrie
+/// cu acelasi cod ca la deploy) si fara amprenta comentariilor: un antet de
+/// comentariu pus de script deasupra unui obiect identic nu e o schimbare
+/// (Mihai, 2026-12-06). Lista baza-contra-baza le numara in continuare.
+fn gata_de_comparat(obiecte: &[Obiect]) -> Baza {
+    let cu_antet: Vec<Obiect> = obiecte
+        .iter()
+        .map(|o| Obiect {
+            definitie: antet_create(&crate::deploy::aplica_create_or_alter(
+                &o.definitie,
+                &o.id(),
+            )),
+            ..o.clone()
+        })
+        .collect();
+    let mut p = pregateste(&cu_antet);
+    for x in p.iter_mut() {
+        x.1.comentarii.clear();
+    }
+    p
+}
+
 /// Ce ar face `script` pe baza `baza`, ale carei obiecte sunt `obiecte`.
 pub fn analizeaza_script(script: &str, baza: &str, obiecte: &[Obiect]) -> AnalizaScript {
     let analiza = analizeaza(script);
@@ -505,7 +532,10 @@ pub fn analizeaza_script(script: &str, baza: &str, obiecte: &[Obiect]) -> Analiz
             }
         };
         match (decide.actiune, decide.fel.e_modul(), din_baza) {
-            (Actiune::Stergere, _, Some(_)) => {
+            (Actiune::Stergere, _, Some(d)) => {
+                if decide.fel.e_modul() {
+                    ale_bazei.push(d.clone());
+                }
                 rand.stare = StareScript::DeSters;
                 rand.rezumat = "exista in baza; scriptul il sterge".into();
             }
@@ -585,34 +615,15 @@ pub fn analizeaza_script(script: &str, baza: &str, obiecte: &[Obiect]) -> Analiz
         randuri.push(rand);
     }
 
-    // Comparatia, printr-un singur `compara`, pe textele cu antetul adus la
-    // `CREATE <FEL> [schema].[nume]`: cuvantul (`ALTER`, `PROC`) si felul in
-    // care e scris numele (`p`, `dbo.p`, `[rap].[p]`) nu sunt modificari.
-    // Numele se rescrie cu acelasi cod ca la deploy. Ce nu apare in rezultat
-    // e identic.
-    let cu_antet = |o: &Obiect| Obiect {
-        definitie: antet_create(&crate::deploy::aplica_create_or_alter(
-            &o.definitie,
-            &o.id(),
-        )),
-        ..o.clone()
-    };
-    let s_cmp: Vec<Obiect> = de_comparat.iter().map(|(_, s, _, _)| cu_antet(s)).collect();
-    let b_cmp: Vec<Obiect> = de_comparat.iter().map(|(_, _, b, _)| cu_antet(b)).collect();
-    // comentariile nu conteaza aici (Mihai, 2026-12-06): un antet de
-    // comentariu pus de script deasupra unui obiect identic nu e o schimbare.
-    // Lista baza-contra-baza le numara in continuare (etapa 30).
-    let fara_comentarii = |o: &[Obiect]| {
-        let mut p = pregateste(o);
-        for x in p.iter_mut() {
-            x.1.comentarii.clear();
-        }
-        p
-    };
+    // Comparatia, printr-un singur `compara`, pe aceleasi forme pe care le
+    // primeste si fereastra (`gata_de_comparat`). Ce nu apare in rezultat e
+    // identic.
+    let s_cmp: Vec<Obiect> = de_comparat.iter().map(|(_, s, _, _)| s.clone()).collect();
+    let b_cmp: Vec<Obiect> = de_comparat.iter().map(|(_, _, b, _)| b.clone()).collect();
     let comparare = compara(
         "script",
-        &fara_comentarii(&s_cmp),
-        &[(baza.to_string(), fara_comentarii(&b_cmp))],
+        &gata_de_comparat(&s_cmp),
+        &[(baza.to_string(), gata_de_comparat(&b_cmp))],
         |_| {},
     );
     for (k, s, _, alte) in &de_comparat {
@@ -654,8 +665,8 @@ pub fn analizeaza_script(script: &str, baza: &str, obiecte: &[Obiect]) -> Analiz
             .into_iter()
             .map(|(l, m)| format!("linia {l}: {m}"))
             .collect(),
-        script: pregateste(&ale_scriptului),
-        baza_obiecte: pregateste(&ale_bazei),
+        script: gata_de_comparat(&ale_scriptului),
+        baza_obiecte: gata_de_comparat(&ale_bazei),
     }
 }
 

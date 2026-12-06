@@ -365,6 +365,9 @@ pub struct Aplicatie {
     /// listei (`selecteaza_cheie`): asa raman valabile toate comenzile care
     /// lucreaza pe selectie.
     taburi: Taburi,
+    /// After e un script (Kit SQL, etapa 36): n-are unde scrie, deci
+    /// ecranul de deploy nu se deschide.
+    fara_deploy: bool,
     /// Ce trebuie spus dupa ultima comanda pe taburi; se sterge la urmatoarea.
     mesaj_tab: Option<MesajTab>,
     /// Arborele listei (etapa 19): ce baze si dosare sunt inchise.
@@ -543,6 +546,7 @@ impl Aplicatie {
             arbore: Arbore::default(),
             plasat_altundeva: None,
             taburi: Taburi::noi(),
+            fara_deploy: false,
             mesaj_tab: None,
         }
     }
@@ -1192,7 +1196,7 @@ impl Aplicatie {
                 }
             }
             Comanda::DeschideDeploy => {
-                if !self.lista.in_plan().is_empty() {
+                if !self.fara_deploy && !self.lista.in_plan().is_empty() {
                     self.ecran = Ecran::Deploy;
                 }
             }
@@ -1666,6 +1670,17 @@ impl Aplicatie {
 
     /// Taburile de dinainte (recomparare, sau din sesiune). Cele ale
     /// obiectelor care nu mai difera se inchid.
+    /// After nu e o baza (Kit SQL): deploy-ul nu se deschide.
+    pub fn fara_deploy(mut self) -> Self {
+        self.fara_deploy = true;
+        self
+    }
+
+    /// `true` cand After e un script si deploy-ul e oprit.
+    pub fn deploy_oprit(&self) -> bool {
+        self.fara_deploy
+    }
+
     pub fn cu_taburi(mut self, mut t: Taburi) -> Self {
         let exista: std::collections::BTreeSet<Cheie> =
             self.lista.obiecte().iter().map(|o| o.cheie()).collect();
@@ -2242,6 +2257,19 @@ mod teste {
                 ("dbo.pB".to_string(), 0, vec![]),
             ]
         );
+    }
+
+    /// Kit SQL: After e un fisier, nu o baza. Planul se poate face, dar
+    /// ecranul de deploy (care scrie pe server) nu se deschide.
+    #[test]
+    fn cu_after_script_deploy_ul_nu_se_deschide() {
+        let mut app = aplicatie().fara_deploy();
+        assert!(app.deploy_oprit());
+        app.comanda(Comanda::Selecteaza(0));
+        app.comanda(Comanda::ComutaInPlan);
+        app.comanda(Comanda::DeschideDeploy);
+        assert_eq!(app.ecran(), Ecran::Lista);
+        assert!(!aplicatie().deploy_oprit());
     }
 
     #[test]

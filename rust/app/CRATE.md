@@ -1,6 +1,6 @@
 # gmotion-app
 
-<!-- api-hash: 492b37c68c33b7d5 -->
+<!-- api-hash: b5226e02bee87208 -->
 
 ## Rol
 
@@ -83,6 +83,7 @@ Binarul (`main.rs`) doar deseneaza si trimite comenzi.
 | `pornire::{obiecte_din_instantaneu, ObiecteInstantaneu}` | obiectele unui instantaneu pentru panoul offline: `linii` (ce se vede) si `texte` (ce intra in panou), pe acelasi indice |
 | `pornire::{fisier_tras, FisierTras}` | unde cade un fisier tras cu mouse-ul: in panoul Before sau After (dupa jumatatea in care e cursorul), sau pe drumul obisnuit al instantaneului daca panoul e inchis |
 | `pornire::citeste(c, progres) -> Citit`, `reciteste(c)` | doar citirea obiectelor, fara comparare: atat ii trebuie garzii de deploy (P4) |
+| `pornire::compara_cu` cu `Conectare::kit`, `Comparata::script`, `Aplicatie::{fara_deploy, deploy_oprit}`, `stare::AmprentaScript`, `Stare::alege_script`, `meniu::ID_KIT` | compararea tintita din zona Kit SQL (etapa 36): Before = baza aleasa, After = scriptul .sql, recitit la fiecare Compara; se citesc si se compara doar obiectele atinse de script, cu acelasi motor; `AmprentaScript` e ce se arata imediat dupa alegerea fisierului (fara baza); deploy-ul e oprit pe o asemenea comparare, fiindca After nu e o baza |
 | `pornire::compara(c) -> Comparata`, `compara_cu(c, progres, continua)`, `Pas`, `ANULAT` | citeste referinta si fiecare baza bifata si compara; `compara_cu` da progresul si se poate anula si in timpul citirii (`progres` intoarce `false`), si in timpul compararii (`continua`, P8). `Comparata::referinta` e baza **cu care a rulat**, nu ce scrie in formular la final (F-A3) |
 
 ## Invariante

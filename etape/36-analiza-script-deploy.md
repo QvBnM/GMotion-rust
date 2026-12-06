@@ -39,8 +39,27 @@ deschis scriptul de mana si comparat obiect cu obiect.
 - [x] `STARE.md` actualizat
 - [x] `JURNAL.md` completat, daca s-a luat vreo decizie
 
-Fereastra (ecranul cu lista din script, din conexiunea deja facuta in
-ecranul de conectare) e pasul urmator, cu macheta inainte: nu intra aici.
+Fereastra (Mihai, 2026-12-06: „da", pe pasii din
+`cercetare/machete/etapa-36/`; criterii scrise inainte de cod):
+
+- [ ] Zona „Kit SQL pe baza" e in grupul de lucru (nu „in curand") si
+      deschide ecranul din `pas5-script-incarcat.png`: in stanga Before,
+      lista bazelor de pe conexiunea Before; in dreapta After, scriptul
+      (tras cu mouse-ul sau „Alege fisier .sql"), cu amprenta lui (obiect,
+      comanda, linia) si avertizarile; jos „Compara N obiecte" si jurnalul.
+      Captura la 1440x900 langa macheta si „da"-ul lui Mihai pe pereche.
+- [ ] „Compara" trece prin **acelasi fir** ca o comparare obisnuita
+      (progres, Anuleaza, Recompara care reciteste scriptul de pe disc) si
+      deschide lista obisnuita: Before = baza, After = scriptul, doar
+      obiectele din script. Verdictele sunt cele din `analizeaza-script`
+      (acelasi `compara`, comentariile nu conteaza).
+- [ ] Ce nu intra in compararea pe text (tabele, date, drepturi, comenzi
+      care ar cadea) apare intr-o banda deasupra listei.
+- [ ] Deploy-ul e oprit cand After e un script (n-are unde scrie).
+- [ ] Bara laterala si marca pe toate ecranele de lucru, editorul inclus;
+      capturile o arata (unealta de captura a editorului o punea lipsa).
+- [ ] Texte in romana si engleza; teste pe calea din `pornire` (instantaneu
+      + script) si pe `ce_lipseste`; `CRATE.md` la zi; poarta verde.
 
 ## Pasi
 
