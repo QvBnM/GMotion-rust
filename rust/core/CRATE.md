@@ -1,6 +1,6 @@
 # gmotion-core
 
-<!-- api-hash: 47895b48d3d5380b -->
+<!-- api-hash: ca2d4023bccda0e6 -->
 
 ## Rol
 
@@ -28,6 +28,14 @@ proiectul.
 | `linii_go(text)` | liniile pe care `sqlcmd` le-ar lua drept separator `GO`, inclusiv `GO -- comentariu` |
 | `Segment`, `Fel` | tipurile rezultatului |
 | `structura::verifica(text) -> Vec<Problema>` (`Problema`, `FelProblema`, `Bloc`) | ce nu se inchide in text: `BEGIN`/`END`, `TRY`/`CATCH`, `CASE`, paranteze, siruri / identificatori / comentarii, `GO`; cu linia; fara fals pozitiv pe obiectele reale din `testsimilitudine.json` (etapa 26) |
+
+### `script`
+| Functie / tip | Ce face |
+|---|---|
+| `instructiuni(script) -> Vec<Instructiune>` | ce obiecte atinge un script de deploy: `CREATE [OR ALTER]` / `ALTER` / `DROP [IF EXISTS]` pe procedura, functie, view, trigger, tabel, sinonim, tip, secventa, schema; batch-urile taiate pe `GO` ca in `sqlcmd`. Doar pe cod: nimic din comentarii sau string-uri; dupa antetul unui modul restul batch-ului e corp (un `CREATE TABLE #t` din procedura nu conteaza); tabelele temporare nu sunt obiecte (etapa 36) |
+| `Instructiune` (`actiune`, `fel`, `schema`, `nume`, `linie`, `text`) | `schema` e `None` cand numele n-are schema; `text` e batch-ul, doar la modulele create sau modificate |
+| `Actiune` (`Creare`, `Modificare`, `CreareSauModificare`, `Stergere`; `cod()`), `FelObiect` (`e_modul()`, `cuvant()`) | |
+| `antet_create(text)` | primul antet de modul adus la `CREATE <FEL>`: `ALTER`, `CREATE OR ALTER`, `PROC` nu mai fac doua versiuni ale aceluiasi corp „diferite". Doar pentru comparare |
 
 ### `normalizare`
 | Functie | Ce face |

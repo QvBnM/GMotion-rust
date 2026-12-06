@@ -31,6 +31,7 @@ pub mod diff;
 pub mod lexer;
 pub mod normalizare;
 pub mod plasare;
+pub mod script;
 pub mod segmentare;
 pub mod seqmatch;
 pub mod structura;
