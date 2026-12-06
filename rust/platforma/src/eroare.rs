@@ -62,6 +62,9 @@ pub enum Eroare {
 
     #[error("[GM-PLAT-015] nu pot inlocui {cale}: {detaliu}")]
     ActualizareInlocuire { cale: String, detaliu: String },
+
+    #[error("[GM-PLAT-016] numele {gazda} nu se rezolva: {detaliu}")]
+    GazdaNerezolvata { gazda: String, detaliu: String },
 }
 
 impl Eroare {
@@ -82,6 +85,7 @@ impl Eroare {
             Eroare::ActualizareManifest { .. } => "GM-PLAT-013",
             Eroare::ActualizareVerificare { .. } => "GM-PLAT-014",
             Eroare::ActualizareInlocuire { .. } => "GM-PLAT-015",
+            Eroare::GazdaNerezolvata { .. } => "GM-PLAT-016",
         }
     }
 }
@@ -178,6 +182,10 @@ mod teste {
             },
             Eroare::ActualizareInlocuire {
                 cale: "c".into(),
+                detaliu: "d".into(),
+            },
+            Eroare::GazdaNerezolvata {
+                gazda: "g".into(),
                 detaliu: "d".into(),
             },
         ];

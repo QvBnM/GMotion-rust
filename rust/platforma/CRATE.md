@@ -1,6 +1,6 @@
 # gmotion-platforma
 
-<!-- api-hash: 78d464fa42fb40ff -->
+<!-- api-hash: b1402468720192a0 -->
 
 ## Rol
 
@@ -24,6 +24,7 @@ unei unelte sta in crate-ul uneltei.
 | Zona | Ce ofera |
 |---|---|
 | `cai` | `director_date`, `director_sesiuni(modul)`, `cale_configurare`, `director_jurnale` |
+| `retea` | `port_deschis(gazda, port, timeout) -> bool`: o conexiune TCP pe oricare adresa a gazdei; numele care nu se rezolva e `GM-PLAT-016`, nu „inchis" (etapa 38) |
 | `protejare` | `protejeaza`, `deprotejeaza`, `e_criptat` |
 | `sesiune` | `Sesiune` (`adauga_baze` — bazele comparate se adauga, nu se inlocuiesc), `Sesiuni::pentru_modul(m)` (si `in_director(m, dir)`, pentru teste fara variabile de mediu) cu `salveaza`, `incarca(server, referinta)`, `sterge(server, referinta)`, `pune_deoparte(server, referinta)` (o sesiune ilizibila se muta in `.corupt-<marcaj>.dat.bak`, nu se scrie peste ea, F-A15), `lista`; `slug`, `slug_sesiune(server, referinta)`, `server_normalizat` (`SRV`, `srv`, `SRV,1433` = acelasi server; o sesiune sub forma exacta veche se muta singura) |
 | `configurare` | `Configurare::citeste/scrie`, cu implicite in cod; `tema` tine modul ferestrei ales cu butonul (`intunecat` / `luminos` / gol); `pliaza_identicul` tine comutatorul din editor (implicit oprit: se vede tot codul); `fereastra` (`[x, y, latime, inaltime]` fizici) si `fereastra_maximizata` tin locul ferestrei la inchidere |
@@ -108,6 +109,7 @@ publica drept `<nume>/<metoda>`.
 | `GM-PLAT-013` | `versiune.json` stricat, alt format, sau fara exe-ul care ruleaza | release-ul `ultima` pe GitHub |
 | `GM-PLAT-014` | exe descarcat cu alta marime / amprenta: nu s-a inlocuit nimic | descarcare intrerupta, proxy care rescrie |
 | `GM-PLAT-015` | exe-ul nu poate fi inlocuit: drepturi pe director, `.vechi` inca in folosinta | directorul aplicatiei |
+| `GM-PLAT-016` | numele dat la verificarea porturilor nu se rezolva (DNS, greseala de tipar) | `src/retea.rs` |
 
 ## Testare
 

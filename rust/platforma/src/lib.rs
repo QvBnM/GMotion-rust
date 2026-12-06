@@ -9,6 +9,7 @@
 //! - [`eroare`] — coduri stabile `GM-PLAT-*`;
 //! - [`cai`] — unde stau datele pe disc;
 //! - [`protejare`] — DPAPI pe Windows, marcaj clar in dezvoltare;
+//! - [`retea`] — daca un port TCP raspunde (verificarile de upgrade);
 //! - [`sesiune`] — progres salvat, cu spatiu de nume per modul;
 //! - [`configurare`] — ce se schimba fara recompilare;
 //! - [`csv`] — campurile CSV pentru Excel, comune exporturilor;
@@ -26,6 +27,7 @@ pub mod eroare;
 pub mod jurnal;
 pub mod modul;
 pub mod protejare;
+pub mod retea;
 pub mod sesiune;
 pub mod timp;
 
