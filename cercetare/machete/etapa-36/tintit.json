@@ -1,0 +1,72 @@
+{
+ "versiune": 1,
+ "server": "srv-prod",
+ "creat": "2026-12-06T14:32:00Z",
+ "nota": "comparare tintita: Before = baza, After = deploy_4.12.sql",
+ "baze": {
+  "CharismaProd": [
+   {
+    "schema": "dbo",
+    "nume": "pFactura",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE [dbo].[pFactura]\r\n @Id int\r\nAS\r\nBEGIN\r\n SET NOCOUNT ON\r\n SELECT * FROM Factura WHERE Id = @Id\r\nEND",
+    "setari": {
+     "ansi_nulls": true,
+     "quoted_identifier": true
+    }
+   },
+   {
+    "schema": "dbo",
+    "nume": "vClient",
+    "tip": "V",
+    "definitie": "CREATE VIEW dbo.vClient AS SELECT Id, Nume FROM Client"
+   },
+   {
+    "schema": "dbo",
+    "nume": "fTotal",
+    "tip": "FN",
+    "definitie": "CREATE FUNCTION dbo.fTotal(@x int) RETURNS int AS BEGIN RETURN @x * 2 END"
+   },
+   {
+    "schema": "dbo",
+    "nume": "trgFactura",
+    "tip": "TR",
+    "definitie": "CREATE TRIGGER dbo.trgFactura ON dbo.Factura AFTER INSERT AS SET NOCOUNT ON"
+   }
+  ],
+  "deploy_4.12.sql": [
+   {
+    "schema": "dbo",
+    "nume": "pFactura",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE [dbo].[pFactura]\r\n @Id int\r\nAS\r\nBEGIN\r\n SET NOCOUNT ON\r\n SELECT Id, Total, Moneda FROM Factura WHERE Id = @Id\r\nEND",
+    "setari": {
+     "ansi_nulls": true,
+     "quoted_identifier": true
+    }
+   },
+   {
+    "schema": "dbo",
+    "nume": "vClient",
+    "tip": "V",
+    "definitie": "CREATE VIEW dbo.vClient AS SELECT Id, Nume FROM Client"
+   },
+   {
+    "schema": "dbo",
+    "nume": "fTotalCuTva",
+    "tip": "FN",
+    "definitie": "CREATE FUNCTION dbo.fTotalCuTva (@x decimal(18,2)) RETURNS decimal(18,2)\nAS BEGIN RETURN @x * 1.19 END",
+    "setari": {
+     "ansi_nulls": true,
+     "quoted_identifier": true
+    }
+   },
+   {
+    "schema": "dbo",
+    "nume": "trgFactura",
+    "tip": "TR",
+    "definitie": "CREATE TRIGGER dbo.trgFactura ON dbo.Factura AFTER INSERT AS SET NOCOUNT ON"
+   }
+  ]
+ }
+}

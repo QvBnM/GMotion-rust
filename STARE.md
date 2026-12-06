@@ -61,10 +61,12 @@ Imi trebuie iesirea. Daca scrie „modificat" la o procedura despre care stii
 ca e identica, trimite si `gmotion instantaneu --baze BAZA -o b.json`: asa
 devine test.
 
-**Urmatorul pas:** ecranul din fereastra (din conexiunea facuta in ecranul de
-conectare: alegi baza, incarci scriptul, vezi lista; dublu clic deschide
-editorul: Before = baza, After = scriptul). Macheta: `cercetare/machete/etapa-36/`, asteapta „da"-ul lui Mihai). Intai macheta si „da"-ul pe ea (CLAUDE.md
-§10).
+**Urmatorul pas:** in fereastra, **compararea obisnuita, tintita** (Mihai,
+2026-12-06), nu un ecran nou: scriptul da amprenta, din baza se citesc doar
+obiectele ei, Before = baza, After = scriptul, aceeasi lista si acelasi
+editor, cu bara laterala. Captura reala: `cercetare/machete/etapa-36/`.
+De hotarat cu Mihai: unde apar tabelele, datele, drepturile si comenzile
+care ar cadea (nu intra in compararea pe text).
 
 **Ramase din etapa 35 (inchisa fara proba):** clicul real pe butonul de
 actualizare din bara, descarcarea si repornirea pe Windows; „da"-ul pe
