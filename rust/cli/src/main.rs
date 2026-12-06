@@ -470,6 +470,59 @@ enum ActiuneUpgrade {
         #[arg(long, value_name = "MS", default_value_t = 2000)]
         timeout_port: u64,
     },
+
+    /// Pachetul pentru productie: pasii din ghid ca fisiere numerotate
+    /// (triggere, licenta, ordinea triggerelor), personalizarile suprascrise
+    /// refacute din textele finale din editor (Before = MARTOR, After =
+    /// UPGRADE), scripturile clientului, lista de bifat si manifestul.
+    Pachet {
+        #[command(flatten)]
+        sursa: ArgumenteSursa,
+
+        /// Copia productiei de dinainte de upgrade.
+        #[arg(long, value_name = "BAZA")]
+        martor: String,
+
+        /// Copia pe care a rulat deployer-ul.
+        #[arg(long, value_name = "BAZA")]
+        upgrade: String,
+
+        /// Numele bazei de productie: fiecare script intra in ea si se
+        /// opreste daca nu ajunge acolo.
+        #[arg(long, value_name = "BAZA")]
+        productie: String,
+
+        /// Gazda License Server-ului (`host` sau `host:port`, implicit portul
+        /// 15151). Implicit: cea din extended property LicensingServer de pe
+        /// UPGRADE.
+        #[arg(long, value_name = "GAZDA")]
+        licenta: Option<String>,
+
+        /// Directorul cu scripturile clientului (.sql), rulate in ordinea
+        /// numelor; se copiaza octet cu octet.
+        #[arg(long, value_name = "DIR")]
+        scripturi: Option<PathBuf>,
+
+        /// Unde se scrie pachetul (implicit pachet_<productie>_<data>).
+        #[arg(short, long, value_name = "DIR")]
+        director: Option<PathBuf>,
+
+        /// Cate obiecte modificate aproape deodata fac un val de instalare.
+        #[arg(long, value_name = "N", default_value_t = 50)]
+        val_min: usize,
+
+        /// Golul maxim, in secunde, intre doua modificari din acelasi val.
+        #[arg(long, value_name = "SECUNDE", default_value_t = 120)]
+        val_gol: i64,
+    },
+
+    /// Integritatea unui pachet scris de `upgrade pachet`: fiecare fisier
+    /// are amprenta din manifest si nu e nimic in plus (altfel GM-CLI-011).
+    VerificaPachet {
+        /// Directorul pachetului.
+        #[arg(short, long, value_name = "DIR")]
+        director: PathBuf,
+    },
 }
 
 fn main() -> std::process::ExitCode {
@@ -562,6 +615,38 @@ fn main() -> std::process::ExitCode {
             std::time::Duration::from_millis(*timeout_port),
             format,
         ),
+        Comanda::Upgrade {
+            actiune:
+                ActiuneUpgrade::Pachet {
+                    sursa,
+                    martor,
+                    upgrade,
+                    productie,
+                    licenta,
+                    scripturi,
+                    director,
+                    val_min,
+                    val_gol,
+                },
+        } => comenzi::upgrade_pachet(
+            sursa,
+            &comenzi::OptiuniPachet {
+                martor,
+                upgrade,
+                productie,
+                licenta: licenta.as_deref(),
+                scripturi: scripturi.as_deref(),
+                director: director.clone(),
+                praguri: gmotion_modul_upgrade::Praguri {
+                    minim_obiecte: *val_min,
+                    gol_maxim_s: *val_gol,
+                },
+            },
+            format,
+        ),
+        Comanda::Upgrade {
+            actiune: ActiuneUpgrade::VerificaPachet { director },
+        } => comenzi::upgrade_verifica_pachet(director, format),
         Comanda::Revizuire {
             sursa,
             referinta,

@@ -3030,3 +3030,244 @@ fn upgrade_verifica_porturile_si_lipsa_starii() {
     assert!(v["stari_upgrade"].get("MARTOR_X").is_none());
     std::fs::remove_dir_all(&d).ok();
 }
+
+/// Etapa 39, pe binar: pachetul pentru productie cu un text final facut cu
+/// `gmotion editare`, scripturile clientului, licenta din UPGRADE, scrierea
+/// intreg-sau-deloc si verificarea integritatii.
+#[test]
+fn upgrade_pachet_cu_textul_final_din_editare() {
+    let d = dir("pachet");
+    let inst = d.join("inst.json");
+    scrie_instantaneu_upgrade(&inst);
+    // starea UPGRADE, cu gazda licentei, si o a doua personalizare suprascrisa
+    let mut v: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&inst).unwrap()).unwrap();
+    let ob = |n: &str, corp: &str, modificat: &str| {
+        serde_json::json!({
+            "schema": "dbo", "nume": n, "tip": "P",
+            "definitie": format!("CREATE PROCEDURE dbo.{n} AS\n{corp}"),
+            "modificat": modificat,
+        })
+    };
+    v["baze"]["MARTOR_X"].as_array_mut().unwrap().push(ob(
+        "pAltul",
+        "SELECT 'tot al meu'",
+        "2024-08-01 10:00:00",
+    ));
+    v["baze"]["UPGRADE_X"].as_array_mut().unwrap().push(ob(
+        "pAltul",
+        "SELECT 'nou'",
+        "2026-12-01 10:00:02",
+    ));
+    v["evenimente"]["UPGRADE_X"]
+        .as_array_mut()
+        .unwrap()
+        .push(serde_json::json!({"obiect": "pAltul", "program": "CharismaDatabaseDeployer"}));
+    v["stari_upgrade"] = serde_json::json!({"UPGRADE_X": {
+        "colatie_server": "SQL_Latin1_General_CP1_CS_AS",
+        "colatie_baza": "SQL_Latin1_General_CP1_CS_AS",
+        "licensing_server": "LICSRV:15151",
+        "triggere": []
+    }});
+    std::fs::write(&inst, serde_json::to_string(&v).unwrap()).unwrap();
+    let i = inst.to_str().unwrap();
+    let date = d.join("date");
+    let scr = d.join("scripturi");
+    std::fs::create_dir_all(&scr).unwrap();
+    std::fs::write(scr.join("02 modele de contare.sql"), b"SELECT 2").unwrap();
+    std::fs::write(scr.join("01_update_Attribute.sql"), [0xFF, 0xFE, b'x', 0]).unwrap();
+    std::fs::write(scr.join("nota.txt"), b"nu e script").unwrap();
+
+    // textul final pentru pClient: versiunea noua plus personalizarea
+    let final_ = d.join("final.sql");
+    std::fs::write(
+        &final_,
+        "CREATE PROCEDURE dbo.pClient AS\nSELECT 'versiunea noua', 'personalizat'",
+    )
+    .unwrap();
+    let o = ruleaza_in(
+        &[
+            "editare",
+            "--sursa",
+            i,
+            "--referinta",
+            "MARTOR_X",
+            "--baza",
+            "UPGRADE_X",
+            "--obiect",
+            "dbo.pClient",
+            "--din-fisier",
+            final_.to_str().unwrap(),
+        ],
+        Some(&date),
+    );
+    assert!(o.status.success(), "{}", err(&o));
+
+    let pk = d.join("pachet");
+    let p = pk.to_str().unwrap();
+    let pachet = |extra: &[&str]| {
+        let mut a = vec![
+            "--json",
+            "upgrade",
+            "pachet",
+            "--sursa",
+            i,
+            "--martor",
+            "MARTOR_X",
+            "--upgrade",
+            "UPGRADE_X",
+            "--productie",
+            "PROD_X",
+            "--val-min",
+            "5",
+        ];
+        a.extend(extra);
+        ruleaza_in(&a, Some(&date))
+    };
+    let o = pachet(&["--scripturi", scr.to_str().unwrap(), "-d", p]);
+    assert!(o.status.success(), "{}", err(&o));
+    let v: serde_json::Value = serde_json::from_str(&out(&o)).expect("doar JSON");
+    let m = &v["manifest"];
+    assert_eq!(m["refacute"], serde_json::json!(["dbo.pClient"]), "{v}");
+    assert_eq!(m["nerefacute"], serde_json::json!(["dbo.pAltul"]), "{v}");
+    let numere: Vec<u64> = m["pasi"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|x| x["numar"].as_u64().unwrap())
+        .collect();
+    assert_eq!(numere, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    assert!(
+        err(&o).contains("n-au text final in editor: dbo.pAltul"),
+        "{}",
+        err(&o)
+    );
+
+    // obiectul refacut: textul final, pe productie, cu garda; revenirea
+    // reface versiunea noua
+    let sql = std::fs::read_to_string(pk.join("09-obiecte-refacute/deploy_complet.sql")).unwrap();
+    assert!(
+        sql.contains("SELECT 'versiunea noua', 'personalizat'"),
+        "{sql}"
+    );
+    assert!(
+        sql.contains("USE [PROD_X];") && sql.contains("IF DB_NAME() <> N'PROD_X'"),
+        "{sql}"
+    );
+    assert!(!sql.contains("UPGRADE_X]"), "{sql}");
+    assert!(!sql.contains("pAltul"), "{sql}");
+    let rev = std::fs::read_to_string(pk.join("09-obiecte-refacute/revenire/PROD_X.sql")).unwrap();
+    assert!(rev.contains("SELECT 'versiunea noua'"), "{rev}");
+    assert!(!rev.contains("'personalizat'"), "{rev}");
+    // licenta din UPGRADE, scripturile clientului octet cu octet, fara .txt
+    let lic = std::fs::read_to_string(pk.join("06-licenta.sql")).unwrap();
+    assert!(lic.contains("N'LICSRV:15151'"), "{lic}");
+    assert_eq!(
+        std::fs::read(pk.join("10-scripturi-client/01-01_update_Attribute.sql")).unwrap(),
+        [0xFF, 0xFE, b'x', 0]
+    );
+    assert!(pk
+        .join("10-scripturi-client/02-02_modele_de_contare.sql")
+        .exists());
+    assert_eq!(
+        std::fs::read_dir(pk.join("10-scripturi-client"))
+            .unwrap()
+            .count(),
+        2
+    );
+    let citeste = std::fs::read_to_string(pk.join("00-CITESTE.txt")).unwrap();
+    assert!(
+        citeste.contains("NEREFACUTE") && citeste.contains("dbo.pAltul"),
+        "{citeste}"
+    );
+    // nimic ramas din directorul de lucru
+    let ramase: Vec<_> = std::fs::read_dir(&d)
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .filter(|e| e.file_name().to_string_lossy().contains("gmotion-lucru"))
+        .collect();
+    assert!(ramase.is_empty());
+
+    // integritatea: intact, apoi un fisier schimbat si unul strecurat
+    let vp = |json: bool| {
+        let mut a: Vec<&str> = if json { vec!["--json"] } else { vec![] };
+        a.extend(["upgrade", "verifica-pachet", "-d", p]);
+        ruleaza(&a)
+    };
+    let o = vp(false);
+    assert!(o.status.success(), "{}", err(&o));
+    assert!(out(&o).contains("Intact"), "{}", out(&o));
+    let f = pk.join("08-ordine-triggere.sql");
+    let mut b = std::fs::read(&f).unwrap();
+    b.push(b' ');
+    std::fs::write(&f, b).unwrap();
+    std::fs::write(pk.join("strecurat.sql"), b"DROP TABLE Document").unwrap();
+    let o = vp(true);
+    assert!(!o.status.success());
+    assert!(err(&o).contains("GM-CLI-011"), "{}", err(&o));
+    let v: serde_json::Value = serde_json::from_str(&out(&o)).expect("doar JSON");
+    assert_eq!(v["probleme"].as_array().unwrap().len(), 2, "{v}");
+
+    // un director negol nu se atinge
+    let o = pachet(&["-d", p]);
+    assert!(!o.status.success());
+    assert!(err(&o).contains("GM-CLI-007"), "{}", err(&o));
+    assert!(pk.join("strecurat.sql").exists());
+
+    // pAltul pastrat pe versiunea noua (text final = versiunea din UPGRADE):
+    // nu mai e nerefacut si nu intra in deploy
+    let nou = d.join("nou.sql");
+    std::fs::write(&nou, "CREATE PROCEDURE dbo.pAltul AS\nSELECT 'nou'").unwrap();
+    let o = ruleaza_in(
+        &[
+            "editare",
+            "--sursa",
+            i,
+            "--referinta",
+            "MARTOR_X",
+            "--baza",
+            "UPGRADE_X",
+            "--obiect",
+            "dbo.pAltul",
+            "--din-fisier",
+            nou.to_str().unwrap(),
+        ],
+        Some(&date),
+    );
+    assert!(o.status.success(), "{}", err(&o));
+    let pk2 = d.join("pachet2");
+    let o = pachet(&["-d", pk2.to_str().unwrap(), "--licenta", "10.0.0.5"]);
+    assert!(o.status.success(), "{}", err(&o));
+    let v: serde_json::Value = serde_json::from_str(&out(&o)).unwrap();
+    assert_eq!(v["manifest"]["nerefacute"], serde_json::json!([]), "{v}");
+    assert_eq!(
+        v["manifest"]["pastrate_versiune_noua"],
+        serde_json::json!(["dbo.pAltul"]),
+        "{v}"
+    );
+    let sql = std::fs::read_to_string(pk2.join("09-obiecte-refacute/deploy_complet.sql")).unwrap();
+    assert!(!sql.contains("pAltul"), "{sql}");
+    assert!(std::fs::read_to_string(pk2.join("06-licenta.sql"))
+        .unwrap()
+        .contains("N'10.0.0.5:15151'"));
+
+    // nume de productie pe doua randuri: refuzat
+    let o = ruleaza_in(
+        &[
+            "upgrade",
+            "pachet",
+            "--sursa",
+            i,
+            "--martor",
+            "MARTOR_X",
+            "--upgrade",
+            "UPGRADE_X",
+            "--productie",
+            "A\nB",
+        ],
+        Some(&date),
+    );
+    assert!(!o.status.success());
+    assert!(err(&o).contains("GM-CLI-001"), "{}", err(&o));
+    std::fs::remove_dir_all(&d).ok();
+}

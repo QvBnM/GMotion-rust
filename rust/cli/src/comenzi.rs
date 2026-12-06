@@ -690,6 +690,408 @@ pub fn upgrade_verifica(
     }
 }
 
+/// Optiunile lui `upgrade pachet`.
+pub struct OptiuniPachet<'a> {
+    pub martor: &'a str,
+    pub upgrade: &'a str,
+    pub productie: &'a str,
+    pub licenta: Option<&'a str>,
+    pub scripturi: Option<&'a Path>,
+    pub director: Option<PathBuf>,
+    pub praguri: gmotion_modul_upgrade::Praguri,
+}
+
+/// Fisierele dintr-un director, recursiv: cale relativa cu `/` -> octeti.
+fn fisiere_din(radacina: &Path) -> Result<std::collections::BTreeMap<String, Vec<u8>>, String> {
+    fn adauga(
+        dir: &Path,
+        prefix: &str,
+        out: &mut std::collections::BTreeMap<String, Vec<u8>>,
+    ) -> std::io::Result<()> {
+        for intrare in std::fs::read_dir(dir)? {
+            let intrare = intrare?;
+            let nume = intrare.file_name().to_string_lossy().to_string();
+            let rel = if prefix.is_empty() {
+                nume
+            } else {
+                format!("{prefix}/{nume}")
+            };
+            let fel = intrare.file_type()?;
+            if fel.is_dir() {
+                adauga(&intrare.path(), &rel, out)?;
+            } else if fel.is_file() {
+                out.insert(rel, std::fs::read(intrare.path())?);
+            } else {
+                // o legatura simbolica intr-un pachet nu e scrisa de GMotion
+                out.insert(rel, Vec::new());
+            }
+        }
+        Ok(())
+    }
+    let mut out = std::collections::BTreeMap::new();
+    adauga(radacina, "", &mut out).map_err(|e| {
+        format!(
+            "[GM-CLI-003] {} nu se citeste: {e}",
+            afisare::fara_control(&radacina.display().to_string())
+        )
+    })?;
+    Ok(out)
+}
+
+/// Scripturile clientului dintr-un director: `.sql`, in ordinea numelor.
+fn scripturi_client(dir: &Path) -> Result<Vec<(String, Vec<u8>)>, String> {
+    let eroare = |e: std::io::Error| {
+        format!(
+            "[GM-CLI-003] directorul de scripturi {} nu se citeste: {e}",
+            afisare::fara_control(&dir.display().to_string())
+        )
+    };
+    let mut v = Vec::new();
+    for intrare in std::fs::read_dir(dir).map_err(eroare)? {
+        let intrare = intrare.map_err(eroare)?;
+        let nume = intrare.file_name().to_string_lossy().to_string();
+        if intrare.file_type().map_err(eroare)?.is_file() && nume.to_lowercase().ends_with(".sql") {
+            v.push((nume, std::fs::read(intrare.path()).map_err(eroare)?));
+        }
+    }
+    v.sort_by(|a, b| {
+        a.0.to_lowercase()
+            .cmp(&b.0.to_lowercase())
+            .then(a.0.cmp(&b.0))
+    });
+    if v.is_empty() {
+        return Err(format!(
+            "[GM-CLI-005] in {} nu e niciun fisier .sql",
+            afisare::fara_control(&dir.display().to_string())
+        ));
+    }
+    Ok(v)
+}
+
+/// Pachetul pentru productie (etapa 39): analiza MARTOR / UPGRADE, textele
+/// finale din editor pentru personalizarile suprascrise (scrise prin
+/// deploy-ul modulului 1, pe numele bazei de productie), pasii din ghid si
+/// manifestul. Directorul apare intreg sau deloc.
+pub fn upgrade_pachet(
+    args: &ArgumenteSursa,
+    o: &OptiuniPachet,
+    format: Format,
+) -> Result<(), String> {
+    use gmotion_modul_upgrade as upgrade;
+    use gmotion_platforma::Modul;
+    let (martor, upgrade_b, productie) = (o.martor, o.upgrade, o.productie);
+    if martor.eq_ignore_ascii_case(upgrade_b) {
+        return Err("[GM-CLI-001] --martor si --upgrade trebuie sa fie baze diferite".into());
+    }
+    if productie.trim().is_empty() || productie.chars().any(char::is_control) {
+        return Err("[GM-CLI-001] --productie trebuie sa fie numele unei baze, pe un rand".into());
+    }
+    if o.praguri.minim_obiecte == 0 || o.praguri.gol_maxim_s <= 0 {
+        return Err("[GM-CLI-001] --val-min si --val-gol trebuie sa fie mai mari ca 0".into());
+    }
+    let m = upgrade::ModulUpgrade;
+    m.cerinte()
+        .verifica(m.nume(), martor, &[upgrade_b.to_string()])
+        .map_err(|e| e.to_string())?;
+    let director = o.director.clone().unwrap_or_else(|| {
+        PathBuf::from(format!(
+            "pachet_{}_{}",
+            productie.replace(|c: char| !c.is_ascii_alphanumeric(), "_"),
+            acum_compact()
+        ))
+    });
+    // un director existent si negol nu se atinge: ar amesteca doua pachete
+    if std::fs::read_dir(&director).is_ok_and(|mut d| d.next().is_some()) {
+        return Err(format!(
+            "[GM-CLI-007] {} exista si nu e gol; alege alt --director",
+            afisare::fara_control(&director.display().to_string())
+        ));
+    }
+    let scripturi = match o.scripturi {
+        Some(d) => scripturi_client(d)?,
+        None => Vec::new(),
+    };
+
+    let mut s = args.deschide()?;
+    let disponibile = s.baze().map_err(|e| e.to_string())?;
+    for b in [martor, upgrade_b] {
+        if !disponibile.iter().any(|d| d == b) {
+            return Err(format!(
+                "[GM-CLI-005] baza {:?} nu exista in sursa data. Disponibile: {}",
+                afisare::fara_control(b),
+                afisare::fara_control(&disponibile.join(", "))
+            ));
+        }
+    }
+    let nume = [martor.to_string(), upgrade_b.to_string()];
+    let mut citite = s
+        .obiecte_multe(&nume, &mut |i, n, baza| {
+            if !baza.is_empty() {
+                format.progres(&format!("[{}/{n}] citesc {baza}...", i + 1));
+            }
+        })
+        .map_err(|e| e.to_string())?;
+    let (_, ob_u) = citite.pop().ok_or("[GM-CLI-008] UPGRADE nu s-a citit")?;
+    let (_, ob_m) = citite.pop().ok_or("[GM-CLI-008] MARTOR nu s-a citit")?;
+    format.progres("Citesc evenimentele DDL...");
+    let ev_m = s.evenimente_ddl(martor).map_err(|e| e.to_string())?;
+    let ev_u = s.evenimente_ddl(upgrade_b).map_err(|e| e.to_string())?;
+    // gazda licentei: cea data, altfel cea de pe UPGRADE (configuratorul a
+    // pus-o acolo); o sursa fara starea bazei nu e o eroare aici
+    let licenta: Option<String> = match o.licenta {
+        Some(g) if !g.trim().is_empty() => Some(g.trim().to_string()),
+        Some(_) => None,
+        None => s
+            .stare_upgrade(upgrade_b)
+            .ok()
+            .and_then(|st| st.licensing_server),
+    };
+    let a = upgrade::analizeaza(&ob_m, &ev_m, &ob_u, &ev_u, &o.praguri);
+
+    // compararea modulului 1, Before = MARTOR, After = UPGRADE: textele
+    // finale din editor sunt salvate pe ea
+    let ref_ob = modul::pregateste(&ob_m);
+    let altele = vec![(upgrade_b.to_string(), modul::pregateste(&ob_u))];
+    let comparare = modul::compara(martor, &ref_ob, &altele, |_| {});
+    let (_, editari) = salvate(args, martor)?;
+    let texte = editari.pentru_deploy(&comparare.randuri);
+    let suprascrise: Vec<&str> = a
+        .randuri
+        .iter()
+        .filter(|r| r.clasa == upgrade::Clasa::CustomSuprascris)
+        .map(|r| r.id.as_str())
+        .collect();
+    let e_suprascris = |obiect: &str| suprascrise.iter().any(|x| x.eq_ignore_ascii_case(obiect));
+    let mut refacute = Vec::new();
+    let mut pastrate = Vec::new();
+    for ((baza, obiect), text) in &texte {
+        if baza != upgrade_b || !e_suprascris(obiect) {
+            continue;
+        }
+        let nou = altele[0].1.get(obiect).map(|x| x.definitie.as_str());
+        if nou.is_some_and(|n| gmotion_core::normalizeaza(n) == gmotion_core::normalizeaza(text)) {
+            pastrate.push(obiect.clone());
+        } else {
+            refacute.push(obiect.clone());
+        }
+    }
+    for (baza, obiect) in editari.cazute(&comparare.randuri) {
+        if baza == upgrade_b && e_suprascris(&obiect) {
+            format.progres(&format!(
+                "Atentie: textul final pentru {obiect} e facut pe alta versiune a lui; nu intra in pachet."
+            ));
+        }
+    }
+
+    // obiectele refacute: acelasi deploy ca in modulul 1, dar pe numele bazei
+    // de productie
+    let lucru = {
+        static CONTOR: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let n = CONTOR.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let mut nume = director.file_name().unwrap_or_default().to_os_string();
+        nume.push(format!(".gmotion-lucru-{}-{n}", std::process::id()));
+        director.with_file_name(nume)
+    };
+    let scrie_tot = || -> Result<upgrade::Pachet, String> {
+        let eroare = |c: &Path, e: std::io::Error| {
+            format!(
+                "[GM-CLI-007] {} nu se scrie: {e}",
+                afisare::fara_control(&c.display().to_string())
+            )
+        };
+        if let Some(p) = lucru.parent().filter(|p| !p.as_os_str().is_empty()) {
+            std::fs::create_dir_all(p).map_err(|e| eroare(p, e))?;
+        }
+        std::fs::create_dir(&lucru).map_err(|e| eroare(&lucru, e))?;
+        let mut fisiere_refacute = Vec::new();
+        if !refacute.is_empty() {
+            let plan = modul::Plan::din_comparare(
+                &comparare,
+                &ref_ob,
+                &altele,
+                |r| r.baza == upgrade_b && refacute.contains(&r.obiect),
+                &acum(),
+            )
+            .cu_texte_finale(&texte);
+            // o singura tinta (UPGRADE), deci o singura cheie: devine productia
+            fn redenumeste<T>(
+                v: std::collections::BTreeMap<String, T>,
+                productie: &str,
+            ) -> std::collections::BTreeMap<String, T> {
+                v.into_values()
+                    .map(|x| (productie.to_string(), x))
+                    .collect()
+            }
+            let pe_baza = redenumeste(
+                plan.de_deployat_cu_tinte(&ref_ob, &altele, &texte)
+                    .map_err(|e| e.to_string())?,
+                productie,
+            );
+            let revenire = redenumeste(plan.revenire(&ref_ob, &altele), productie);
+            let dir_ref = lucru.join(upgrade::pachet::DIR_REFACUTE);
+            modul::deploy::scrie_cu_revenire(
+                &dir_ref,
+                martor,
+                &pe_baza,
+                &revenire,
+                modul::ModImpartire::Unul,
+                plan.sarite,
+                &acum(),
+            )
+            .map_err(|e| e.to_string())?;
+            fisiere_refacute = fisiere_din(&dir_ref)?
+                .into_iter()
+                .map(|(cale, octeti)| upgrade::pachet::Fisier { cale, octeti })
+                .collect();
+        }
+        let generat_de = format!("GMotion {}", env!("CARGO_PKG_VERSION"));
+        let creat = acum();
+        let p = upgrade::construieste(&upgrade::IntrarePachet {
+            martor,
+            upgrade: upgrade_b,
+            productie,
+            analiza: &a,
+            licenta: licenta.as_deref(),
+            fisiere_refacute,
+            refacute: refacute.clone(),
+            pastrate_versiune_noua: pastrate.clone(),
+            scripturi: scripturi.clone(),
+            creat: &creat,
+            generat_de: &generat_de,
+        });
+        for f in &p.fisiere {
+            if f.cale.starts_with(upgrade::pachet::DIR_REFACUTE) {
+                continue; // scrise deja de deploy, cu aceiasi octeti
+            }
+            let cale = lucru.join(&f.cale);
+            if let Some(d) = cale.parent() {
+                std::fs::create_dir_all(d).map_err(|e| eroare(d, e))?;
+            }
+            std::fs::write(&cale, &f.octeti).map_err(|e| eroare(&cale, e))?;
+        }
+        // ce e pe disc e exact ce spune manifestul, inainte de a-l arata
+        let pr = upgrade::verifica_pachet(&p.manifest, &fisiere_din(&lucru)?);
+        if !pr.is_empty() {
+            return Err(format!(
+                "[GM-CLI-011] pachetul scris nu corespunde manifestului: {pr:?}"
+            ));
+        }
+        if director.exists() {
+            std::fs::remove_dir(&director).map_err(|e| eroare(&director, e))?;
+        }
+        std::fs::rename(&lucru, &director).map_err(|e| eroare(&director, e))?;
+        Ok(p)
+    };
+    let p = match scrie_tot() {
+        Ok(p) => p,
+        Err(e) => {
+            std::fs::remove_dir_all(&lucru).ok();
+            return Err(e);
+        }
+    };
+
+    let mf = &p.manifest;
+    format.progres(&format!(
+        "Scris pachetul {} ({} fisiere, {} pasi). Personalizari suprascrise: {} refacute, {} pastrate pe versiunea noua, {} nerefacute.",
+        director.display(),
+        p.fisiere.len(),
+        mf.pasi.len(),
+        mf.refacute.len(),
+        mf.pastrate_versiune_noua.len(),
+        mf.nerefacute.len()
+    ));
+    if !mf.nerefacute.is_empty() {
+        format.progres(&format!(
+            "Atentie: {} personalizari suprascrise n-au text final in editor: {}. \
+             Refa-le in GMotion (Before = {martor}, After = {upgrade_b}) si refa pachetul.",
+            mf.nerefacute.len(),
+            if mf.nerefacute.len() > 5 {
+                format!(
+                    "{} si inca {}",
+                    mf.nerefacute[..5].join(", "),
+                    mf.nerefacute.len() - 5
+                )
+            } else {
+                mf.nerefacute.join(", ")
+            }
+        ));
+    }
+    if licenta.is_none() {
+        format.progres("Atentie: fara gazda License Server-ului (--licenta), pasul 6 lipseste.");
+    }
+    match format {
+        Format::Json => afisare::scrie_json(&serde_json::json!({
+            "director": director.display().to_string(),
+            "manifest": mf,
+        }))
+        .map_err(|e| e.to_string()),
+        Format::Text => {
+            let t = String::from_utf8_lossy(&p.fisiere[0].octeti).replace("\r\n", "\n");
+            afisare::bucata(&t);
+            Ok(())
+        }
+    }
+}
+
+/// Integritatea unui pachet: fiecare fisier din manifest exista, cu aceeasi
+/// amprenta, si nu e nimic in plus. Altfel `GM-CLI-011`.
+pub fn upgrade_verifica_pachet(director: &Path, format: Format) -> Result<(), String> {
+    use gmotion_modul_upgrade as upgrade;
+    let cale = director.join(upgrade::pachet::MANIFEST);
+    let text = std::fs::read_to_string(&cale).map_err(|e| {
+        format!(
+            "[GM-CLI-003] nu pot citi {}: {e}",
+            afisare::fara_control(&cale.display().to_string())
+        )
+    })?;
+    let m: upgrade::Manifest = serde_json::from_str(&text).map_err(|e| {
+        format!(
+            "[GM-CLI-004] {} nu e un manifest valid: {e}",
+            afisare::fara_control(&cale.display().to_string())
+        )
+    })?;
+    let pr = upgrade::verifica_pachet(&m, &fisiere_din(director)?);
+    let n: usize = m.pasi.iter().map(|p| p.fisiere.len()).sum();
+    match format {
+        Format::Json => afisare::scrie_json(&serde_json::json!({
+            "director": director.display().to_string(),
+            "productie": m.productie,
+            "fisiere": n,
+            "probleme": pr,
+        }))
+        .map_err(|e| e.to_string())?,
+        Format::Text => {
+            let mut t = format!(
+                "Pachet {} -> {}, facut {}: {n} fisiere in manifest.\n",
+                afisare::fara_control(&m.upgrade),
+                afisare::fara_control(&m.productie),
+                afisare::fara_control(&m.creat)
+            );
+            if pr.is_empty() {
+                t.push_str("Intact: fiecare fisier are amprenta din manifest.\n");
+            }
+            for x in &pr {
+                let (fel, c) = match x {
+                    upgrade::pachet::ProblemaPachet::Lipsa(c) => ("lipseste", c),
+                    upgrade::pachet::ProblemaPachet::Schimbat(c) => ("schimbat", c),
+                    upgrade::pachet::ProblemaPachet::InPlus(c) => ("in plus  ", c),
+                };
+                t.push_str(&format!("  {fel}  {}\n", afisare::fara_control(c)));
+            }
+            afisare::bucata(&t);
+        }
+    }
+    if pr.is_empty() {
+        Ok(())
+    } else {
+        Err(format!(
+            "[GM-CLI-011] pachetul din {} nu e cum a fost scris: {} probleme",
+            afisare::fara_control(&director.display().to_string()),
+            pr.len()
+        ))
+    }
+}
+
 /// In ce difera fiecare obiect **diferit** si cate linii se misca. Numai
 /// pentru `Diferit`: la `Lipsa` / `Extra` / `Criptat` nu exista cu ce compara.
 fn detalii_randuri(r: &Rulare) -> afisare::Detalii {
