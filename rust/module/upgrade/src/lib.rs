@@ -13,11 +13,13 @@ pub mod clasificare;
 pub mod export;
 pub mod modul;
 pub mod valuri;
+pub mod verificari;
 
 pub use clasificare::{analizeaza, Analiza, Clasa, Rand, DEPLOYER};
 pub use export::csv;
 pub use modul::ModulUpgrade;
 pub use valuri::{secunde, valuri, Praguri, Val};
+pub use verificari::{porturi, verifica, Nivel, Verificare, PORTURI};
 
 /// Numele modulului in registru si in spatiul de nume al sesiunilor.
 pub const NUME: &str = "upgrade";

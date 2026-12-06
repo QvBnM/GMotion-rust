@@ -14,7 +14,7 @@ const ECRANE: [Ecran; 1] = [Ecran {
 }];
 
 /// Metodele specifice, publicate de platforma drept `upgrade/<metoda>`.
-const METODE: [&str; 1] = ["analiza"];
+const METODE: [&str; 2] = ["analiza", "verifica"];
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct ModulUpgrade;

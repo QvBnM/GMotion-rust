@@ -1,6 +1,6 @@
 # gmotion-modul-upgrade
 
-<!-- api-hash: 7911fdef2b7700f6 -->
+<!-- api-hash: efe086d16190baa7 -->
 
 ## Rol
 
@@ -28,8 +28,9 @@ Analiza si ordinea etapelor: `cercetare/upgrade-analiza.md`.
 |---|---|
 | `valuri` | `Praguri` (`minim_obiecte` 50, `gol_maxim_s` 120), `valuri(date, praguri) -> Vec<Val>`, `Val::contine(data)`, `secunde(data)` (`AAAA-LL-ZZ HH:MM:SS` -> secunde de la 1970) |
 | `clasificare` | `analizeaza(martor, ev_martor, upgrade, ev_upgrade, praguri) -> Analiza`; `Analiza` (`randuri`, `valuri_martor`, `valuri_upgrade`, `valuri_custom_martor`, `evenimente_*`, `excluse_replicare`, `fara_data`, `numaratoare()`, `conflicte()`); `Rand` (`id`, `tip`, `clasa`, `motive`, `modificat_*`, `programe_noi`); `Clasa` (`TOATE`, `eticheta`, `cere_lucru`); `DEPLOYER` |
+| `verificari` | `verifica(stare) -> Vec<Verificare>` (colatii, triggerele active pe `Document` / `DocumentDetail`, ordinea `ORDINE_PRIMUL` din `11_trigger_order.sql`, `LicensingServer` = `host:15151`), `porturi(gazda, rezultate)`; `Verificare` (`cod` stabil, `titlu`, `nivel`, `detaliu`), `Nivel` (`Ok` / `Avertizare` / `Eroare`), `PORTURI`, `COLATIE`, `PORT_LICENTA`, `TABELE_TRIGGERE` |
 | `export` | `csv(analiza) -> Vec<u8>`: BOM, `;`, un rand pe obiect, campurile prin `gmotion_platforma::csv` |
-| `modul` | `ModulUpgrade` — declaratia catre `Registru` (`upgrade/analiza`, cerinte `DouaCuMapare`) |
+| `modul` | `ModulUpgrade` — declaratia catre `Registru` (`upgrade/analiza`, `upgrade/verifica`, cerinte `DouaCuMapare`) |
 | radacina | `NUME` = `"upgrade"` |
 
 ## Invariante
@@ -52,6 +53,11 @@ Analiza si ordinea etapelor: `cercetare/upgrade-analiza.md`.
    nu are schema stiuta), deci doua obiecte cu acelasi nume in scheme diferite
    impart programele.
 6. **Ordinea randurilor e ordinea claselor** (conflictele intai), apoi numele.
+7. **Verificarile:** eroare = de reparat inainte de productie (colatie, trigger
+   ramas dezactivat, ordine nerefacuta, licenta lipsa sau stricata);
+   avertizare = de privit (trigger din `11_trigger_order` care nu exista in
+   versiunea asta, port inchis: serverul de aplicatie poate fi alta masina,
+   alt port de licenta). Codurile verificarilor nu se schimba.
 
 ## Erori tipice
 
@@ -62,7 +68,8 @@ Analiza si ordinea etapelor: `cercetare/upgrade-analiza.md`.
 | o personalizare stiuta iese „standard" | data ei cade intr-un val (facuta in ziua unui upgrade) si evenimentele lipsesc | `clasificare.rs`, invarianta 1 |
 | „fara data" in raport | instantaneu scris inainte de etapa 25 | refa instantaneul |
 
-Modulul nu are coduri de eroare proprii: nu face I/O, iar o data stricata nu
+Modulul nu are coduri de eroare proprii: nu face I/O (porturile le verifica
+`platforma::retea`, chemata de `cli`), iar o data stricata nu
 opreste analiza. Erorile de citire sunt `GM-DB-*`, cele de argumente si scriere
 `GM-CLI-*`.
 
@@ -78,6 +85,7 @@ majuscule, CSV-ul. Pe binar: `cli/tests/cli.rs` (`upgrade_*`).
 ```
 gmotion upgrade analiza --server SRV --martor MARTOR_X --upgrade UPGRADE_X --csv r.csv
 gmotion upgrade analiza --sursa inst.json --martor MARTOR_X --upgrade UPGRADE_X --toate --json
+gmotion upgrade verifica --server SRV --baza UPGRADE_X --porturi SRV
 gmotion instantaneu --server SRV --baze MARTOR_X,UPGRADE_X -o upgrade.json   # bug -> fixture
 ```
 
