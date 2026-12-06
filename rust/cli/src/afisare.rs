@@ -153,15 +153,16 @@ pub fn analiza_script_text(script: &str, a: &AnalizaScript) -> String {
         ],
         &randuri,
     ));
-    let atentie: Vec<String> = a
-        .randuri
+    let mut atentie: Vec<String> = a
+        .avertizari
         .iter()
-        .flat_map(|r| {
-            r.avertizari
-                .iter()
-                .map(move |w| format!("  {}: {}", fara_control(&r.obiect), fara_control(w)))
-        })
+        .map(|w| format!("  {}", fara_control(w)))
         .collect();
+    atentie.extend(a.randuri.iter().flat_map(|r| {
+        r.avertizari
+            .iter()
+            .map(move |w| format!("  {}: {}", fara_control(&r.obiect), fara_control(w)))
+    }));
     if !atentie.is_empty() {
         out.push_str("\nAtentie:\n");
         out.push_str(&atentie.join("\n"));
@@ -176,6 +177,7 @@ pub struct AnalizaScriptJson<'a> {
     pub script: &'a str,
     pub baza: &'a str,
     pub numaratoare: std::collections::BTreeMap<&'static str, usize>,
+    pub avertizari: &'a [String],
     pub randuri: &'a [RandScript],
 }
 
@@ -188,6 +190,7 @@ pub fn analiza_script_json<'a>(script: &'a str, a: &'a AnalizaScript) -> Analiza
             .into_iter()
             .map(|(st, n)| (st.eticheta(), n))
             .collect(),
+        avertizari: &a.avertizari,
         randuri: &a.randuri,
     }
 }

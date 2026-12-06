@@ -3310,3 +3310,30 @@ fiecare obiect pe care il atinge, ce s-ar schimba fata de o baza.
 **Alternativa respinsa:** un parser T-SQL complet (crate extern): dependinta
 grea in `core`, care trebuie sa ramana mic si sa compileze pe wasm, pentru
 cateva forme de recunoscut.
+
+**Completare 2026-12-06 (acoperire).** Corpus de 26 de scripturi in formele
+din practica (`rust/module/diff-obiecte/tests/date/scripturi/`): 18 treceau.
+Acum trec toate. Deciziile:
+
+- **SQL dinamic se citeste** cand e sir literal dat lui `EXEC(...)` sau
+  `sp_executesql` (stub-ul nou al SSMS si `IF ... EXEC('CREATE ...')`); un
+  sir lipit din bucati sau o variabila devin avertizare, nu se ghicesc.
+- **O comanda sub `IF` / `WHILE` nu se semnaleaza ca „cade"**: poate sa nu
+  ruleze. Altfel stub-ul SSMS dadea avertizari false pe fiecare obiect.
+- **Setarile `SET` din script intra in comparatie** ca setari ale
+  obiectului, doar cele date explicit; cele nedate se iau din baza, ca sa nu
+  se afirme o diferenta necunoscuta. Era singurul caz in care un obiect
+  schimbat iesea „identic".
+- **Numele fara schema se cauta intai in baza**: daca `dbo.x` lipseste si
+  exista un singur `x`, in alta schema, e acela (cu avertizare).
+- **Antetul se compara cu numele rescris** prin
+  `deploy::aplica_create_or_alter`, acelasi cod ca la deploy: `p`, `dbo.p`,
+  `[rap].[p]` nu sunt modificari.
+- **Date, indecsi, drepturi, `sp_rename`** au starea „alta schimbare", fara
+  comparatie: nu sunt definitia obiectului. `USE` catre alta baza: „alta
+  baza".
+- **Fixture-urile de scripturi sunt octeti neatinsi** (`.gitattributes`
+  `-text`): CRLF si UTF-16, cum le salveaza SSMS.
+
+Ramas neacoperit: coloana adaugata care exista deja (`ALTER TABLE ADD`),
+`UPDATE alias SET ... FROM tabel alias` (tinta e aliasul), fisierele `:r`.

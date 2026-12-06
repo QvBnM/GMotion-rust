@@ -59,6 +59,12 @@ ecranul de conectare) e pasul urmator, cu macheta inainte: nu intra aici.
   instantaneu cu procedura identica / cu o linie lipsa / fara procedura).
   Poarta verde; wasm32 si windows-msvc sarite (tintele lipsesc in
   container). Ramane proba lui Mihai pe un server real (`STARE.md`).
+- **2026-12-06** Acoperirea, la cererea lui Mihai: corpus de 26 de scripturi
+  (SSMS, stub `sp_executesql`, `EXEC('...')`, `USE`, `SET`, date, indecsi,
+  drepturi, `sp_rename`, `sqlcmd`, UTF-16). Initial 18/26; acum 26/26, ca
+  test (`diff-obiecte/tests/scripturi.rs`), vazut cazand cu o asteptare
+  stricata. Cel mai grav gasit: `SET QUOTED_IDENTIFIER OFF` dat de script
+  iesea „identic".
 
 ## Ce a iesit altfel decat planul
 

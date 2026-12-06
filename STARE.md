@@ -41,6 +41,11 @@ script: comenzile (`DROP + CREATE`), linia, starea (nou / identic /
 modificat cu scor / de sters / stergere fara efect / necomparat) si
 comenzile care ar cadea.
 
+Acoperirea: corpus de 26 de scripturi in formele din practica, toate trec
+(`rust/module/diff-obiecte/tests/date/scripturi/`, un `.sql` + un rand in
+`asteptat.json` pe caz). Neacoperit inca: `ALTER TABLE ADD` pe o coloana
+care exista, `UPDATE alias SET ... FROM tabel alias`, fisierele `:r`.
+
 **Ce astept de la tine (Mihai):** pe un server real, cu scriptul tau:
 
 ```
