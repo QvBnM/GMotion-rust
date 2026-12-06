@@ -63,7 +63,7 @@ devine test.
 
 **Urmatorul pas:** ecranul din fereastra (din conexiunea facuta in ecranul de
 conectare: alegi baza, incarci scriptul, vezi lista; dublu clic deschide
-editorul cu scriptul ca Before). Intai macheta si „da"-ul pe ea (CLAUDE.md
+editorul: Before = baza, After = scriptul). Macheta: `cercetare/machete/etapa-36/`, asteapta „da"-ul lui Mihai). Intai macheta si „da"-ul pe ea (CLAUDE.md
 §10).
 
 **Ramase din etapa 35 (inchisa fara proba):** clicul real pe butonul de

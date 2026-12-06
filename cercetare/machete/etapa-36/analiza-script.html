@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Kit SQL pe baza - macheta etapa 36</title>
+<style>
+:root{
+  --fundal:#0d1120;--suprafata:#151a2e;--strat:#1d2440;--cod:#0f1424;
+  --linie:#2a3255;--linie-slaba:#1e2542;--text:#eef1ff;--text2:#a3acd0;--text3:#8a93b8;
+  --selectie:#3a4680;--accent:#ffb547;--pe-accent:#1a1200;
+  --mod:#ffb547;--mod-f:#312b29;--mod-i:#44372c;--add:#3ddc97;--add-f:#152e33;--add-i:#183c3b;
+  --del:#ff6b81;--del-f:#2e1f30;--del-i:#49293a;--before:#fbbf24;--after:#22d3ee;--tine:#b98cff;
+  --ident:#232a45;--s-cuv:#8fb4ff;--s-sir:#ffcf8a;--s-com:#6f7aa3;
+  --mono:'JetBrains Mono',Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#05070d;font-family:Inter,'Segoe UI',sans-serif;font-size:13px;color:var(--text)}
+.ecran{width:1440px;height:900px;background:var(--fundal);display:flex;flex-direction:column;overflow:hidden;position:relative;margin-bottom:40px}
+.mono{font-family:var(--mono)}
+header{height:60px;flex-shrink:0;display:flex;align-items:center;gap:18px;padding:0 24px;border-bottom:1px solid var(--linie-slaba)}
+.marca{font-weight:700;font-size:17px;letter-spacing:-.3px}
+.marca b{color:var(--accent)}
+.cale{display:flex;align-items:center;gap:10px;font-size:13px}
+.cale .sag{color:var(--text3)}
+.spatiu{flex-grow:1}
+.btn{height:32px;padding:0 13px;border:1px solid var(--linie);border-radius:6px;background:var(--suprafata);color:var(--text);font-size:13px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn.prim{background:var(--accent);border-color:var(--accent);color:var(--pe-accent);font-weight:600}
+.btn .k{font-family:var(--mono);font-size:11px;color:var(--text3)}
+.cip{height:28px;padding:0 11px;border:1px solid var(--linie);border-radius:14px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text2);white-space:nowrap}
+.cip b{font-weight:600}
+.cip.activ{border-color:var(--accent);color:var(--text)}
+.bara-jos{height:34px;flex-shrink:0;display:flex;align-items:center;gap:22px;padding:0 24px;font-size:11.5px;color:var(--text3);border-top:1px solid var(--linie-slaba)}
+.bara-jos .mono{color:var(--text2);margin-right:5px}
+.eticheta{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--text3);margin-bottom:8px}
+.camp{height:38px;border:1px solid var(--linie);border-radius:6px;background:var(--suprafata);display:flex;align-items:center;padding:0 12px;gap:10px;font-size:13.5px}
+.camp .jos{margin-left:auto;color:var(--text3)}
+.punct{width:8px;height:8px;border-radius:4px;display:inline-block;flex-shrink:0}
+.notita{position:absolute;background:var(--tine);color:var(--pe-accent);font-size:12px;font-weight:600;padding:5px 9px;border-radius:5px;box-shadow:0 6px 18px #0008;max-width:260px;line-height:1.35}
+.notita::before{content:attr(data-n);display:inline-flex;width:18px;height:18px;border-radius:9px;background:#140a26;color:var(--tine);font-size:11px;align-items:center;justify-content:center;margin-right:6px}
+/* tabel */
+table{border-collapse:collapse;width:100%}
+th{font-weight:600;font-size:12px;color:var(--text2);text-align:left;padding:0 10px;height:36px;border-bottom:1px solid var(--linie-slaba);white-space:nowrap}
+td{padding:0 10px;height:38px;border-bottom:1px solid var(--linie-slaba);white-space:nowrap;font-size:12.5px}
+tr.ales td{background:var(--strat)}
+tr.ales td:first-child{box-shadow:inset 3px 0 var(--accent)}
+.st{display:inline-flex;align-items:center;gap:7px}
+.ob{font-family:var(--mono);font-size:12.5px}
+.ob i{font-style:normal;color:var(--text3)}
+.cmd{font-family:var(--mono);font-size:11.5px;color:var(--text2)}
+.det{color:var(--text2);overflow:hidden;text-overflow:ellipsis;max-width:420px}
+.bar{display:inline-block;width:60px;height:4px;border-radius:2px;background:var(--ident);vertical-align:middle;margin-right:8px;position:relative;overflow:hidden}
+.bar span{position:absolute;left:0;top:0;bottom:0;background:var(--mod)}
+.atentie{margin:0 24px 12px;border:1px solid #5a3a2a;background:#2a1f22;border-radius:8px;padding:10px 14px;display:flex;gap:12px;align-items:flex-start;font-size:12.5px}
+.atentie .semn{color:var(--accent);font-weight:700;font-family:var(--mono)}
+/* cod */
+.cod{font-family:var(--mono);font-size:12.5px;line-height:22px;background:var(--cod)}
+.cod .l{display:flex;white-space:pre}
+.cod .n{width:46px;text-align:right;padding-right:14px;color:var(--text3);flex-shrink:0;user-select:none}
+.cod .t{flex-grow:1;padding-right:16px}
+.kw{color:var(--s-cuv)}.str{color:var(--s-sir)}.com{color:var(--s-com);font-style:italic}
+.l.mod{background:var(--mod-f);box-shadow:inset 3px 0 var(--mod)}
+.l.add{background:var(--add-f);box-shadow:inset 3px 0 var(--add)}
+.l.del{background:var(--del-f);box-shadow:inset 3px 0 var(--del)}
+.l.gol{background:repeating-linear-gradient(135deg,#0f1424 0 6px,#1a2038 6px 12px)}
+.in-mod{background:var(--mod-i);border-radius:2px}
+</style>
+</head>
+<body>
+
+<!-- ============ 1. ALEGERE ============ -->
+<section class="ecran" id="e1">
+  <header>
+    <span class="marca">g<b>&bull;</b>motion</span>
+    <span class="cale"><span style="color:var(--text2)">Kit SQL pe baza</span></span>
+    <div class="spatiu"></div>
+    <span class="st" style="color:var(--text2)"><span class="punct" style="background:var(--add)"></span>conectat la <span class="mono" style="color:var(--text)">srv-prod</span> &middot; utilizator deploy</span>
+    <span class="btn">Meniu <span class="k">Esc</span></span>
+  </header>
+  <div style="flex-grow:1;display:flex;min-height:0">
+    <div style="width:470px;padding:34px 32px;border-right:1px solid var(--linie-slaba);display:flex;flex-direction:column;gap:26px">
+      <div>
+        <div style="font-size:22px;font-weight:600;letter-spacing:-.3px">Ce ar face scriptul pe baza?</div>
+        <div style="color:var(--text2);margin-top:8px;line-height:1.5">Incarci scriptul de deploy si alegi baza. Pentru fiecare obiect atins de script vezi daca e nou, identic sau modificat fata de ce e acum in baza, si comenzile care ar cadea.</div>
+      </div>
+      <div>
+        <div class="eticheta">Before &middot; baza de acum</div>
+        <div class="camp"><span class="punct" style="background:var(--before)"></span>CharismaProd<span class="jos">&#9662;</span></div>
+        <div style="color:var(--text3);font-size:12px;margin-top:7px">din conexiunea facuta la conectare &middot; 1.284 obiecte</div>
+      </div>
+      <div>
+        <div class="eticheta">After &middot; scriptul de deploy</div>
+        <div style="border:1px solid var(--after);border-radius:8px;background:var(--suprafata);padding:14px 14px;display:flex;gap:12px;align-items:center">
+          <div style="width:38px;height:44px;border-radius:5px;background:#12303a;color:var(--after);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;font-weight:600">SQL</div>
+          <div style="flex-grow:1">
+            <div class="mono" style="font-size:13px">deploy_4.12.sql</div>
+            <div style="color:var(--text3);font-size:12px;margin-top:3px">81 linii &middot; 17 batch-uri &middot; UTF-8, CRLF</div>
+          </div>
+          <span class="btn" style="height:28px">Alt fisier</span>
+        </div>
+        <div style="color:var(--text3);font-size:12px;margin-top:7px">sau trage un fisier .sql aici &middot; Ctrl+O</div>
+      </div>
+      <div class="spatiu"></div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <span class="btn prim" style="height:38px;padding:0 20px;font-size:14px">Analizeaza</span>
+        <span style="color:var(--text3);font-size:12px">nu scrie nimic in baza</span>
+      </div>
+    </div>
+    <div style="flex-grow:1;display:flex;flex-direction:column;min-width:0">
+      <div style="height:40px;display:flex;align-items:center;padding:0 18px;gap:10px;border-bottom:1px solid var(--linie-slaba);color:var(--text2);font-size:12px">
+        <span class="punct" style="background:var(--after)"></span>Previzualizare <span class="mono" style="color:var(--text)">deploy_4.12.sql</span>
+      </div>
+      <div class="cod" style="flex-grow:1;padding-top:8px;overflow:hidden">
+        <div class="l"><span class="n">1</span><span class="t com">/* Deploy release 4.12 - amestecat, ca in practica */</span></div>
+        <div class="l"><span class="n">2</span><span class="t"><span class="kw">SET NOCOUNT ON</span></span></div>
+        <div class="l"><span class="n">3</span><span class="t"><span class="kw">SET XACT_ABORT ON</span></span></div>
+        <div class="l"><span class="n">4</span><span class="t kw">GO</span></div>
+        <div class="l"><span class="n">5</span><span class="t"><span class="kw">PRINT</span> <span class="str">'Incepe deploy'</span></span></div>
+        <div class="l"><span class="n">6</span><span class="t kw">GO</span></div>
+        <div class="l"><span class="n">7</span><span class="t com">-- 1. coloana noua, protejata</span></div>
+        <div class="l"><span class="n">8</span><span class="t"><span class="kw">IF NOT EXISTS</span> (<span class="kw">SELECT</span> 1 <span class="kw">FROM</span> sys.columns <span class="kw">WHERE</span> object_id = OBJECT_ID(<span class="str">'dbo.Factura'</span>) <span class="kw">AND</span> name = <span class="str">'Moneda'</span>)</span></div>
+        <div class="l"><span class="n">9</span><span class="t">    <span class="kw">ALTER TABLE</span> dbo.Factura <span class="kw">ADD</span> Moneda <span class="kw">char</span>(3) <span class="kw">NULL</span></span></div>
+        <div class="l"><span class="n">10</span><span class="t kw">GO</span></div>
+        <div class="l"><span class="n">11</span><span class="t com">-- 2. date de configurare</span></div>
+        <div class="l"><span class="n">12</span><span class="t"><span class="kw">INSERT INTO</span> dbo.Property (PropertyId, PropertyCode) <span class="kw">VALUES</span> (101, <span class="str">'MONEDA_IMPLICITA'</span>)</span></div>
+        <div class="l"><span class="n">13</span><span class="t"><span class="kw">UPDATE</span> dbo.Property <span class="kw">SET</span> PropertyCode = <span class="str">'RON'</span> <span class="kw">WHERE</span> PropertyId = 101</span></div>
+        <div class="l"><span class="n">14</span><span class="t"><span class="kw">DELETE FROM</span> dbo.Property <span class="kw">WHERE</span> PropertyId = 99</span></div>
+        <div class="l"><span class="n">15</span><span class="t kw">GO</span></div>
+        <div class="l"><span class="n">16</span><span class="t com">-- 3. tranzactie cu TRY/CATCH si migrare prin tabel temporar</span></div>
+        <div class="l"><span class="n">17</span><span class="t"><span class="kw">BEGIN TRY</span></span></div>
+        <div class="l"><span class="n">18</span><span class="t">    <span class="kw">BEGIN TRAN</span></span></div>
+        <div class="l"><span class="n">19</span><span class="t">    <span class="kw">SELECT</span> Id, Total <span class="kw">INTO</span> #vechi <span class="kw">FROM</span> dbo.Factura</span></div>
+        <div class="l"><span class="n">20</span><span class="t">    <span class="kw">UPDATE</span> dbo.Factura <span class="kw">SET</span> Moneda = <span class="str">'RON'</span> <span class="kw">WHERE</span> Moneda <span class="kw">IS NULL</span></span></div>
+        <div class="l"><span class="n">21</span><span class="t">    <span class="kw">INSERT INTO</span> dbo.Factura (Id, Total) <span class="kw">SELECT</span> Id, Total <span class="kw">FROM</span> #vechi <span class="kw">WHERE</span> 1 = 0</span></div>
+        <div class="l"><span class="n">22</span><span class="t">    <span class="kw">DROP TABLE</span> #vechi</span></div>
+        <div class="l"><span class="n">23</span><span class="t">    <span class="kw">COMMIT</span></span></div>
+        <div class="l"><span class="n">24</span><span class="t"><span class="kw">END TRY</span></span></div>
+        <div class="l"><span class="n">25</span><span class="t"><span class="kw">BEGIN CATCH</span></span></div>
+        <div class="l"><span class="n">26</span><span class="t">    <span class="kw">IF</span> @@TRANCOUNT &gt; 0 <span class="kw">ROLLBACK</span></span></div>
+        <div class="l"><span class="n">27</span><span class="t">    <span class="kw">DECLARE</span> @m <span class="kw">nvarchar</span>(4000) = ERROR_MESSAGE()</span></div>
+        <div class="l"><span class="n">28</span><span class="t">    <span class="kw">RAISERROR</span>(@m, 16, 1)</span></div>
+        <div class="l"><span class="n">29</span><span class="t"><span class="kw">END CATCH</span></span></div>
+        <div class="l"><span class="n">30</span><span class="t kw">GO</span></div>
+        <div class="l"><span class="n">31</span><span class="t com">-- 4. procedura modificata</span></div>
+        <div class="l"><span class="n">32</span><span class="t"><span class="kw">ALTER PROCEDURE</span> [dbo].[pFactura]</span></div>
+        <div class="l"><span class="n">33</span><span class="t"> @Id <span class="kw">int</span></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="bara-jos"><span><span class="mono">ctrl o</span>alege fisier</span><span><span class="mono">enter</span>analizeaza</span><span><span class="mono">esc</span>meniu</span></div>
+  <div class="notita" data-n="1" style="left:32px;top:470px">Before = baza de acum, din conexiunea deja facuta</div>
+  <div class="notita" data-n="2" style="left:32px;top:530px">After = scriptul. Se citeste in orice codare (UTF-8, UTF-16, CRLF)</div>
+</section>
+
+<!-- ============ 2. LISTA ============ -->
+<section class="ecran" id="e2">
+  <header>
+    <span class="marca">g<b>&bull;</b>motion</span>
+    <span class="cale"><span class="punct" style="background:var(--after)"></span><span class="mono">deploy_4.12.sql</span><span class="sag">&rarr;</span><span class="punct" style="background:var(--before)"></span><b>CharismaProd</b><span style="color:var(--text3);font-size:12px">srv-prod &middot; analizat la 14:32</span></span>
+    <div class="spatiu"></div>
+    <span class="btn">Alt script</span><span class="btn">Reanalizeaza <span class="k">F5</span></span><span class="btn">Export CSV</span><span class="btn">Ajutor <span class="k">F1</span></span>
+  </header>
+  <div style="padding:16px 24px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <span class="cip activ"><b>9</b> obiecte</span>
+    <span class="cip"><span class="punct" style="background:var(--add)"></span><b>2</b> Nou</span>
+    <span class="cip"><span class="punct" style="background:var(--mod)"></span><b>1</b> Modificat</span>
+    <span class="cip"><span class="punct" style="background:var(--del)"></span><b>1</b> De sters</span>
+    <span class="cip"><span class="punct" style="background:var(--tine)"></span><b>1</b> Alta schimbare</span>
+    <span class="cip"><span class="punct" style="background:var(--text3)"></span><b>3</b> Necomparat</span>
+    <span class="cip"><span class="punct" style="background:var(--ident);outline:1px solid var(--text3)"></span><b>1</b> Identic</span>
+    <div class="spatiu"></div>
+    <span class="camp" style="width:260px;height:30px;font-size:12.5px;color:var(--text3)">&#9906;&nbsp; Cauta obiect<span class="jos mono" style="font-size:11px">Ctrl F</span></span>
+  </div>
+  <div class="atentie"><span class="semn">!</span><div><b>1 comanda ar cadea</b> &nbsp;<span style="color:var(--text2)">dbo.Factura, linia 76: ADD COLUMN Total: coloana exista deja in baza</span></div></div>
+  <div style="flex-grow:1;padding:0 16px;min-height:0">
+  <table>
+    <tr><th style="width:26px"></th><th>Obiect</th><th>Fel</th><th>In script</th><th>Linia</th><th>Stare</th><th>Similar</th><th>Detalii</th></tr>
+    <tr><td><span class="punct" style="background:var(--text3)"></span></td><td class="ob"><i>dbo.</i>Factura <span style="color:var(--accent);font-family:Inter">&#9888;</span></td><td>tabel</td><td class="cmd">ALTER +3 &middot; UPDATE +1 &middot; INSERT &middot; CREATE INDEX</td><td class="mono">76</td><td style="color:var(--text3)">necomparat</td><td></td><td class="det">ADD COLUMN Moneda; ADD CONSTRAINT DF_Factura_Moneda; ADD CONSTRAINT FK_...</td></tr>
+    <tr><td><span class="punct" style="background:var(--text3)"></span></td><td class="ob"><i>dbo.</i>Property</td><td>tabel</td><td class="cmd">INSERT &middot; UPDATE &middot; DELETE &middot; ALTER</td><td class="mono">77</td><td style="color:var(--text3)">necomparat</td><td></td><td class="det">DROP COLUMN PropertyCode; plus: modifica date (INSERT, UPDATE, DELETE)</td></tr>
+    <tr class="ales"><td><span class="punct" style="background:var(--mod)"></span></td><td class="ob"><i>dbo.</i>pFactura</td><td>procedura</td><td class="cmd">ALTER</td><td class="mono">32</td><td style="color:var(--mod)">modificat</td><td><span class="bar"><span style="width:90%"></span></span><span class="mono">90%</span></td><td class="det">1 linie modificata</td></tr>
+    <tr><td><span class="punct" style="background:var(--ident);outline:1px solid var(--text3)"></span></td><td class="ob"><i>dbo.</i>vClient</td><td>view</td><td class="cmd">CREATE OR ALTER</td><td class="mono">46</td><td style="color:var(--text2)">identic</td><td><span class="bar"></span></td><td class="det">la fel ca in baza (comentariile nu conteaza)</td></tr>
+    <tr><td><span class="punct" style="background:var(--del)"></span></td><td class="ob"><i>dbo.</i>fTotal</td><td>functie</td><td class="cmd">DROP</td><td class="mono">55</td><td style="color:var(--del)">de sters</td><td></td><td class="det">exista in baza; scriptul il sterge</td></tr>
+    <tr><td><span class="punct" style="background:var(--add)"></span></td><td class="ob"><i>dbo.</i>fTotalCuTva</td><td>functie</td><td class="cmd">CREATE &middot; GRANT</td><td class="mono">57</td><td style="color:var(--add)">nou</td><td></td><td class="det">nu exista in baza; plus: drepturi (GRANT)</td></tr>
+    <tr><td><span class="punct" style="background:var(--tine)"></span></td><td class="ob"><i>dbo.</i>trgFactura</td><td>trigger</td><td class="cmd">DISABLE TRIGGER &middot; ENABLE TRIGGER</td><td class="mono">63</td><td style="color:var(--tine)">alta schimbare</td><td></td><td class="det">DISABLE TRIGGER; ENABLE TRIGGER</td></tr>
+    <tr><td><span class="punct" style="background:var(--text3)"></span></td><td class="ob"><i>dbo.</i>ListaId</td><td>tip</td><td class="cmd">CREATE</td><td class="mono">66</td><td style="color:var(--text3)">necomparat</td><td></td><td class="det">nu se verifica in baza</td></tr>
+    <tr><td><span class="punct" style="background:var(--add)"></span></td><td class="ob"><i>dbo.</i>Jurnal</td><td>tabel</td><td class="cmd">CREATE</td><td class="mono">68</td><td style="color:var(--add)">nou</td><td></td><td class="det">nu exista in baza; scriptul il creeaza</td></tr>
+  </table>
+  </div>
+  <div class="bara-jos"><span><span class="mono">ctrl j k</span>obiect</span><span><span class="mono">clic</span>detalii</span><span><span class="mono">dublu clic / enter</span>Before | After</span><span><span class="mono">ctrl f</span>cauta</span><span class="spatiu"></span><span>EXEC dbo.pFactura, tabelul #vechi, cursorul si @t nu sunt obiecte schimbate: nu apar</span></div>
+  <div class="notita" data-n="3" style="left:40px;top:640px">Numaratoarea pe stari; clic pe una filtreaza lista</div>
+  <div class="notita" data-n="4" style="left:330px;top:640px">Ce ar cadea sta sus, nu ascuns intr-un rand</div>
+  <div class="notita" data-n="5" style="left:620px;top:640px">Antetul de comentariu din script nu face obiectul „modificat"</div>
+</section>
+
+<!-- ============ 3. DETALII ============ -->
+<section class="ecran" id="e3">
+  <header>
+    <span class="marca">g<b>&bull;</b>motion</span>
+    <span class="cale"><span class="punct" style="background:var(--after)"></span><span class="mono">deploy_4.12.sql</span><span class="sag">&rarr;</span><span class="punct" style="background:var(--before)"></span><b>CharismaProd</b><span style="color:var(--text3);font-size:12px">srv-prod &middot; analizat la 14:32</span></span>
+    <div class="spatiu"></div>
+    <span class="btn">Alt script</span><span class="btn">Reanalizeaza <span class="k">F5</span></span><span class="btn">Export CSV</span><span class="btn">Ajutor <span class="k">F1</span></span>
+  </header>
+  <div style="flex-grow:1;display:flex;min-height:0">
+    <div style="flex-grow:1;padding:16px 8px 0 16px;min-width:0;opacity:.55">
+      <table>
+        <tr><th style="width:26px"></th><th>Obiect</th><th>Fel</th><th>Stare</th><th>Linia</th></tr>
+        <tr class="ales" style="opacity:1"><td><span class="punct" style="background:var(--text3)"></span></td><td class="ob"><i>dbo.</i>Factura &#9888;</td><td>tabel</td><td>necomparat</td><td class="mono">76</td></tr>
+        <tr><td><span class="punct" style="background:var(--text3)"></span></td><td class="ob"><i>dbo.</i>Property</td><td>tabel</td><td>necomparat</td><td class="mono">77</td></tr>
+        <tr><td><span class="punct" style="background:var(--mod)"></span></td><td class="ob"><i>dbo.</i>pFactura</td><td>procedura</td><td>modificat</td><td class="mono">32</td></tr>
+        <tr><td><span class="punct" style="background:var(--ident)"></span></td><td class="ob"><i>dbo.</i>vClient</td><td>view</td><td>identic</td><td class="mono">46</td></tr>
+        <tr><td><span class="punct" style="background:var(--del)"></span></td><td class="ob"><i>dbo.</i>fTotal</td><td>functie</td><td>de sters</td><td class="mono">55</td></tr>
+        <tr><td><span class="punct" style="background:var(--add)"></span></td><td class="ob"><i>dbo.</i>fTotalCuTva</td><td>functie</td><td>nou</td><td class="mono">57</td></tr>
+        <tr><td><span class="punct" style="background:var(--tine)"></span></td><td class="ob"><i>dbo.</i>trgFactura</td><td>trigger</td><td>alta schimbare</td><td class="mono">63</td></tr>
+        <tr><td><span class="punct" style="background:var(--text3)"></span></td><td class="ob"><i>dbo.</i>ListaId</td><td>tip</td><td>necomparat</td><td class="mono">66</td></tr>
+        <tr><td><span class="punct" style="background:var(--add)"></span></td><td class="ob"><i>dbo.</i>Jurnal</td><td>tabel</td><td>nou</td><td class="mono">68</td></tr>
+      </table>
+    </div>
+    <aside style="width:640px;flex-shrink:0;border-left:1px solid var(--linie);background:var(--suprafata);display:flex;flex-direction:column;min-height:0">
+      <div style="padding:20px 24px 16px;border-bottom:1px solid var(--linie-slaba)">
+        <div style="display:flex;align-items:center;gap:10px"><span class="ob" style="font-size:16px"><i>dbo.</i>Factura</span><span class="cip" style="height:22px;font-size:11.5px">tabel</span><span class="cip" style="height:22px;font-size:11.5px">exista in baza</span><div class="spatiu"></div><span class="btn" style="height:26px">Inchide <span class="k">Esc</span></span></div>
+        <div style="color:var(--text2);margin-top:8px">8 comenzi in script ating tabelul. Structura intreaga nu se compara; coloanele se verifica pe baza.</div>
+      </div>
+      <div style="padding:16px 24px 0">
+        <div class="atentie" style="margin:0 0 16px"><span class="semn">!</span><div><b>linia 76 &middot; ADD COLUMN Total</b><br><span style="color:var(--text2)">coloana exista deja in CharismaProd; comanda ar cadea si ar opri batch-ul</span></div></div>
+        <div class="eticheta">Comenzile, in ordinea din script</div>
+      </div>
+      <div style="padding:0 24px;flex-grow:1">
+        <table>
+          <tr><th>Linia</th><th>Comanda</th><th>Ce face</th><th></th></tr>
+          <tr><td class="mono">9</td><td class="cmd">ALTER TABLE</td><td>ADD COLUMN Moneda</td><td style="color:var(--text3);font-size:11.5px">sub IF</td></tr>
+          <tr><td class="mono">20</td><td class="cmd">UPDATE</td><td style="color:var(--text2)">modifica date</td><td></td></tr>
+          <tr><td class="mono">21</td><td class="cmd">INSERT</td><td style="color:var(--text2)">modifica date</td><td></td></tr>
+          <tr><td class="mono">49</td><td class="cmd">CREATE INDEX</td><td>IX_Factura_Moneda</td><td></td></tr>
+          <tr><td class="mono">50</td><td class="cmd">ALTER TABLE</td><td>ADD CONSTRAINT DF_Factura_Moneda</td><td></td></tr>
+          <tr><td class="mono">51</td><td class="cmd">ALTER TABLE</td><td>ADD CONSTRAINT FK_Factura_Property</td><td></td></tr>
+          <tr><td class="mono">62</td><td class="cmd">UPDATE</td><td style="color:var(--text2)">modifica date</td><td></td></tr>
+          <tr style="background:#2a1f22"><td class="mono">76</td><td class="cmd">ALTER TABLE</td><td>ADD COLUMN Total</td><td style="color:var(--accent);font-size:11.5px">ar cadea</td></tr>
+        </table>
+      </div>
+      <div style="padding:14px 24px;border-top:1px solid var(--linie-slaba);display:flex;gap:10px"><span class="btn">Arata in script <span class="k">L</span></span><span class="btn">Tabelul din baza</span></div>
+    </aside>
+  </div>
+  <div class="bara-jos"><span><span class="mono">clic</span>detalii</span><span><span class="mono">L</span>sari la linie in script</span><span><span class="mono">esc</span>inchide detaliile</span></div>
+  <div class="notita" data-n="6" style="left:40px;top:520px">Clic pe rand: panoul cu fiecare comanda si linia ei</div>
+  <div class="notita" data-n="7" style="left:40px;top:580px">Comenzile sub IF nu se semnaleaza: pot sa nu ruleze</div>
+</section>
+
+<!-- ============ 4. BEFORE | AFTER ============ -->
+<section class="ecran" id="e4">
+  <header>
+    <span class="marca">g<b>&bull;</b>motion</span>
+    <span class="cale"><span style="color:var(--text3)">&larr; Lista</span><span class="ob" style="font-size:14px"><i>dbo.</i>pFactura</span><span class="cip" style="height:22px;font-size:11.5px">procedura</span><span style="color:var(--mod);font-size:12px">modificat &middot; 90% &middot; 1 linie</span></span>
+    <div class="spatiu"></div>
+    <span class="btn">&uarr; Anterior <span class="k">Ctrl K</span></span><span class="btn">Urmator &darr; <span class="k">Ctrl J</span></span><span class="btn">Alaturat / unificat</span>
+  </header>
+  <div style="flex-grow:1;display:flex;min-height:0">
+    <div style="flex:1;display:flex;flex-direction:column;border-right:1px solid var(--linie);min-width:0">
+      <div style="height:42px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--linie-slaba);background:#1a2038">
+        <span style="color:var(--before);font-weight:600" title="Before: starea de acum, dinainte de deploy">Before</span><span style="color:var(--text2);font-size:12px">CharismaProd &middot; ce e acum in baza</span>
+      </div>
+      <div class="cod" style="flex-grow:1;padding-top:8px">
+        <div class="l"><span class="n">1</span><span class="t"><span class="kw">CREATE PROCEDURE</span> [dbo].[pFactura]</span></div>
+        <div class="l"><span class="n">2</span><span class="t"> @Id <span class="kw">int</span></span></div>
+        <div class="l"><span class="n">3</span><span class="t"><span class="kw">AS</span></span></div>
+        <div class="l"><span class="n">4</span><span class="t"><span class="kw">BEGIN</span></span></div>
+        <div class="l"><span class="n">5</span><span class="t"> <span class="kw">SET NOCOUNT ON</span></span></div>
+        <div class="l mod"><span class="n">6</span><span class="t"> <span class="kw">SELECT</span> <span class="in-mod">*</span> <span class="kw">FROM</span> Factura <span class="kw">WHERE</span> Id = @Id</span></div>
+        <div class="l"><span class="n">7</span><span class="t"><span class="kw">END</span></span></div>
+      </div>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;min-width:0">
+      <div style="height:42px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--linie-slaba);background:#16263a">
+        <span style="color:var(--after);font-weight:600" title="After: starea de dupa deploy">After</span><span style="color:var(--text2);font-size:12px">deploy_4.12.sql &middot; de la linia 32</span>
+      </div>
+      <div class="cod" style="flex-grow:1;padding-top:8px">
+        <div class="l"><span class="n">32</span><span class="t"><span class="kw">ALTER PROCEDURE</span> [dbo].[pFactura]</span></div>
+        <div class="l"><span class="n">33</span><span class="t"> @Id <span class="kw">int</span></span></div>
+        <div class="l"><span class="n">34</span><span class="t"><span class="kw">AS</span></span></div>
+        <div class="l"><span class="n">35</span><span class="t"><span class="kw">BEGIN</span></span></div>
+        <div class="l"><span class="n">36</span><span class="t"> <span class="kw">SET NOCOUNT ON</span></span></div>
+        <div class="l mod"><span class="n">37</span><span class="t"> <span class="kw">SELECT</span> <span class="in-mod">Id, Total, Moneda</span> <span class="kw">FROM</span> Factura <span class="kw">WHERE</span> Id = @Id</span></div>
+        <div class="l"><span class="n">38</span><span class="t"><span class="kw">END</span></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="bara-jos"><span><span class="mono">ctrl j k</span>obiectul urmator</span><span><span class="mono">f7</span>diferenta urmatoare</span><span><span class="mono">esc</span>inapoi la lista</span><span class="spatiu"></span><span>doar citire: analiza nu scrie in baza</span></div>
+  <div class="notita" data-n="8" style="left:560px;top:330px">ALTER in script vs CREATE in baza nu e o diferenta: antetul se aduce la acelasi CREATE</div>
+  <div class="notita" data-n="9" style="left:1130px;top:120px">Numerele de linie sunt cele din script</div>
+</section>
+
+</body>
+</html>
