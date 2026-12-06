@@ -1,18 +1,21 @@
 //! Ce obiecte atinge un script de deploy: din textul lui (batch-uri cu `GO`),
-//! instructiunile care creeaza, modifica sau sterg obiecte, cu schema, nume,
-//! linia si, pentru module, textul batch-ului.
+//! instructiunile care creeaza, modifica, sterg, redenumesc obiecte sau le
+//! schimba datele, indecsii si drepturile; cu schema, nume, linia, baza din
+//! `USE`, setarile `SET` in vigoare si, pentru module, textul care se creeaza.
 //!
 //! **Se strica astfel:** un obiect atins de script lipseste din lista (si nu-l
 //! mai verifica nimeni inainte de rulare), sau apare unul pe care scriptul nu-l
-//! atinge: un `CREATE` dintr-un comentariu, dintr-un string, ori un
+//! atinge: un `CREATE` dintr-un comentariu, dintr-un `PRINT`, ori un
 //! `CREATE TABLE #t` din corpul unei proceduri luat drept tabel creat.
 //!
 //! Nu e un parser T-SQL. Se uita doar la cod (granitele vin din `lexer`) si
-//! recunoaste cateva forme: `CREATE [OR ALTER] | ALTER <fel> nume` si
-//! `DROP <fel> [IF EXISTS] nume[, nume]`. Un modul (procedura, functie, view,
+//! recunoaste formele care apar in scripturile de deploy: `CREATE [OR ALTER]
+//! | ALTER | DROP <fel>`, indecsii, `INSERT` / `UPDATE` / `DELETE` / `MERGE`
+//! / `TRUNCATE`, `GRANT` / `DENY` / `REVOKE`, `sp_rename`, `USE`, `SET
+//! ANSI_NULLS` / `QUOTED_IDENTIFIER`, si SQL-ul dinamic dat ca sir literal lui
+//! `EXEC(...)` sau `sp_executesql`. Un modul (procedura, functie, view,
 //! trigger) e singur in batch-ul lui, deci dupa antetul lui restul batch-ului
-//! e corp si nu se mai cauta nimic in el. SQL-ul dinamic (`EXEC('CREATE ...')`)
-//! nu se vede: e string.
+//! e corp si nu se mai cauta nimic in el.
 
 use crate::lexer::{linii_go, segmente, Fel};
 
@@ -27,6 +30,16 @@ pub enum Actiune {
     CreareSauModificare,
     /// `DROP`.
     Stergere,
+    /// `sp_rename`: obiectul (sau o coloana / un index al lui) primeste alt
+    /// nume; numele nou e in `detaliu`.
+    Redenumire,
+    /// Datele tabelului: `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `TRUNCATE`.
+    Date(&'static str),
+    /// Un index al tabelului: `CREATE INDEX`, `ALTER INDEX`, `DROP INDEX`;
+    /// numele indexului e in `detaliu`.
+    Index(&'static str),
+    /// Drepturile pe obiect: `GRANT`, `DENY`, `REVOKE`.
+    Drepturi(&'static str),
 }
 
 impl Actiune {
@@ -37,7 +50,21 @@ impl Actiune {
             Actiune::Modificare => "ALTER",
             Actiune::CreareSauModificare => "CREATE OR ALTER",
             Actiune::Stergere => "DROP",
+            Actiune::Redenumire => "sp_rename",
+            Actiune::Date(c) | Actiune::Index(c) | Actiune::Drepturi(c) => c,
         }
+    }
+
+    /// Schimba definitia obiectului (`CREATE` / `ALTER` / `DROP`), nu doar
+    /// datele, indecsii, drepturile sau numele lui.
+    pub fn e_definitie(self) -> bool {
+        matches!(
+            self,
+            Actiune::Creare
+                | Actiune::Modificare
+                | Actiune::CreareSauModificare
+                | Actiune::Stergere
+        )
     }
 }
 
@@ -48,6 +75,9 @@ pub enum FelObiect {
     Functie,
     View,
     Trigger,
+    /// `CREATE TRIGGER ... ON DATABASE | ALL SERVER`: nu tine de o schema si
+    /// nu e in `sys.objects`, deci nu se compara.
+    TriggerBaza,
     Tabel,
     /// `SYNONYM`, `TYPE`, `SEQUENCE`, `SCHEMA`: cuvantul, cu litere mici.
     Altul(String),
@@ -62,6 +92,12 @@ impl FelObiect {
         )
     }
 
+    /// Obiectul are schema (`schema.nume`). O schema si un trigger de baza
+    /// n-au: numele lor e singur.
+    pub fn are_schema(&self) -> bool {
+        !matches!(self, FelObiect::TriggerBaza) && *self != FelObiect::Altul("schema".into())
+    }
+
     /// Cuvantul T-SQL, cu majuscule.
     pub fn cuvant(&self) -> String {
         match self {
@@ -69,6 +105,7 @@ impl FelObiect {
             FelObiect::Functie => "FUNCTION".into(),
             FelObiect::View => "VIEW".into(),
             FelObiect::Trigger => "TRIGGER".into(),
+            FelObiect::TriggerBaza => "DATABASE TRIGGER".into(),
             FelObiect::Tabel => "TABLE".into(),
             FelObiect::Altul(c) => c.to_ascii_uppercase(),
         }
@@ -96,17 +133,41 @@ pub struct Instructiune {
     /// schema implicita a celui care ruleaza scriptul.
     pub schema: Option<String>,
     pub nume: String,
-    /// Linia cuvantului `CREATE` / `ALTER` / `DROP`, de la 1, in tot scriptul.
+    /// Linia cuvantului care incepe instructiunea, de la 1, in tot scriptul.
     pub linie: usize,
-    /// Batch-ul care creeaza modulul, fara spatiile de la capete. Doar la
-    /// module create sau modificate: asta ajunge in `sys.sql_modules`.
+    /// Textul care creeaza modulul (batch-ul, sau sirul dat lui `EXEC`), fara
+    /// spatiile de la capete. Doar la module create sau modificate: asta
+    /// ajunge in `sys.sql_modules`.
     pub text: Option<String>,
+    /// Baza din ultimul `USE` dinaintea instructiunii; `None` daca scriptul
+    /// n-are `USE` (sau numele bazei e o variabila `sqlcmd`).
+    pub baza: Option<String>,
+    /// `SET ANSI_NULLS` / `SET QUOTED_IDENTIFIER` in vigoare, daca scriptul le
+    /// da explicit inainte de instructiune.
+    pub ansi_nulls: Option<bool>,
+    pub quoted_identifier: Option<bool>,
+    /// Sub un `IF` / `WHILE` in batch-ul ei: poate sa nu ruleze, deci o
+    /// comanda care ar cadea „neconditionat" nu se semnaleaza.
+    pub conditionat: bool,
+    /// Numele indexului, numele nou (`sp_rename`), coloana redenumita.
+    pub detaliu: Option<String>,
+}
+
+/// Tot ce iese din script: instructiunile si ce nu se poate urmari de aici.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Script {
+    pub instructiuni: Vec<Instructiune>,
+    /// `(linie, mesaj)`: fisiere incluse cu `:r`, variabile `sqlcmd`, SQL
+    /// dinamic construit din variabile.
+    pub avertizari: Vec<(usize, String)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum FelJeton {
     Cuvant,
     Identificator,
+    /// Sir literal: `text` e interiorul, cu `''` desfacut.
+    Sir,
     Semn,
 }
 
@@ -123,12 +184,25 @@ fn e_caracter_cuvant(c: char) -> bool {
     c.is_alphanumeric() || matches!(c, '_' | '@' | '#' | '$')
 }
 
-/// Jetoanele de cod ale unui text: cuvinte, identificatori delimitati si
-/// semne. Comentariile si string-urile nu dau jetoane.
+/// Interiorul unui delimitat (`'..'`, `[..]`, `".."`), cu dublarile desfacute.
+fn interior(bucata: &str, deschis: char, inchis: char) -> String {
+    let fara = bucata.strip_prefix(deschis).unwrap_or(bucata);
+    let fara = fara.strip_suffix(inchis).unwrap_or(fara);
+    fara.replace(&format!("{inchis}{inchis}"), &inchis.to_string())
+}
+
+/// Jetoanele de cod ale unui text: cuvinte, identificatori delimitati, siruri
+/// si semne. Comentariile nu dau jetoane.
 fn jetoane(text: &str) -> Vec<Jeton> {
     let mut rez = Vec::new();
     for s in segmente(text) {
         let bucata = &text[s.start..s.sfarsit];
+        let jeton = |fel, text: String| Jeton {
+            fel,
+            text,
+            start: s.start,
+            sfarsit: s.sfarsit,
+        };
         match s.fel {
             Fel::Cod => {
                 let mut it = bucata.char_indices().peekable();
@@ -137,8 +211,8 @@ fn jetoane(text: &str) -> Vec<Jeton> {
                         continue;
                     }
                     let start = s.start + i;
-                    if e_caracter_cuvant(c) {
-                        let mut sf = start + c.len_utf8();
+                    let mut sf = start + c.len_utf8();
+                    let fel = if e_caracter_cuvant(c) {
                         while let Some(&(j, d)) = it.peek() {
                             if !e_caracter_cuvant(d) {
                                 break;
@@ -146,44 +220,25 @@ fn jetoane(text: &str) -> Vec<Jeton> {
                             sf = s.start + j + d.len_utf8();
                             it.next();
                         }
-                        rez.push(Jeton {
-                            fel: FelJeton::Cuvant,
-                            text: text[start..sf].to_string(),
-                            start,
-                            sfarsit: sf,
-                        });
+                        FelJeton::Cuvant
                     } else {
-                        rez.push(Jeton {
-                            fel: FelJeton::Semn,
-                            text: c.to_string(),
-                            start,
-                            sfarsit: start + c.len_utf8(),
-                        });
-                    }
+                        FelJeton::Semn
+                    };
+                    rez.push(Jeton {
+                        fel,
+                        text: text[start..sf].to_string(),
+                        start,
+                        sfarsit: sf,
+                    });
                 }
             }
-            Fel::IdentificatorParanteze | Fel::IdentificatorGhilimele => {
-                let (deschis, inchis) = if s.fel == Fel::IdentificatorParanteze {
-                    ("[", "]")
-                } else {
-                    ("\"", "\"")
-                };
-                let fara = bucata.strip_prefix(deschis).unwrap_or(bucata);
-                let interior = fara.strip_suffix(inchis).unwrap_or(fara);
-                rez.push(Jeton {
-                    fel: FelJeton::Identificator,
-                    text: interior.replace(&format!("{inchis}{inchis}"), inchis),
-                    start: s.start,
-                    sfarsit: s.sfarsit,
-                });
+            Fel::IdentificatorParanteze => {
+                rez.push(jeton(FelJeton::Identificator, interior(bucata, '[', ']')))
             }
-            // un string intrerupe un nume (`object_id('x')`), deci e semn
-            Fel::Sir => rez.push(Jeton {
-                fel: FelJeton::Semn,
-                text: "'".into(),
-                start: s.start,
-                sfarsit: s.sfarsit,
-            }),
+            Fel::IdentificatorGhilimele => {
+                rez.push(jeton(FelJeton::Identificator, interior(bucata, '"', '"')))
+            }
+            Fel::Sir => rez.push(jeton(FelJeton::Sir, interior(bucata, '\'', '\''))),
             Fel::ComentariuLinie | Fel::ComentariuBloc => {}
         }
     }
@@ -194,6 +249,10 @@ fn e_cuvant(j: Option<&Jeton>, c: &str) -> bool {
     j.is_some_and(|j| j.fel == FelJeton::Cuvant && j.text.eq_ignore_ascii_case(c))
 }
 
+fn e_unul(j: Option<&Jeton>, cuvinte: &[&str]) -> bool {
+    cuvinte.iter().any(|c| e_cuvant(j, c))
+}
+
 fn e_semn(j: Option<&Jeton>, c: &str) -> bool {
     j.is_some_and(|j| j.fel == FelJeton::Semn && j.text == c)
 }
@@ -202,7 +261,7 @@ fn e_semn(j: Option<&Jeton>, c: &str) -> bool {
 /// el. `db..x` da o parte goala in mijloc.
 fn citeste_nume(j: &[Jeton], mut i: usize) -> Option<(Vec<String>, usize)> {
     let parte = |t: Option<&Jeton>| {
-        t.filter(|t| t.fel != FelJeton::Semn)
+        t.filter(|t| matches!(t.fel, FelJeton::Cuvant | FelJeton::Identificator))
             .map(|t| t.text.clone())
     };
     let mut parti = vec![parte(j.get(i))?];
@@ -223,6 +282,12 @@ fn citeste_nume(j: &[Jeton], mut i: usize) -> Option<(Vec<String>, usize)> {
     Some((parti, i))
 }
 
+/// Partile unui nume scris intr-un sir (`'dbo.pFactura'`, `'[dbo].[t].[c]'`).
+fn nume_din_sir(s: &str) -> Vec<String> {
+    let j = jetoane(s);
+    citeste_nume(&j, 0).map(|(p, _)| p).unwrap_or_default()
+}
+
 fn schema_si_nume(parti: &[String]) -> (Option<String>, String) {
     match parti {
         [nume] => (None, nume.clone()),
@@ -230,6 +295,11 @@ fn schema_si_nume(parti: &[String]) -> (Option<String>, String) {
         [.., schema, nume] => (Some(schema.clone()), nume.clone()),
         [] => (None, String::new()),
     }
+}
+
+/// Un nume de tinta care nu e obiect al bazei: tabel temporar, variabila.
+fn e_temporar(nume: &str) -> bool {
+    nume.starts_with('#') || nume.starts_with('@')
 }
 
 /// Linia (de la 1) a pozitiei `poz`.
@@ -260,102 +330,575 @@ fn antet(j: &[Jeton], i: usize) -> Option<(Actiune, FelObiect, usize)> {
     Some((actiune, fel, poz_fel + 1))
 }
 
-/// Instructiunile batch-ului `script[start..sfarsit]`.
-fn din_batch(script: &str, start: usize, sfarsit: usize, rez: &mut Vec<Instructiune>) {
-    let batch = &script[start..sfarsit];
-    let j = jetoane(batch);
-    let mut i = 0usize;
-    while i < j.len() {
-        if e_cuvant(j.get(i), "drop") {
-            let Some(fel) = j
-                .get(i + 1)
-                .filter(|t| t.fel == FelJeton::Cuvant)
-                .and_then(|t| FelObiect::din_cuvant(&t.text))
-            else {
+/// Ce stie scriptul, de la un batch la altul.
+#[derive(Debug, Clone, Default)]
+struct Sesiune {
+    baza: Option<String>,
+    ansi_nulls: Option<bool>,
+    quoted_identifier: Option<bool>,
+}
+
+/// Cititorul unui text (scriptul, sau un sir de SQL dinamic din el).
+struct Cititor<'a> {
+    rez: &'a mut Script,
+    sesiune: Sesiune,
+}
+
+impl Cititor<'_> {
+    #[allow(clippy::too_many_arguments)]
+    fn pune(
+        &mut self,
+        actiune: Actiune,
+        fel: FelObiect,
+        parti: &[String],
+        linie: usize,
+        text: Option<String>,
+        conditionat: bool,
+        detaliu: Option<String>,
+    ) {
+        let (schema, nume) = schema_si_nume(parti);
+        if nume.is_empty() || e_temporar(&nume) {
+            return;
+        }
+        self.rez.instructiuni.push(Instructiune {
+            actiune,
+            fel,
+            schema,
+            nume,
+            linie,
+            text,
+            baza: self.sesiune.baza.clone(),
+            ansi_nulls: self.sesiune.ansi_nulls,
+            quoted_identifier: self.sesiune.quoted_identifier,
+            conditionat,
+            detaliu,
+        });
+    }
+
+    /// Batch-urile unui text, taiate pe `GO`; `linie_baza` e linia din
+    /// script pe care incepe textul (la SQL dinamic, linia sirului).
+    fn text(&mut self, text: &str, linie_baza: usize, conditionat: bool) {
+        let go: std::collections::BTreeSet<usize> = linii_go(text).into_iter().collect();
+        let mut start = 0usize;
+        let mut poz = 0usize;
+        for (nr, l) in text.split('\n').enumerate() {
+            let sf = poz + l.len();
+            if go.contains(&(nr + 1)) {
+                self.batch(text, start, poz, linie_baza, conditionat);
+                start = (sf + 1).min(text.len());
+            }
+            poz = (sf + 1).min(text.len());
+        }
+        if start < text.len() {
+            self.batch(text, start, text.len(), linie_baza, conditionat);
+        }
+        // comenzile `sqlcmd`, pe linii proprii, in afara oricarui batch
+        for (nr, l) in text.lines().enumerate() {
+            let t = l.trim_start();
+            let linie = linie_baza + nr;
+            if t.len() > 2 && t[..2].eq_ignore_ascii_case(":r") && t[2..].starts_with(' ') {
+                self.rez.avertizari.push((
+                    linie,
+                    format!(
+                        "include fisierul {}; obiectele din el nu sunt analizate",
+                        t[2..].trim()
+                    ),
+                ));
+            } else if t.contains("$(") {
+                self.rez.avertizari.push((
+                    linie,
+                    "variabila sqlcmd $(...): valoarea ei nu se stie de aici".into(),
+                ));
+            }
+        }
+    }
+
+    fn batch(
+        &mut self,
+        text: &str,
+        start: usize,
+        sfarsit: usize,
+        linie_baza: usize,
+        conditionat_extern: bool,
+    ) {
+        let batch = &text[start..sfarsit];
+        let j = jetoane(batch);
+        let linie_de = |k: usize| linie_baza + linia(text, start + j[k].start) - 1;
+        let mut i = 0usize;
+        let mut conditionat = conditionat_extern;
+        while i < j.len() {
+            let t = &j[i];
+            // ce urmeaza dupa un `IF` / `WHILE` poate sa nu ruleze
+            if e_unul(Some(t), &["if", "while"]) {
+                conditionat = true;
+                i += 1;
+                continue;
+            }
+            if let Some(dupa) = self.sesiune_din(&j, i) {
+                i = dupa;
+                continue;
+            }
+            if let Some(dupa) = self.dinamic(&j, i, &linie_de, conditionat) {
+                i = dupa;
+                continue;
+            }
+            if let Some(dupa) = self.redenumire(&j, i, linie_de(i), conditionat) {
+                i = dupa;
+                continue;
+            }
+            if let Some(dupa) = self.drepturi(&j, i, linie_de(i), conditionat) {
+                i = dupa;
+                continue;
+            }
+            if let Some(dupa) = self.index(&j, i, linie_de(i), conditionat) {
+                i = dupa;
+                continue;
+            }
+            if let Some(dupa) = self.date(&j, i, linie_de(i), conditionat) {
+                i = dupa;
+                continue;
+            }
+            if e_cuvant(Some(t), "drop") {
+                i = self.drop(&j, i, linie_de(i), conditionat);
+                continue;
+            }
+            let Some((actiune, mut fel, dupa_fel)) = antet(&j, i) else {
                 i += 1;
                 continue;
             };
-            let linie = linia(script, start + j[i].start);
-            let mut k = i + 2;
-            if e_cuvant(j.get(k), "if") && e_cuvant(j.get(k + 1), "exists") {
+            let Some((parti, dupa)) = citeste_nume(&j, dupa_fel) else {
+                i = dupa_fel;
+                continue;
+            };
+            if fel == FelObiect::Trigger
+                && e_cuvant(j.get(dupa), "on")
+                && e_unul(j.get(dupa + 1), &["database", "all"])
+            {
+                fel = FelObiect::TriggerBaza;
+            }
+            let linie = linie_de(i);
+            if fel.e_modul() || fel == FelObiect::TriggerBaza {
+                // textul de la inceputul batch-ului, cu comentariile dinainte:
+                // asa il retine SQL Server
+                let text_modul = fel.e_modul().then(|| batch.trim().to_string());
+                self.pune(actiune, fel, &parti, linie, text_modul, conditionat, None);
+                // restul batch-ului e corpul modulului
+                return;
+            }
+            self.pune(actiune, fel, &parti, linie, None, conditionat, None);
+            i = dupa;
+        }
+    }
+
+    /// `USE baza`, `SET ANSI_NULLS ON`, `SET QUOTED_IDENTIFIER OFF`,
+    /// `SET ANSI_NULLS, QUOTED_IDENTIFIER ON`.
+    fn sesiune_din(&mut self, j: &[Jeton], i: usize) -> Option<usize> {
+        if e_cuvant(j.get(i), "use") {
+            let (parti, dupa) = citeste_nume(j, i + 1)?;
+            let baza = parti.join(".");
+            self.sesiune.baza = (!baza.contains("$(")).then_some(baza);
+            return Some(dupa);
+        }
+        if !e_cuvant(j.get(i), "set") {
+            return None;
+        }
+        let mut k = i + 1;
+        let mut optiuni = Vec::new();
+        while let Some(t) = j.get(k).filter(|t| t.fel == FelJeton::Cuvant) {
+            if t.text.eq_ignore_ascii_case("on") || t.text.eq_ignore_ascii_case("off") {
+                break;
+            }
+            optiuni.push(t.text.to_ascii_lowercase());
+            k += 1;
+            if !e_semn(j.get(k), ",") {
+                break;
+            }
+            k += 1;
+        }
+        let valoare = if e_cuvant(j.get(k), "on") {
+            true
+        } else if e_cuvant(j.get(k), "off") {
+            false
+        } else {
+            return None;
+        };
+        for o in &optiuni {
+            match o.as_str() {
+                "ansi_nulls" => self.sesiune.ansi_nulls = Some(valoare),
+                "quoted_identifier" => self.sesiune.quoted_identifier = Some(valoare),
+                _ => {}
+            }
+        }
+        Some(k + 1)
+    }
+
+    /// `EXEC('...')`, `EXEC [dbo.]sp_executesql [@statement =] N'...'`: sirul
+    /// se citeste ca script. Un sir construit din variabile nu se vede.
+    fn dinamic(
+        &mut self,
+        j: &[Jeton],
+        i: usize,
+        linie_de: &dyn Fn(usize) -> usize,
+        conditionat: bool,
+    ) -> Option<usize> {
+        if !e_unul(j.get(i), &["exec", "execute"]) {
+            return None;
+        }
+        let mut k = i + 1;
+        let paranteza = e_semn(j.get(k), "(");
+        if paranteza {
+            k += 1;
+        } else {
+            let (parti, dupa) = citeste_nume(j, k)?;
+            if !parti
+                .last()
+                .is_some_and(|p| p.eq_ignore_ascii_case("sp_executesql"))
+            {
+                return None;
+            }
+            k = dupa;
+            if e_cuvant(j.get(k), "@statement") && e_semn(j.get(k + 1), "=") {
                 k += 2;
             }
-            while let Some((parti, dupa)) = citeste_nume(&j, k) {
-                let (schema, nume) = schema_si_nume(&parti);
-                if !nume.starts_with('#') {
-                    rez.push(Instructiune {
-                        actiune: Actiune::Stergere,
-                        fel: fel.clone(),
-                        schema,
-                        nume,
-                        linie,
-                        text: None,
-                    });
-                }
-                k = dupa;
-                if !e_semn(j.get(k), ",") {
-                    break;
-                }
+        }
+        if e_cuvant(j.get(k), "n") {
+            k += 1;
+        }
+        let Some(sir) = j.get(k).filter(|t| t.fel == FelJeton::Sir) else {
+            if j.get(k).is_some_and(|t| t.text.starts_with('@')) {
+                self.rez.avertizari.push((
+                    linie_de(i),
+                    "SQL dinamic din variabila: ce creeaza nu se vede de aici".into(),
+                ));
+            }
+            return Some(k);
+        };
+        let continut = sir.text.clone();
+        let linie = linie_de(k);
+        let sesiune = self.sesiune.clone();
+        self.text(&continut, linie, conditionat);
+        // sesiunea dinamica nu schimba sesiunea scriptului
+        self.sesiune = sesiune;
+        let mut dupa = k + 1;
+        if e_semn(j.get(dupa), "+") {
+            self.rez.avertizari.push((
+                linie,
+                "SQL dinamic lipit din bucati: s-a citit doar prima".into(),
+            ));
+        }
+        if paranteza {
+            while dupa < j.len() && !e_semn(j.get(dupa), ")") {
+                dupa += 1;
+            }
+            dupa += 1;
+        }
+        Some(dupa)
+    }
+
+    /// `sp_rename 'vechi', 'nou' [, 'COLUMN' | 'INDEX' | 'OBJECT']`.
+    fn redenumire(
+        &mut self,
+        j: &[Jeton],
+        i: usize,
+        linie: usize,
+        conditionat: bool,
+    ) -> Option<usize> {
+        let k0 = if e_unul(j.get(i), &["exec", "execute"]) {
+            i + 1
+        } else {
+            i
+        };
+        let (parti, mut k) = citeste_nume(j, k0)?;
+        if !parti
+            .last()
+            .is_some_and(|p| p.eq_ignore_ascii_case("sp_rename"))
+        {
+            return None;
+        }
+        let mut argumente = Vec::new();
+        loop {
+            if j.get(k).is_some_and(|t| t.text.starts_with('@')) && e_semn(j.get(k + 1), "=") {
+                k += 2;
+            }
+            if e_cuvant(j.get(k), "n") {
                 k += 1;
             }
-            i = k.max(i + 1);
-            continue;
+            match j.get(k).filter(|t| t.fel == FelJeton::Sir) {
+                Some(t) => argumente.push(t.text.clone()),
+                None => break,
+            }
+            k += 1;
+            if !e_semn(j.get(k), ",") {
+                break;
+            }
+            k += 1;
         }
-        let Some((actiune, fel, dupa_fel)) = antet(&j, i) else {
-            i += 1;
-            continue;
-        };
-        let Some((parti, dupa)) = citeste_nume(&j, dupa_fel) else {
-            i = dupa_fel;
-            continue;
-        };
-        let (schema, nume) = schema_si_nume(&parti);
-        let linie = linia(script, start + j[i].start);
-        if fel.e_modul() {
-            rez.push(Instructiune {
-                actiune,
-                fel,
-                schema,
-                nume,
+        let vechi = nume_din_sir(argumente.first()?);
+        let nou = argumente.get(1).cloned().unwrap_or_default();
+        let fel_nume = argumente
+            .get(2)
+            .map(|s| s.to_ascii_lowercase())
+            .unwrap_or_default();
+        if fel_nume == "column" || fel_nume == "index" {
+            // `tabel.coloana`: obiectul atins e tabelul
+            let tabel = &vechi[..vechi.len().saturating_sub(1)];
+            let ce = vechi.last().cloned().unwrap_or_default();
+            let detaliu = format!(
+                "{} {ce} -> {nou}",
+                if fel_nume == "column" {
+                    "coloana"
+                } else {
+                    "indexul"
+                }
+            );
+            self.pune(
+                Actiune::Redenumire,
+                FelObiect::Tabel,
+                tabel,
                 linie,
-                text: Some(batch.trim().to_string()),
-            });
-            // restul batch-ului e corpul modulului
-            return;
-        }
-        if !nume.starts_with('#') && !nume.starts_with('@') {
-            rez.push(Instructiune {
-                actiune,
-                fel,
-                schema,
-                nume,
+                None,
+                conditionat,
+                Some(detaliu),
+            );
+        } else {
+            self.pune(
+                Actiune::Redenumire,
+                FelObiect::Altul("obiect".into()),
+                &vechi,
                 linie,
-                text: None,
-            });
+                None,
+                conditionat,
+                Some(nou),
+            );
         }
-        i = dupa;
+        Some(k)
+    }
+
+    /// `GRANT | DENY | REVOKE ... ON [OBJECT::]nume TO ...`. Drepturile pe
+    /// baza sau pe server (fara `ON`) nu ating un obiect.
+    fn drepturi(
+        &mut self,
+        j: &[Jeton],
+        i: usize,
+        linie: usize,
+        conditionat: bool,
+    ) -> Option<usize> {
+        let cod = ["grant", "deny", "revoke"]
+            .into_iter()
+            .find(|c| e_cuvant(j.get(i), c))?;
+        let mut k = i + 1;
+        while k < j.len() && !e_cuvant(j.get(k), "on") {
+            if e_unul(j.get(k), &["to", "from"]) || e_semn(j.get(k), ";") {
+                return Some(k);
+            }
+            k += 1;
+        }
+        k += 1;
+        if e_semn(j.get(k + 1), ":") && e_semn(j.get(k + 2), ":") {
+            // `SCHEMA::rap`, `DATABASE::b`: nu e un obiect
+            if !e_cuvant(j.get(k), "object") {
+                return Some(k + 3);
+            }
+            k += 3;
+        }
+        let (parti, dupa) = citeste_nume(j, k)?;
+        let cod = match cod {
+            "grant" => "GRANT",
+            "deny" => "DENY",
+            _ => "REVOKE",
+        };
+        self.pune(
+            Actiune::Drepturi(cod),
+            FelObiect::Altul("obiect".into()),
+            &parti,
+            linie,
+            None,
+            conditionat,
+            None,
+        );
+        Some(dupa)
+    }
+
+    /// `CREATE [UNIQUE] [CLUSTERED | NONCLUSTERED] [COLUMNSTORE] INDEX ix ON
+    /// t`, `ALTER INDEX ix | ALL ON t`, `DROP INDEX [IF EXISTS] ix ON t` si
+    /// forma veche `DROP INDEX t.ix`.
+    fn index(&mut self, j: &[Jeton], i: usize, linie: usize, conditionat: bool) -> Option<usize> {
+        let cod = if e_cuvant(j.get(i), "create") {
+            "CREATE INDEX"
+        } else if e_cuvant(j.get(i), "alter") {
+            "ALTER INDEX"
+        } else if e_cuvant(j.get(i), "drop") {
+            "DROP INDEX"
+        } else {
+            return None;
+        };
+        let mut k = i + 1;
+        while e_unul(
+            j.get(k),
+            &[
+                "unique",
+                "clustered",
+                "nonclustered",
+                "columnstore",
+                "xml",
+                "spatial",
+                "primary",
+            ],
+        ) {
+            k += 1;
+        }
+        if !e_cuvant(j.get(k), "index") {
+            return None;
+        }
+        k += 1;
+        if e_cuvant(j.get(k), "if") && e_cuvant(j.get(k + 1), "exists") {
+            k += 2;
+        }
+        let (ix, dupa) = citeste_nume(j, k)?;
+        if e_cuvant(j.get(dupa), "on") {
+            let (tabel, dupa) = citeste_nume(j, dupa + 1)?;
+            let nume_ix = ix.last().cloned();
+            self.pune(
+                Actiune::Index(cod),
+                FelObiect::Tabel,
+                &tabel,
+                linie,
+                None,
+                conditionat,
+                nume_ix,
+            );
+            return Some(dupa);
+        }
+        // `DROP INDEX tabel.ix`
+        let tabel = &ix[..ix.len().saturating_sub(1)];
+        self.pune(
+            Actiune::Index(cod),
+            FelObiect::Tabel,
+            tabel,
+            linie,
+            None,
+            conditionat,
+            ix.last().cloned(),
+        );
+        Some(dupa)
+    }
+
+    /// `INSERT [INTO] t`, `UPDATE t SET`, `DELETE [FROM] t`, `DELETE a FROM
+    /// t a`, `MERGE [INTO] t`, `TRUNCATE TABLE t`.
+    fn date(&mut self, j: &[Jeton], i: usize, linie: usize, conditionat: bool) -> Option<usize> {
+        // `ON DELETE CASCADE`, `FOR UPDATE OF`, `WHEN MATCHED THEN UPDATE`
+        // (clauza unui MERGE): nu sunt instructiuni proprii
+        let inainte = i.checked_sub(1).and_then(|p| j.get(p));
+        if e_unul(inainte, &["on", "for", "then"]) || e_semn(inainte, ",") {
+            return None;
+        }
+        let (cod, mut k) = if e_cuvant(j.get(i), "insert") {
+            ("INSERT", i + 1)
+        } else if e_cuvant(j.get(i), "update") {
+            if e_cuvant(j.get(i + 1), "statistics") {
+                return None;
+            }
+            ("UPDATE", i + 1)
+        } else if e_cuvant(j.get(i), "delete") {
+            ("DELETE", i + 1)
+        } else if e_cuvant(j.get(i), "merge") {
+            ("MERGE", i + 1)
+        } else if e_cuvant(j.get(i), "truncate") && e_cuvant(j.get(i + 1), "table") {
+            ("TRUNCATE", i + 2)
+        } else {
+            return None;
+        };
+        if e_unul(j.get(k), &["into", "from"]) {
+            k += 1;
+        }
+        if e_cuvant(j.get(k), "top") {
+            // `DELETE TOP (10) FROM t`
+            while k < j.len() && !e_semn(j.get(k), ")") {
+                k += 1;
+            }
+            k += 1;
+            if e_cuvant(j.get(k), "from") {
+                k += 1;
+            }
+        }
+        let (mut parti, mut dupa) = citeste_nume(j, k)?;
+        if cod == "DELETE" && e_cuvant(j.get(dupa), "from") {
+            // `DELETE a FROM Tabel a`: tinta e tabelul de dupa FROM
+            if let Some((p, d)) = citeste_nume(j, dupa + 1) {
+                parti = p;
+                dupa = d;
+            }
+        }
+        self.pune(
+            Actiune::Date(cod),
+            FelObiect::Tabel,
+            &parti,
+            linie,
+            None,
+            conditionat,
+            None,
+        );
+        Some(dupa)
+    }
+
+    /// `DROP <fel> [IF EXISTS] nume[, nume]`. Intoarce pozitia de dupa.
+    fn drop(&mut self, j: &[Jeton], i: usize, linie: usize, conditionat: bool) -> usize {
+        let Some(fel) = j
+            .get(i + 1)
+            .filter(|t| t.fel == FelJeton::Cuvant)
+            .and_then(|t| FelObiect::din_cuvant(&t.text))
+        else {
+            return i + 1;
+        };
+        let mut k = i + 2;
+        if e_cuvant(j.get(k), "if") && e_cuvant(j.get(k + 1), "exists") {
+            k += 2;
+        }
+        while let Some((parti, dupa)) = citeste_nume(j, k) {
+            let fel_aici = if fel == FelObiect::Trigger
+                && e_cuvant(j.get(dupa), "on")
+                && e_unul(j.get(dupa + 1), &["database", "all"])
+            {
+                FelObiect::TriggerBaza
+            } else {
+                fel.clone()
+            };
+            self.pune(
+                Actiune::Stergere,
+                fel_aici,
+                &parti,
+                linie,
+                None,
+                conditionat,
+                None,
+            );
+            k = dupa;
+            if !e_semn(j.get(k), ",") {
+                break;
+            }
+            k += 1;
+        }
+        k.max(i + 1)
     }
 }
 
-/// Instructiunile scriptului care creeaza, modifica sau sterg obiecte, in
-/// ordinea din script. Batch-urile se taie pe liniile `GO`, ca in `sqlcmd`.
-pub fn instructiuni(script: &str) -> Vec<Instructiune> {
-    let go: std::collections::BTreeSet<usize> = linii_go(script).into_iter().collect();
-    let mut rez = Vec::new();
-    let mut start = 0usize;
-    let mut poz = 0usize;
-    for (nr, linie) in script.split('\n').enumerate() {
-        let sf = poz + linie.len();
-        if go.contains(&(nr + 1)) {
-            din_batch(script, start, poz, &mut rez);
-            start = (sf + 1).min(script.len());
-        }
-        poz = (sf + 1).min(script.len());
-    }
-    if start < script.len() {
-        din_batch(script, start, script.len(), &mut rez);
-    }
+/// Tot ce se poate afla din script: instructiunile, in ordinea din script, si
+/// avertizarile. Batch-urile se taie pe liniile `GO`, ca in `sqlcmd`.
+pub fn analizeaza(script: &str) -> Script {
+    let mut rez = Script::default();
+    let mut c = Cititor {
+        rez: &mut rez,
+        sesiune: Sesiune::default(),
+    };
+    c.text(script, 1, false);
+    rez.avertizari.sort();
+    rez.avertizari.dedup();
     rez
+}
+
+/// Doar instructiunile din [`analizeaza`].
+pub fn instructiuni(script: &str) -> Vec<Instructiune> {
+    analizeaza(script).instructiuni
 }
 
 /// Antetul modulului adus la `CREATE <FEL>`: `ALTER`, `CREATE OR ALTER`,
@@ -442,11 +985,17 @@ mod teste {
                 (None, "b".into()),
                 (Some("x".into()), "c".into()),
                 (Some("dbo".into()), "t".into()),
+                (Some("dbo".into()), "t".into()),
             ]
         );
         assert!(r[..3].iter().all(|x| x.0 == Actiune::Stergere));
+        // DROP INDEX atinge tabelul, nu e un DROP de obiect
         assert_eq!(
             (r[3].0, r[3].1.clone()),
+            (Actiune::Index("DROP INDEX"), FelObiect::Tabel)
+        );
+        assert_eq!(
+            (r[4].0, r[4].1.clone()),
             (Actiune::Modificare, FelObiect::Tabel)
         );
     }
@@ -490,7 +1039,7 @@ mod teste {
     #[test]
     fn scriptul_fara_obiecte_da_lista_goala() {
         assert!(instructiuni("").is_empty());
-        assert!(instructiuni("SELECT 1\nGO\nUPDATE t SET a = 1\n").is_empty());
+        assert!(instructiuni("SELECT 1\nGO\nPRINT 'gata'\nSET NOCOUNT ON\n").is_empty());
     }
 
     #[test]
@@ -522,5 +1071,133 @@ mod teste {
         assert_eq!(FelObiect::Altul("synonym".into()).cuvant(), "SYNONYM");
         assert!(FelObiect::Trigger.e_modul());
         assert!(!FelObiect::Tabel.e_modul());
+    }
+
+    #[test]
+    fn sql_dinamic_din_exec_si_sp_executesql() {
+        let s = "IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[p]'))\r\nBEGIN\r\nEXEC dbo.sp_executesql @statement = N'CREATE PROCEDURE [dbo].[p] AS'\r\nEND\r\nGO\r\nALTER PROCEDURE dbo.p AS SELECT 1\r\nGO\r\nEXEC('CREATE VIEW dbo.v AS SELECT ''x'' AS a')\r\nGO\r\nEXEC(@sql)\r\nPRINT 'CREATE TABLE dbo.Fals (a int)'\r\n";
+        let r = analizeaza(s);
+        let scurt: Vec<_> = r
+            .instructiuni
+            .iter()
+            .map(|i| (i.actiune, i.nume.as_str(), i.linie, i.conditionat))
+            .collect();
+        assert_eq!(
+            scurt,
+            vec![
+                (Actiune::Creare, "p", 3, true),
+                (Actiune::Modificare, "p", 6, false),
+                (Actiune::Creare, "v", 8, false),
+            ]
+        );
+        assert_eq!(
+            r.instructiuni[2].text.as_deref(),
+            Some("CREATE VIEW dbo.v AS SELECT 'x' AS a")
+        );
+        assert!(r
+            .avertizari
+            .iter()
+            .any(|(l, m)| *l == 10 && m.contains("variabila")));
+    }
+
+    #[test]
+    fn use_si_setarile_trec_de_la_un_batch_la_altul() {
+        let s = "USE [Baza1]\nGO\nSET ANSI_NULLS ON\nGO\nSET QUOTED_IDENTIFIER OFF\nGO\nCREATE PROC dbo.a AS SELECT 1\nGO\nUSE Baza2\nSET ANSI_NULLS, QUOTED_IDENTIFIER ON\nGO\nCREATE PROC dbo.b AS SELECT 1";
+        let r = instructiuni(s);
+        assert_eq!(
+            (
+                r[0].baza.as_deref(),
+                r[0].ansi_nulls,
+                r[0].quoted_identifier
+            ),
+            (Some("Baza1"), Some(true), Some(false))
+        );
+        assert_eq!(
+            (
+                r[1].baza.as_deref(),
+                r[1].ansi_nulls,
+                r[1].quoted_identifier
+            ),
+            (Some("Baza2"), Some(true), Some(true))
+        );
+        // fara SET in script: nu se afirma nimic
+        let r = instructiuni("CREATE PROC dbo.c AS SELECT 1");
+        assert_eq!(
+            (r[0].baza.clone(), r[0].ansi_nulls, r[0].quoted_identifier),
+            (None, None, None)
+        );
+    }
+
+    #[test]
+    fn modificarile_de_date_si_formele_care_doar_seamana() {
+        let s = "IF NOT EXISTS (SELECT 1 FROM Property WHERE PropertyCode = 'X')\n INSERT INTO Property (a) VALUES (1)\nUPDATE dbo.Property SET a = 2\nDELETE p FROM dbo.Param p JOIN x ON 1 = 1\nDELETE TOP (5) FROM dbo.Jurnal\nMERGE INTO dbo.Curs AS t USING s ON 1 = 1 WHEN MATCHED THEN UPDATE SET a = 1;\nTRUNCATE TABLE dbo.Temp\nUPDATE STATISTICS dbo.Factura\nINSERT INTO #t SELECT 1\nALTER TABLE dbo.F ADD CONSTRAINT fk FOREIGN KEY (a) REFERENCES dbo.C (a) ON DELETE CASCADE ON UPDATE NO ACTION";
+        let r = instructiuni(s);
+        let scurt: Vec<_> = r
+            .iter()
+            .map(|i| (i.actiune.cod(), i.nume.as_str(), i.conditionat))
+            .collect();
+        assert_eq!(
+            scurt,
+            vec![
+                ("INSERT", "Property", true),
+                ("UPDATE", "Property", true),
+                ("DELETE", "Param", true),
+                ("DELETE", "Jurnal", true),
+                ("MERGE", "Curs", true),
+                ("TRUNCATE", "Temp", true),
+                ("ALTER", "F", true),
+            ]
+        );
+    }
+
+    #[test]
+    fn redenumiri_indecsi_si_drepturi() {
+        let s = "EXEC sp_rename 'dbo.pVechi', 'pNou'\nGO\nEXEC sp_rename N'dbo.Factura.Total', N'TotalLei', 'COLUMN'\nGO\nCREATE UNIQUE NONCLUSTERED INDEX IX_a ON dbo.Factura (Id)\nDROP INDEX dbo.Client.IX_b\nALTER INDEX ALL ON dbo.Client REBUILD\nGRANT EXECUTE ON OBJECT::dbo.pNou TO Rol\nDENY SELECT ON dbo.vClient TO Rol\nGRANT EXECUTE ON SCHEMA::rap TO Rol\nGRANT VIEW SERVER STATE TO Rol";
+        let r = instructiuni(s);
+        let scurt: Vec<_> = r
+            .iter()
+            .map(|i| (i.actiune.cod(), i.nume.as_str(), i.detaliu.as_deref()))
+            .collect();
+        assert_eq!(
+            scurt,
+            vec![
+                ("sp_rename", "pVechi", Some("pNou")),
+                ("sp_rename", "Factura", Some("coloana Total -> TotalLei")),
+                ("CREATE INDEX", "Factura", Some("IX_a")),
+                ("DROP INDEX", "Client", Some("IX_b")),
+                ("ALTER INDEX", "Client", Some("ALL")),
+                ("GRANT", "pNou", None),
+                ("DENY", "vClient", None),
+            ]
+        );
+        assert!(r.iter().all(|i| !i.actiune.e_definitie()));
+    }
+
+    #[test]
+    fn trigger_de_baza_n_are_schema_si_nu_e_modul() {
+        let r = instructiuni(
+            "CREATE TRIGGER trgDdl ON DATABASE FOR CREATE_PROCEDURE AS PRINT 1\nGO\nDROP TRIGGER trgDdl ON DATABASE",
+        );
+        assert_eq!(r.len(), 2);
+        assert_eq!(r[0].fel, FelObiect::TriggerBaza);
+        assert!(r[0].text.is_none() && !r[0].fel.e_modul() && !r[0].fel.are_schema());
+        assert_eq!(
+            (r[1].actiune, r[1].fel.clone()),
+            (Actiune::Stergere, FelObiect::TriggerBaza)
+        );
+        assert!(FelObiect::Procedura.are_schema());
+        assert!(!FelObiect::Altul("schema".into()).are_schema());
+    }
+
+    #[test]
+    fn comenzile_sqlcmd_sunt_avertizari() {
+        let r = analizeaza(
+            ":setvar Baza B\nUSE [$(Baza)]\nGO\n:r .\\alt.sql\nCREATE PROC dbo.p AS SELECT 1",
+        );
+        assert_eq!(r.instructiuni.len(), 1);
+        assert_eq!(r.instructiuni[0].baza, None);
+        let linii: Vec<usize> = r.avertizari.iter().map(|(l, _)| *l).collect();
+        assert_eq!(linii, vec![2, 4]);
+        assert!(r.avertizari[1].1.contains("alt.sql"));
     }
 }
