@@ -3403,3 +3403,40 @@ compararea obisnuita, tintita; bara laterala peste tot.
   merge ca un fisier ales: un singur drum (Recompara il reciteste de acolo).
 - **Inca nu:** citirea tintita din baza (doar obiectele amprentei). Acum se
   citeste toata baza; compararea e tintita, citirea nu.
+
+## 2026-12-06 — Modulul `upgrade`: personalizarea se deduce din valuri si evenimente
+
+**Context.** Specificatia modulului 2 a venit ca ghidul de upgrade CORE 1.2
+si scripturile lui (analiza in `cercetare/upgrade-analiza.md`). Pasul care
+cere cel mai mult timp e „comparatie baze de date": intervale de timp scrise
+de mana ca sa separe obiectele instalate de cele personalizate, apoi
+intersectia cu `InstallationDataDDLEvents` si Araxis. Mihai a ales pentru
+prima etapa datele (A) si clasificarea (B).
+
+**Decizii.**
+
+- **Valurile de instalare se detecteaza, nu se scriu de mana:** cel putin 50
+  de obiecte cu goluri sub 120 s, ambele parametri (`--val-min`,
+  `--val-gol`) si afisate in raport. Alternativa: zilele cu cele mai multe
+  modificari (ce facea scriptul) — o zi de upgrade contine si personalizarile
+  facute in aceeasi zi, deci ar fi ascuns exact ce cautam.
+- **Evenimentele DDL bat euristica, cat se poate fara date:** tabela nu are
+  o coloana de data stiuta, deci se citesc doar perechile distincte obiect /
+  program. Ele hotarasc daca un val e de instalare (majoritatea obiectelor cu
+  deployer-ul) sau de personalizare (un pachet al consultantului), si scot
+  din „custom" un obiect atins doar de deployer. Alternativa (ordonarea
+  evenimentelor in timp) asteapta schema tabelei de pe o baza reala.
+- **„Acelasi text" e normalizarea din `core`**, ca in lista modulului 1;
+  nicio a doua comparare.
+- **Evenimentele intra in instantaneu ca camp optional, fara versiune noua:**
+  instantaneele vechi se citesc, cele noi le au. Ca `modificat` / `creat`.
+- **Contractul de modul a cerut un singur lucru: `platforma::csv`.** Ambele
+  module exporta pentru Excel; scaparea campurilor (cu neutralizarea
+  formulelor) s-a mutat din `diff-obiecte` in platforma, in loc sa se
+  copieze. Modulul `upgrade` nu se inregistreaza inca in fereastra (ar fi un
+  buton fara ecran), doar in `cli`.
+- **Fara coduri de eroare noi:** modulul nu face I/O, iar `cli` refoloseste
+  `GM-CLI-001` (martor = upgrade, praguri 0), `005` (baza lipsa), `007`
+  (CSV nescris), `008`.
+- **Versiunea CORE din `InstallationDataProperties` ramane pe dinafara**
+  pana se stie cheia (intrebare deschisa in analiza).

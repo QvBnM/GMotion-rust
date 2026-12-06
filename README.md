@@ -67,7 +67,7 @@ explicatia sunt in `referinta/README.md`.
 | `rust/cli` — binarul headless | **gata, 65 teste** |
 | `rust/fereastra` — fereastra nativa, teme, componente | de scris |
 | `rust/app` — binarul cu interfata | de scris |
-| `rust/module/upgrade` — modulul 2 | de scris |
+| `rust/module/upgrade` — modulul 2 | analiza MARTOR / UPGRADE gata, din `cli` (`gmotion upgrade analiza`, etapa 37); merge-ul, pachetul pentru productie si ecranul urmeaza (`cercetare/upgrade-analiza.md`) |
 
 O componenta e **gata** doar cand are teste, `CRATE.md`, si poarta verde.
 
@@ -238,7 +238,7 @@ Fiecare etapa = un branch si un PR, cu cod functional la final si poarta verde.
 | 5 | **`cli`** | `compara`, `instantaneu`, `diagnostic`, `deploy`, `export`. **Aplicatie completa si utilizabila.** *(facut)* |
 | 6 | **Paritate pe baze reale** | aceleasi baze prin Python si prin CLI, rezultate identice sau diferente explicate ca corecturi. Abia aici se poate retrage Python. *(facut: 0 regresii pe 21.193 obiecte reale)* |
 | 7 | **Remedierea auditului** | constatarile critice si inalte din auditul de la `f561bf9` reparate, cu teste vazute cazand pe codul vechi; divergentele deliberate fata de v3.4 listate explicit. *(facut)* |
-| 8 | **`module/upgrade`** | primul test real al contractului de modul. Daca cere modificari in platforma, contractul de la etapa 3 era gresit si se corecteaza acum, cat e ieftin. **Asteapta specificatia de la Mihai.** |
+| 8 | **`module/upgrade`** | primul test real al contractului de modul. Daca cere modificari in platforma, contractul de la etapa 3 era gresit si se corecteaza acum, cat e ieftin. Specificatia: ghidul de upgrade CORE (2026-12-06), analizat in `cercetare/upgrade-analiza.md`; prima parte e etapa 37. Contractul a cerut doar `platforma::csv` (scaparea campurilor CSV, folosita de ambele module). |
 | 9 | **Prototip editor diff** | doar editorul, in toolkitul candidat. Scop: aflat costul real al partii grele. Dupa discutia despre GUI |
 | 10 | **`fereastra` + interfata** | UI complet, cu `cli` ramas permanent ca mod de depanare |
 

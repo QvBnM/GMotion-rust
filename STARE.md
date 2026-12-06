@@ -7,9 +7,8 @@
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
 **Actualizat:** 2026-12-06 · etapa 37 ACTIVA (`etape/37-upgrade-analiza.md`), modulul `upgrade`, analiza MARTOR / UPGRADE · branch `claude/friendly-darwin-c20mql`
-(adus la zi cu `claude/clever-cerf-hjk2qh`, tag `ultima`; etapa 35 inchisa la cererea lui Mihai)
-**Poarta:** vezi `unelte/stare.sh`. Pe Linux sare wasm32 si windows-msvc daca
-tintele nu sunt instalate in container.
+(pornit din `claude/hopeful-dirac-1uw8en`; etapa 36 inchisa la cererea lui Mihai, cu „da"-ul pe capturi inca de dat)
+**Poarta:** verde, 974 de teste, wasm32 si windows-msvc incluse (tintele se instaleaza cu `rustup target add`; altfel poarta le sare si o spune).
 ---
 
 ## Unde suntem
@@ -23,6 +22,7 @@ interfata grafica: binarul `gmotion`.
 | `rust/db` | gata, verificat pe SQL Server real (auth SQL si Windows), citire paralela, 57 teste |
 | `rust/platforma` | gata, DPAPI verificat pe Windows, 55 teste |
 | `rust/module/diff-obiecte` | gata, 147 teste; planul de deploy cu garda si revenirea (etapa 12) |
+| `rust/module/upgrade` | analiza MARTOR / UPGRADE (etapa 37): valuri de instalare, evenimente DDL, clasa fiecarui obiect; din `cli` (`gmotion upgrade analiza`), fara fereastra inca |
 | `rust/cli` | gata, 65 teste, din care 42 pe binarul adevarat; `plan`, `deploy --plan` |
 | `rust/fereastra` | aspectul nou (etapa 13): conectarea, lista cu harta, editorul cu doua panouri, planul de deploy; doua moduri (intunecat / luminos) cu butonul de tema. Lista are acum coloanele Similar si Deploy, filtre pe stare si pe scor, sortare pe fiecare coloana, Export CSV, Ctrl+F |
 | `rust/app` | `gmotion-ui`: conectare → lista ↔ editor → deploy (garda, revenirea, scrierea); **la paritate cu v3.4**, in afara randurilor ramase in `cercetare/lipsuri-portare.md` |
@@ -33,6 +33,34 @@ cd rust && cargo build --release -p gmotion-cli
 ```
 
 ## Urmatorul pas concret
+
+**2026-12-06, etapa 37 — modulul `upgrade`, analiza MARTOR / UPGRADE.**
+Facut: `gmotion upgrade analiza --martor M --upgrade U` (server sau
+`--sursa`), `--csv`, `--json`, `--toate`, `--val-min`, `--val-gol`; `db`
+citeste perechile obiect / program din `InstallationDataDDLEvents`, iar
+`gmotion instantaneu` le scrie. Criteriile sunt bifate in afara de proba pe
+o baza reala. Analiza ghidului si ordinea etapelor (C: lista de conflicte in
+editor, D: pachetul pentru productie si verificarile, E: ecranul):
+`cercetare/upgrade-analiza.md`.
+
+**Ce astept de la Mihai (etapa 37):** pe serverul cu MARTOR si UPGRADE ale
+unui client:
+
+```
+gmotion upgrade analiza --server SRV --utilizator U --martor MARTOR_X --upgrade UPGRADE_X --csv upgrade.csv
+gmotion instantaneu --server SRV --utilizator U --baze MARTOR_X,UPGRADE_X -o upgrade.json
+```
+
+Imi trebuie: iesirea primei comenzi (valurile gasite si conflictele) si
+daca lista de conflicte seamana cu ce dadea scriptul de mana; instantaneul
+devine fixture. Si raspunsurile din sectiunea 6 a analizei: coloanele din
+`InstallationDataDDLEvents` (are data?), cheia versiunii CORE in
+`InstallationDataProperties`, daca pragurile 50 / 120 s par bune. Cu ele:
+inchiderea etapei 37, apoi etapa C.
+
+**Capcana (etapa 37):** pe o baza mica (sub 50 de obiecte modificate
+deodata) nu exista val, deci totul iese „custom"; in teste se dau praguri
+mici. Evenimentele DDL se potrivesc pe nume fara schema.
 
 **2026-12-06, etapa 36 — analiza scriptului de deploy, criterii bifate, asteapta revenirea lui Mihai.** `cli` e
 facut: `gmotion analizeaza-script --script X.sql --baza B` (server sau

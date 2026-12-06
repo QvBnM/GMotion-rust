@@ -16,33 +16,37 @@ Mihai pe 2026-12-06).
 
 ## Criterii de terminare
 
-- [ ] `db`: evenimentele DDL din `dbo.InstallationDataDDLEvents` (perechile
+- [x] `db`: evenimentele DDL din `dbo.InstallationDataDDLEvents` (perechile
       distincte obiect / program) se citesc de pe server cand tabela exista,
       si lista goala cand nu exista (nu eroare); intra in instantaneu ca
       camp optional, deci instantaneele vechi se citesc in continuare.
       Teste pe fixture si pe interogare.
-- [ ] `module/upgrade`, crate nou, modulul 2: se inregistreaza in
+- [x] `module/upgrade`, crate nou, modulul 2: se inregistreaza in
       `Registru` fara sa atinga `diff-obiecte`; directia dependentelor
       verificata de poarta.
-- [ ] valurile de instalare se detecteaza din `modify_date` (cel putin N
+- [x] valurile de instalare se detecteaza din `modify_date` (cel putin N
       obiecte cu goluri sub G secunde; N si G parametri, implicit 50 si 120),
       fara date scrise de mana. Teste pe date construite de mana, inclusiv
       marginile (exact N, gol exact G, obiecte fara data).
-- [ ] fiecare obiect primeste o clasa: standard, custom pastrat, **custom
+- [x] fiecare obiect primeste o clasa: standard, custom pastrat, **custom
       suprascris** (conflict), custom sters, nou in versiune, standard
       schimbat, standard sters; cu motivul (valul, programul din evenimente,
       textul identic / diferit prin normalizarea din `core`, nu a doua
       comparare). Evenimentele DDL bat euristica cand exista. Obiectele de
       replicare (`syncobj`, `SYNC_HO_TO`) ies din analiza.
-- [ ] `cli`: `gmotion upgrade analiza --martor M --upgrade U` pe server sau
+- [x] `cli`: `gmotion upgrade analiza --martor M --upgrade U` pe server sau
       `--sursa instantaneu.json`, text (conflictele intai), `--json`,
       `--csv`, `--val-min`, `--val-gol`; probat pe binarul adevarat
       (iesire, cod de iesire, eroare pe baza lipsa).
-- [ ] coduri de eroare noi in `JURNAL.md`; `CRATE.md` pentru crate-ul nou si
-      pentru cele atinse; `ARHITECTURA.md` si `README.md` la zi.
-- [ ] poarta verde: `unelte/verifica.sh`
-- [ ] `STARE.md` actualizat
-- [ ] `JURNAL.md` completat, daca s-a luat vreo decizie
+- [x] coduri de eroare noi in `JURNAL.md`; `CRATE.md` pentru crate-ul nou si
+      pentru cele atinse; `ARHITECTURA.md` si `README.md` la zi. (Niciun cod
+      nou: `cli` refoloseste `GM-CLI-001` / `005` / `007` / `008`.)
+- [ ] proba pe o baza reala a lui Mihai (comanda in `STARE.md`): conflictele
+      seamana cu ce dadea scriptul de mana. Adaugat pe drum: pe fixture nu se
+      poate verifica daca pragul valurilor se potriveste bazelor reale
+- [x] poarta verde: `unelte/verifica.sh`
+- [x] `STARE.md` actualizat
+- [x] `JURNAL.md` completat, daca s-a luat vreo decizie
 
 ## Pasi
 
@@ -57,5 +61,17 @@ Mihai pe 2026-12-06).
   ghidul de upgrade CORE 1.2 si scripturile primite de la Mihai (nu intra in
   repo: unul contine o parola in clar). Versiunea CORE din
   `InstallationDataProperties` ramane pe dinafara pana se stie cheia.
+
+- **2026-12-06** Facute `db`, modulul, `cli` si documentele; poarta verde.
+  Pe drum:
+  - `modify_date` / `create_date` existau deja pe `Obiect` (etapele 25, 27),
+    deci pasul A s-a redus la evenimentele DDL;
+  - exportul CSV a cerut scaparea campurilor din `diff-obiecte`: mutata in
+    `platforma::csv` (commit separat), nu copiata; singura schimbare de
+    contract ceruta de modulul 2;
+  - un test pe binar a cazut fiindca astepta eroarea `--json` pe iesirea
+    standard; contractul `cli` o vrea pe cea de erori. Testul era gresit;
+  - modulul nu se inregistreaza in fereastra pana are ecran (ar fi un buton
+    fara nimic in spate).
 
 ## Ce a iesit altfel decat planul
