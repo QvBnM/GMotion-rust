@@ -70,6 +70,9 @@ ecranul de conectare) e pasul urmator, cu macheta inainte: nu intra aici.
   doua incetiniri patratice si sapte forme gresite gasite si reparate
   (`JURNAL.md`). Ramas: `ALTER TABLE ADD` pe coloana existenta, continutul
   fisierelor `:r`.
+- **2026-12-06** Script amestecat (cazul 27): obiect cu obiect corect, dar
+  tabelele fara detalii. `ALTER TABLE` citit si verificat pe coloanele din
+  baza (cazul 28, test vazut cazand).
 
 ## Ce a iesit altfel decat planul
 

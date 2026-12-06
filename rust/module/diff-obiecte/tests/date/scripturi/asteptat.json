@@ -272,5 +272,55 @@
    ]
   ],
   "nota": "SSMS salveaza UTF-16"
+ },
+ "27_deploy_amestecat": {
+  "asteptat": [
+   [
+    "dbo.Factura",
+    "necomparat"
+   ],
+   [
+    "dbo.Property",
+    "necomparat"
+   ],
+   [
+    "dbo.pFactura",
+    "modificat"
+   ],
+   [
+    "dbo.vClient",
+    "modificat"
+   ],
+   [
+    "dbo.fTotal",
+    "de sters"
+   ],
+   [
+    "dbo.fTotalCuTva",
+    "nou"
+   ],
+   [
+    "dbo.trgFactura",
+    "alta schimbare"
+   ],
+   [
+    "dbo.ListaId",
+    "necomparat"
+   ],
+   [
+    "dbo.Jurnal",
+    "nou"
+   ]
+  ],
+  "nota": "deploy amestecat: date, ALTER TABLE, tranzactie, EXEC, index, FK, cursor, TYPE, GRANT"
+ },
+ "28_alter_table_care_cade": {
+  "asteptat": [
+   [
+    "dbo.Factura",
+    "necomparat"
+   ]
+  ],
+  "nota": "ALTER TABLE pe coloane din baza: ADD pe una existenta, DROP pe una lipsa"
  }
 }

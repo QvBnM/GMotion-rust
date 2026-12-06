@@ -3358,3 +3358,12 @@ baza de 30k obiecte) si 26 de cazuri facute sa pacaleasca
 - **comenzile `sqlcmd` se golesc inainte de analiza** (aceeasi lungime,
   pozitiile raman): un `:r` pe linia dinaintea unui `CREATE PROC` nu mai pare
   o instructiune in fata lui.
+
+**Completare 2026-12-06 (script amestecat).** Un deploy realist (date,
+`ALTER TABLE`, tranzactie cu `TRY/CATCH`, tabel temporar, `EXEC`, index, FK,
+cursor, `TYPE`, `GRANT`) iesea corect obiect cu obiect, dar la tabele spunea
+doar „structura nu se compara". Acum `ALTER TABLE` e citit (`ADD COLUMN`,
+`DROP COLUMN`, `ALTER COLUMN`, `ADD/DROP CONSTRAINT`) si coloanele se verifica
+pe definitia tabelului din baza: `ADD` pe o coloana care exista sau `DROP` /
+`ALTER` pe una lipsa e avertizare ca ar cadea, in afara de cele sub `IF`.
+Starea tabelului ramane „necomparat": structura intreaga nu se compara.

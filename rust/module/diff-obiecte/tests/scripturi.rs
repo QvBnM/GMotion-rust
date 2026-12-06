@@ -127,6 +127,25 @@ fn avertizarile_care_conteaza_apar() {
     let a = analizeaza_script(&citeste("10_fara_schema_alta_schema"), "B", &obiecte);
     assert!(a.randuri[0].avertizari[0].contains("doar rap.pRaport"));
 
+    // ALTER TABLE pe coloanele din baza: ce ar cadea, si doar aia
+    let a = analizeaza_script(&citeste("28_alter_table_care_cade"), "B", &obiecte);
+    let w = &a.randuri[0].avertizari;
+    assert_eq!(w.len(), 2, "{w:?}");
+    assert!(w[0].contains("ADD COLUMN Total: coloana exista deja"));
+    assert!(w[1].contains("DROP COLUMN Nimic: coloana nu exista"));
+    let a = analizeaza_script(&citeste("27_deploy_amestecat"), "B", &obiecte);
+    let factura = a
+        .randuri
+        .iter()
+        .find(|r| r.obiect == "dbo.Factura")
+        .unwrap();
+    assert!(
+        factura.rezumat.contains("ADD COLUMN Moneda"),
+        "{}",
+        factura.rezumat
+    );
+    assert!(factura.avertizari.is_empty(), "{:?}", factura.avertizari);
+
     // cazurile grele: avertizarile care spun ca scriptul e stricat
     let mut sursa = SursaFixture::din_fisier(grele().join("inst.json")).unwrap();
     let obiecte = sursa.obiecte("B").unwrap();

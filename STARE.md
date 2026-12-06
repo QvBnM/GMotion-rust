@@ -45,8 +45,8 @@ Acoperirea: corpus de 26 de scripturi in formele din practica, toate trec
 (`rust/module/diff-obiecte/tests/date/scripturi/`, un `.sql` + un rand in
 `asteptat.json` pe caz), plus 26 de cazuri facute sa-l pacaleasca
 (`scripturi-grele/`). Stres: fuzz 1M fara panica, 5k proceduri contra 30k
-obiecte in 1,5 s. Neacoperit inca: `ALTER TABLE ADD` pe o coloana care
-exista, continutul fisierelor `:r`.
+obiecte in 1,5 s. `ALTER TABLE` e citit si verificat pe coloanele din baza. Neacoperit
+inca: continutul fisierelor `:r`, structura completa a tabelelor.
 
 **Capcana:** un caz nou in `scripturi*/` cere randul lui in `asteptat.json`
 (testul cade altfel) si octetii neatinsi (`.gitattributes` `-text`).

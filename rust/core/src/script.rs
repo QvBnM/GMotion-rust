@@ -316,6 +316,138 @@ fn randuri_noi(text: &str) -> Vec<usize> {
         .collect()
 }
 
+/// Cuvintele cu care incepe o instructiune noua: acolo se opreste citirea
+/// unui `ALTER TABLE` scris fara `;`.
+const INCEPUT_INSTRUCTIUNE: &[&str] = &[
+    "alter",
+    "create",
+    "drop",
+    "insert",
+    "update",
+    "delete",
+    "merge",
+    "select",
+    "exec",
+    "execute",
+    "if",
+    "while",
+    "begin",
+    "end",
+    "print",
+    "grant",
+    "deny",
+    "revoke",
+    "declare",
+    "set",
+    "go",
+    "use",
+    "with",
+    "truncate",
+    "raiserror",
+    "throw",
+    "commit",
+    "rollback",
+    "return",
+    "enable",
+    "disable",
+];
+
+/// Ce face un `ALTER TABLE`, dupa nume: `ADD COLUMN a, b`, `DROP COLUMN a`,
+/// `ALTER COLUMN a`, `ADD CONSTRAINT x`, `DROP CONSTRAINT x` sau cuvantul
+/// comenzii. Formele cu coloane sunt citite de `diff-obiecte`, care le
+/// verifica pe coloanele din baza.
+fn alter_tabel(j: &[Jeton], mut i: usize) -> Option<String> {
+    let nume = |t: Option<&Jeton>| {
+        t.filter(|t| matches!(t.fel, FelJeton::Cuvant | FelJeton::Identificator))
+            .map(|t| t.text.clone())
+    };
+    // `WITH CHECK ADD CONSTRAINT ...`
+    if e_cuvant(j.get(i), "with") && e_unul(j.get(i + 1), &["check", "nocheck"]) {
+        i += 2;
+    }
+    let comanda = j.get(i)?.text.to_ascii_uppercase();
+    match comanda.as_str() {
+        "ADD" => {
+            if e_cuvant(j.get(i + 1), "constraint") {
+                return Some(format!("ADD CONSTRAINT {}", nume(j.get(i + 2))?));
+            }
+            // coloanele: primul nume, apoi fiecare nume de dupa o virgula de
+            // pe nivelul de sus, pana la urmatoarea instructiune
+            let mut coloane = Vec::new();
+            let mut k = i + 1;
+            let mut adancime = 0usize;
+            let mut asteapta_nume = true;
+            while let Some(t) = j.get(k) {
+                if adancime == 0
+                    && (e_semn(Some(t), ";")
+                        || (!asteapta_nume && e_unul(Some(t), INCEPUT_INSTRUCTIUNE)))
+                {
+                    break;
+                }
+                if e_semn(Some(t), "(") {
+                    adancime += 1;
+                } else if e_semn(Some(t), ")") {
+                    adancime = adancime.saturating_sub(1);
+                } else if adancime == 0 && e_semn(Some(t), ",") {
+                    asteapta_nume = true;
+                } else if asteapta_nume {
+                    asteapta_nume = false;
+                    // `ADD a int, CONSTRAINT x ...`, `ADD PRIMARY KEY (...)`
+                    if !e_unul(
+                        Some(t),
+                        &[
+                            "constraint",
+                            "primary",
+                            "unique",
+                            "foreign",
+                            "check",
+                            "index",
+                            "period",
+                        ],
+                    ) {
+                        coloane.push(nume(Some(t))?);
+                    }
+                }
+                k += 1;
+            }
+            (!coloane.is_empty()).then(|| format!("ADD COLUMN {}", coloane.join(", ")))
+        }
+        "DROP" => {
+            // `DROP CONSTRAINT x, COLUMN a, b`: o parte pe fel, cu `; `
+            let mut parti = Vec::new();
+            let mut k = i + 1;
+            loop {
+                let fel = if e_unul(j.get(k), &["column", "constraint"]) {
+                    k += 1;
+                    j[k - 1].text.to_ascii_uppercase()
+                } else {
+                    // `DROP x` fara cuvant e o constrangere
+                    "CONSTRAINT".to_string()
+                };
+                if e_cuvant(j.get(k), "if") && e_cuvant(j.get(k + 1), "exists") {
+                    k += 2;
+                }
+                let mut nume_uri = vec![nume(j.get(k))?];
+                while e_semn(j.get(k + 1), ",") && !e_unul(j.get(k + 2), &["column", "constraint"])
+                {
+                    k += 2;
+                    nume_uri.push(nume(j.get(k))?);
+                }
+                parti.push(format!("DROP {fel} {}", nume_uri.join(", ")));
+                if !(e_semn(j.get(k + 1), ",") && e_unul(j.get(k + 2), &["column", "constraint"])) {
+                    break;
+                }
+                k += 2;
+            }
+            Some(parti.join("; "))
+        }
+        "ALTER" if e_cuvant(j.get(i + 1), "column") => {
+            Some(format!("ALTER COLUMN {}", nume(j.get(i + 2))?))
+        }
+        _ => Some(comanda).filter(|c| c.chars().all(|c| c.is_ascii_alphabetic())),
+    }
+}
+
 /// Textul cu liniile de comanda `sqlcmd` (`:r`, `:setvar`, `:on error`...)
 /// inlocuite cu spatii, octet cu octet: pozitiile si liniile raman aceleasi.
 fn fara_sqlcmd(text: &str) -> String {
@@ -626,7 +758,10 @@ impl Cititor<'_> {
                 // restul batch-ului e corpul modulului
                 return;
             }
-            self.pune(actiune, fel, &parti, linie, None, conditionat, None);
+            let detaliu = (actiune == Actiune::Modificare && fel == FelObiect::Tabel)
+                .then(|| alter_tabel(&j, dupa))
+                .flatten();
+            self.pune(actiune, fel, &parti, linie, None, conditionat, detaliu);
             i = dupa;
         }
     }
@@ -1557,5 +1692,27 @@ mod teste {
         ] {
             let _ = analizeaza(s);
         }
+    }
+
+    #[test]
+    fn alter_table_spune_ce_face() {
+        let s = "ALTER TABLE dbo.F ADD Moneda char(3) NULL, Curs decimal(18,4) NOT NULL DEFAULT (1), CONSTRAINT CK CHECK (Curs > 0)\nUPDATE dbo.F SET Curs = 1\nALTER TABLE dbo.F WITH CHECK ADD CONSTRAINT FK_F FOREIGN KEY (Id) REFERENCES dbo.P (Id)\nALTER TABLE dbo.F DROP COLUMN IF EXISTS a, b\nALTER TABLE dbo.F DROP CONSTRAINT DF_x, COLUMN c\nALTER TABLE dbo.F ALTER COLUMN Total decimal(19,2)\nALTER TABLE dbo.F SET (LOCK_ESCALATION = AUTO);\nALTER TABLE dbo.F ADD PRIMARY KEY (Id)";
+        let r: Vec<_> = instructiuni(s)
+            .into_iter()
+            .filter(|i| i.actiune == Actiune::Modificare)
+            .map(|i| i.detaliu)
+            .collect();
+        assert_eq!(
+            r,
+            vec![
+                Some("ADD COLUMN Moneda, Curs".to_string()),
+                Some("ADD CONSTRAINT FK_F".to_string()),
+                Some("DROP COLUMN a, b".to_string()),
+                Some("DROP CONSTRAINT DF_x; DROP COLUMN c".to_string()),
+                Some("ALTER COLUMN Total".to_string()),
+                Some("SET".to_string()),
+                None,
+            ]
+        );
     }
 }

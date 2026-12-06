@@ -324,6 +324,91 @@ fn alte_schimbari(instr: &[Instructiune]) -> String {
     parti.join("; ")
 }
 
+/// Coloanele unui tabel din definitia lui din baza (`db::definitie_tabel`:
+/// o coloana pe linie, `[nume] tip`), cu litere mici.
+fn coloane_tabel(definitie: &str) -> Vec<String> {
+    definitie
+        .lines()
+        .skip(1)
+        .filter_map(|l| {
+            let rest = l.trim_start().strip_prefix('[')?;
+            // `]]` e o paranteza in nume; `]` singur il inchide
+            let mut nume = String::new();
+            let mut c = rest.chars().peekable();
+            while let Some(x) = c.next() {
+                if x == ']' {
+                    if c.peek() == Some(&']') {
+                        c.next();
+                    } else {
+                        return Some(nume.to_lowercase());
+                    }
+                }
+                nume.push(x);
+            }
+            None
+        })
+        .collect()
+}
+
+/// Ce fac `ALTER TABLE`-urile scriptului pe un tabel (`ADD COLUMN Moneda;
+/// DROP CONSTRAINT DF_x`) si, pe coloanele din baza, comenzile care ar cadea:
+/// o coloana adaugata care exista, una stearsa sau modificata care lipseste.
+/// Cele sub `IF` nu se semnaleaza: pot sa nu ruleze, dar coloanele lor conteaza
+/// mai departe.
+fn alter_tabel(instr: &[Instructiune], din_baza: Option<&Obiect>) -> (String, Vec<String>) {
+    let mut coloane: Option<Vec<String>> = din_baza
+        .filter(|d| d.tip.trim() == "U")
+        .map(|d| coloane_tabel(&d.definitie))
+        .filter(|c| !c.is_empty());
+    let mut descrieri = Vec::new();
+    let mut avertizari = Vec::new();
+    for i in instr {
+        match i.actiune {
+            // un tabel creat sau sters de script: coloanele nu se mai stiu
+            Actiune::Creare | Actiune::Stergere => coloane = None,
+            Actiune::Modificare => {}
+            _ => continue,
+        }
+        let Some(detaliu) = i.detaliu.as_deref() else {
+            continue;
+        };
+        descrieri.push(detaliu.to_string());
+        for parte in detaliu.split("; ") {
+            let (adauga, nume) = if let Some(n) = parte.strip_prefix("ADD COLUMN ") {
+                (true, n)
+            } else if let Some(n) = parte
+                .strip_prefix("DROP COLUMN ")
+                .or_else(|| parte.strip_prefix("ALTER COLUMN "))
+            {
+                (false, n)
+            } else {
+                continue;
+            };
+            let Some(c) = coloane.as_mut() else {
+                continue;
+            };
+            let comanda = parte.split(' ').take(2).collect::<Vec<_>>().join(" ");
+            for n in nume.split(", ") {
+                let mic = n.to_lowercase();
+                let exista = c.contains(&mic);
+                if !i.conditionat && adauga == exista {
+                    avertizari.push(format!(
+                        "linia {}: {comanda} {n}: coloana {} in baza; comanda ar cadea",
+                        i.linie,
+                        if exista { "exista deja" } else { "nu exista" }
+                    ));
+                }
+                if adauga && !exista {
+                    c.push(mic);
+                } else if parte.starts_with("DROP") {
+                    c.retain(|x| *x != mic);
+                }
+            }
+        }
+    }
+    (descrieri.join("; "), avertizari)
+}
+
 /// Ce ar face `script` pe baza `baza`, ale carei obiecte sunt `obiecte`.
 pub fn analizeaza_script(script: &str, baza: &str, obiecte: &[Obiect]) -> AnalizaScript {
     let analiza = analizeaza(script);
@@ -472,6 +557,16 @@ pub fn analizeaza_script(script: &str, baza: &str, obiecte: &[Obiect]) -> Analiz
                     la_final(&mut rand);
                 }
                 ale_scriptului.push(s);
+            }
+            (_, false, Some(_)) if decide.fel == FelObiect::Tabel => {
+                let (ce, probleme) = alter_tabel(&instr, din_baza);
+                rand.rezumat = if ce.is_empty() {
+                    "exista in baza; structura nu se compara".into()
+                } else {
+                    format!("exista in baza; {ce}")
+                };
+                rand.avertizari.extend(probleme);
+                la_final(&mut rand);
             }
             (_, false, Some(_)) => {
                 rand.rezumat = "exista in baza; structura nu se compara".into();
