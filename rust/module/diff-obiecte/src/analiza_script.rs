@@ -15,7 +15,7 @@
 //! Setarile `SET ANSI_NULLS` / `QUOTED_IDENTIFIER` date de script intra in
 //! comparatie ca setarile obiectului.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use gmotion_core::script::{analizeaza, antet_create, Actiune, FelObiect, Instructiune};
 use gmotion_db::{Obiect, Setari};
@@ -131,10 +131,46 @@ fn tipuri(fel: &FelObiect) -> &'static [&'static str] {
     }
 }
 
+/// Obiectele bazei, cautate fara majuscule (colatia implicita a SQL
+/// Server). Inainte, fiecare instructiune parcurgea toata baza: 50.000 de
+/// `INSERT` contra unei baze de 30.000 de obiecte dura minute (stres,
+/// 2026-12-06). La doua obiecte care difera doar prin majuscule (colatie
+/// case-sensitive), primul castiga, ca inainte.
+struct IndexBaza<'a> {
+    pe_id: HashMap<String, &'a Obiect>,
+    pe_nume: HashMap<String, Vec<&'a Obiect>>,
+}
+
+impl<'a> IndexBaza<'a> {
+    fn nou(obiecte: &'a [Obiect]) -> Self {
+        let mut pe_id = HashMap::with_capacity(obiecte.len());
+        let mut pe_nume: HashMap<String, Vec<&Obiect>> = HashMap::with_capacity(obiecte.len());
+        for o in obiecte {
+            pe_id.entry(o.id().to_ascii_lowercase()).or_insert(o);
+            pe_nume
+                .entry(o.nume.to_ascii_lowercase())
+                .or_default()
+                .push(o);
+        }
+        IndexBaza { pe_id, pe_nume }
+    }
+
+    fn dupa_id(&self, id: &str) -> Option<&'a Obiect> {
+        self.pe_id.get(&id.to_ascii_lowercase()).copied()
+    }
+
+    fn dupa_nume(&self, nume: &str) -> &[&'a Obiect] {
+        self.pe_nume
+            .get(&nume.to_ascii_lowercase())
+            .map(Vec::as_slice)
+            .unwrap_or_default()
+    }
+}
+
 /// `schema.nume` pentru o instructiune. Un nume fara schema ia schema din
 /// baza daca acolo exista un singur obiect cu numele asta si nu e in `dbo`;
 /// altfel `dbo`. A doua parte: avertizarea, daca s-a presupus ceva.
-fn identificator(i: &Instructiune, obiecte: &[Obiect]) -> (String, Option<String>) {
+fn identificator(i: &Instructiune, baza: &IndexBaza<'_>) -> (String, Option<String>) {
     if !i.fel.are_schema() {
         return (i.nume.clone(), None);
     }
@@ -142,10 +178,7 @@ fn identificator(i: &Instructiune, obiecte: &[Obiect]) -> (String, Option<String
         return (format!("{s}.{}", i.nume), None);
     }
     let implicit = format!("{SCHEMA_IMPLICITA}.{}", i.nume);
-    if obiecte
-        .iter()
-        .any(|o| o.id().eq_ignore_ascii_case(&implicit))
-    {
+    if baza.dupa_id(&implicit).is_some() {
         return (
             implicit,
             Some(format!(
@@ -153,11 +186,7 @@ fn identificator(i: &Instructiune, obiecte: &[Obiect]) -> (String, Option<String
             )),
         );
     }
-    let altele: Vec<&Obiect> = obiecte
-        .iter()
-        .filter(|o| o.nume.eq_ignore_ascii_case(&i.nume))
-        .collect();
-    if let [o] = altele.as_slice() {
+    if let [o] = baza.dupa_nume(&i.nume) {
         return (
             o.id(),
             Some(format!(
@@ -180,21 +209,16 @@ fn identificator(i: &Instructiune, obiecte: &[Obiect]) -> (String, Option<String
 /// facute pe nume.
 fn grupeaza(
     instr: Vec<Instructiune>,
-    obiecte: &[Obiect],
+    baza: &IndexBaza<'_>,
 ) -> Vec<(String, Vec<Instructiune>, Vec<String>)> {
     let mut grupuri: Vec<(String, Vec<Instructiune>, Vec<String>)> = Vec::new();
+    let mut pozitii: HashMap<String, usize> = HashMap::new();
     for i in instr {
-        let (id, presupunere) = identificator(&i, obiecte);
-        let poz = match grupuri
-            .iter()
-            .position(|(g, _, _)| g.eq_ignore_ascii_case(&id))
-        {
-            Some(p) => p,
-            None => {
-                grupuri.push((id, Vec::new(), Vec::new()));
-                grupuri.len() - 1
-            }
-        };
+        let (id, presupunere) = identificator(&i, baza);
+        let poz = *pozitii.entry(id.to_ascii_lowercase()).or_insert_with(|| {
+            grupuri.push((id, Vec::new(), Vec::new()));
+            grupuri.len() - 1
+        });
         let g = &mut grupuri[poz];
         g.1.push(i);
         if let Some(p) = presupunere {
@@ -235,10 +259,10 @@ fn avertizari(instr: &[Instructiune], exista_in_baza: bool) -> Vec<String> {
             // un DROP fara obiect cade doar daca nu e pazit (`IF EXISTS`,
             // `if exists(select ...)`), iar garda nu se vede intotdeauna
             Actiune::Stergere => exista = false,
-            Actiune::Redenumire => {
+            Actiune::Redenumire(cod) => {
                 if !exista && !i.conditionat && i.fel != FelObiect::Tabel {
                     rez.push(format!(
-                        "linia {}: sp_rename pe un obiect care nu exista; comanda cade",
+                        "linia {}: {cod} pe un obiect care nu exista; comanda cade",
                         i.linie
                     ));
                 }
@@ -248,7 +272,7 @@ fn avertizari(instr: &[Instructiune], exista_in_baza: bool) -> Vec<String> {
                     exista = false;
                 }
             }
-            Actiune::Date(_) | Actiune::Index(_) | Actiune::Drepturi(_) => {
+            Actiune::Date(_) | Actiune::Index(_) | Actiune::Drepturi(_) | Actiune::Activare(_) => {
                 if !exista && !i.conditionat {
                     rez.push(format!(
                         "linia {}: {} pe un obiect care nu exista in baza (sau e un alias)",
@@ -278,7 +302,15 @@ fn alte_schimbari(instr: &[Instructiune]) -> String {
                 parti.push(format!("{c} {}", i.detaliu.as_deref().unwrap_or_default()))
             }
             Actiune::Drepturi(c) => parti.push(format!("drepturi ({c})")),
-            Actiune::Redenumire => parti.push(match &i.detaliu {
+            Actiune::Activare(c) => parti.push(match &i.detaliu {
+                Some(d) => format!("{c} ({d})"),
+                None => c.to_string(),
+            }),
+            Actiune::Redenumire(c) if c != "sp_rename" => parti.push(format!(
+                "mutat in {}",
+                i.detaliu.as_deref().unwrap_or_default()
+            )),
+            Actiune::Redenumire(_) => parti.push(match &i.detaliu {
                 Some(d) if i.fel == FelObiect::Tabel => format!("redenumeste {d}"),
                 Some(d) => format!("redenumit in {d}"),
                 None => "redenumit".into(),
@@ -295,8 +327,9 @@ fn alte_schimbari(instr: &[Instructiune]) -> String {
 /// Ce ar face `script` pe baza `baza`, ale carei obiecte sunt `obiecte`.
 pub fn analizeaza_script(script: &str, baza: &str, obiecte: &[Obiect]) -> AnalizaScript {
     let analiza = analizeaza(script);
-    let grupuri = grupeaza(analiza.instructiuni, obiecte);
-    let in_baza = |id: &str| obiecte.iter().find(|o| o.id().eq_ignore_ascii_case(id));
+    let index = IndexBaza::nou(obiecte);
+    let grupuri = grupeaza(analiza.instructiuni, &index);
+    let in_baza = |id: &str| index.dupa_id(id);
 
     let mut randuri = Vec::with_capacity(grupuri.len());
     let mut de_comparat: Vec<(usize, Obiect, Obiect, String)> = Vec::new();
@@ -372,9 +405,9 @@ pub fn analizeaza_script(script: &str, baza: &str, obiecte: &[Obiect]) -> Analiz
             rand.stare = StareScript::AltaSchimbare;
             rand.rezumat = alte.clone();
             if din_baza.is_none()
-                && !instr
-                    .iter()
-                    .any(|i| i.actiune == Actiune::Redenumire && i.fel != FelObiect::Tabel)
+                && !instr.iter().any(|i| {
+                    matches!(i.actiune, Actiune::Redenumire(_)) && i.fel != FelObiect::Tabel
+                })
             {
                 rand.rezumat.push_str("; nu exista in baza");
             }
@@ -421,6 +454,15 @@ pub fn analizeaza_script(script: &str, baza: &str, obiecte: &[Obiect]) -> Analiz
                     modificat: None,
                     creat: None,
                 };
+                // un `GO` dintr-un sir sau un `END` lipsa taie modulul: ce
+                // s-ar crea nu e ce pare (`core::structura`, ca la deploy)
+                let probleme = gmotion_core::structura::verifica(&s.definitie);
+                for p in probleme.iter().take(3) {
+                    rand.avertizari.push(format!(
+                        "codul nu se inchide (de la linia {} a scriptului): {p}",
+                        decide.linie
+                    ));
+                }
                 if let Some(d) = din_baza {
                     ale_bazei.push(d.clone());
                     de_comparat.push((randuri.len(), s.clone(), d.clone(), alte.clone()));

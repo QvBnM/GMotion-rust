@@ -1,6 +1,6 @@
 # gmotion-core
 
-<!-- api-hash: 5a59c1ae62ecc9b4 -->
+<!-- api-hash: d95e812a1f8db7b7 -->
 
 ## Rol
 
@@ -35,7 +35,7 @@ proiectul.
 | `analizeaza(script) -> Script` (`instructiuni`, `avertizari`) | ce atinge un script de deploy: `CREATE [OR ALTER]` / `ALTER` / `DROP [IF EXISTS]` pe procedura, functie, view, trigger (si de baza, `ON DATABASE`), tabel, sinonim, tip, secventa, schema; indecsii; `INSERT` / `UPDATE` / `DELETE` / `MERGE` / `TRUNCATE`; `GRANT` / `DENY` / `REVOKE ... ON`; `sp_rename`; SQL dinamic dat ca sir lui `EXEC(...)` / `sp_executesql`. Urmareste `USE` si `SET ANSI_NULLS` / `QUOTED_IDENTIFIER` de la un batch la altul; batch-urile pe `GO`, ca in `sqlcmd`. Doar pe cod: nimic din comentarii, `PRINT` sau siruri care nu se executa; dupa antetul unui modul restul batch-ului e corp; tabelele temporare nu sunt obiecte. `avertizari`: `:r`, `$(...)`, SQL dinamic din variabile (etapa 36) |
 | `instructiuni(script)` | doar instructiunile din `analizeaza` |
 | `Instructiune` (`actiune`, `fel`, `schema`, `nume`, `linie`, `text`, `baza`, `ansi_nulls`, `quoted_identifier`, `conditionat`, `detaliu`) | `schema` `None` cand numele n-are schema; `text` doar la modulele create sau modificate (batch-ul, sau sirul lui `EXEC`); `conditionat` = sub `IF` / `WHILE` in batch; `detaliu` = index, nume nou |
-| `Actiune` (`Creare`, `Modificare`, `CreareSauModificare`, `Stergere`, `Redenumire`, `Date`, `Index`, `Drepturi`; `cod()`, `e_definitie()`), `FelObiect` (`e_modul()`, `are_schema()`, `cuvant()`) | |
+| `Actiune` (`Creare`, `Modificare`, `CreareSauModificare`, `Stergere`, `Redenumire`, `Activare`, `Date`, `Index`, `Drepturi`; `cod()`, `e_definitie()`), `FelObiect` (`e_modul()`, `are_schema()`, `cuvant()`) | |
 | `antet_create(text)` | primul antet de modul adus la `CREATE <FEL>`: `ALTER`, `CREATE OR ALTER`, `PROC` nu mai fac doua versiuni ale aceluiasi corp „diferite". Doar pentru comparare |
 
 ### `normalizare`
