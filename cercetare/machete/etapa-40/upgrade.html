@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Upgrade CORE in fereastra (macheta etapa 40)</title>
+<style>
+:root{--fundal:#0d1120;--card:#0e1222;--suprafata:#151a2e;--strat:#1d2440;--linie:#2a3255;--linie-slaba:#1e2542;
+--text:#eef1ff;--text2:#a3acd0;--text3:#8a93b8;--accent:#ffb547;--pe-accent:#1a1200;--before:#fbbf24;--after:#22d3ee;
+--add:#3ddc97;--del:#ff6b81;--mod:#ffb547;--tine:#b98cff;--mono:'JetBrains Mono',monospace}
+*{box-sizing:border-box}
+body{margin:0;background:#000;font-family:Inter,sans-serif;font-size:13px;color:var(--text)}
+.ecran{width:1440px;height:900px;background:var(--fundal);display:flex;position:relative;overflow:hidden;margin-bottom:30px}
+.mono{font-family:var(--mono)}
+/* bara laterala, dupa captura reala */
+.bara{width:252px;height:900px;flex-shrink:0;background:var(--suprafata);border-right:1px solid var(--linie-slaba);display:flex;flex-direction:column;position:relative}
+.bara .cap{height:64px;border-bottom:1px solid var(--linie-slaba);background:url(../etapa-36/img/marca.png) no-repeat 0 0}
+.grup{font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--text3);padding:24px 16px 10px}
+.zona{height:38px;display:flex;align-items:center;gap:14px;padding:0 18px;font-size:13.5px;color:var(--text2);position:relative}
+.zona.activa{background:linear-gradient(90deg,#2a2730,#151a2e);color:var(--text)}
+.zona.activa::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
+.zona .ic{width:16px;height:16px;border:1.5px solid currentColor;border-radius:3px;opacity:.75}
+.zona .pastila{margin-left:auto;font-family:var(--mono);font-size:8.5px;letter-spacing:1px;border:1px solid var(--linie);border-radius:3px;padding:2px 5px;color:var(--text3)}
+.sub{font-family:var(--mono);font-size:11px;padding:3px 0 3px 50px;display:flex;gap:12px;color:var(--text3)}
+.sub b{font-weight:400;width:46px}
+.bara .jos{position:absolute;left:0;right:0;bottom:0;height:170px;border-top:1px solid var(--linie-slaba)}
+/* continut */
+.main{flex-grow:1;display:flex;flex-direction:column;min-width:0}
+.antet{height:60px;flex-shrink:0;background:var(--suprafata);border-bottom:1px solid var(--linie-slaba);display:flex;align-items:center;padding:0 24px;gap:14px}
+.antet h1{font-size:15px;font-weight:600;margin:0}
+.antet .sp{flex-grow:1}
+.leg{color:var(--text3);font-size:12.5px}
+.card{background:var(--card);border:1px solid var(--linie-slaba);border-radius:12px;box-shadow:0 10px 30px #0006;padding:20px}
+.card h2{margin:0;font-size:17px;font-weight:600;display:flex;align-items:center;gap:10px}
+.eti{font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:4px}
+.eti.b{background:#2b2616;color:var(--before)}.eti.a{background:#10303a;color:var(--after)}
+.inner{border:1px solid var(--linie);border-radius:8px}
+.rand{height:34px;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid var(--linie-slaba);font-family:var(--mono);font-size:12.5px;color:var(--text2)}
+.rand.ales{background:#2a2420;color:var(--before);box-shadow:inset 3px 0 var(--before)}
+.radio{width:13px;height:13px;border-radius:7px;border:1.5px solid var(--text3);flex-shrink:0}
+.rand.ales .radio{border-color:var(--before);background:radial-gradient(var(--before) 0 3px,transparent 3.5px)}
+.btn{height:32px;padding:0 14px;border:1px solid var(--linie);border-radius:6px;background:var(--strat);color:var(--text);font-size:13px;display:inline-flex;align-items:center;gap:8px}
+.mare{width:300px;height:42px;border-radius:7px;background:var(--accent);color:var(--pe-accent);font-weight:600;font-size:14.5px;display:flex;align-items:center;justify-content:center}
+.mare.stins{background:#3a3424;color:#8a7a55}
+.jurnal{margin:0 24px 16px;flex-grow:1}
+.jurnal .cap{display:flex;gap:12px;align-items:baseline;margin-bottom:8px}
+.jurnal .cap b{font-size:13.5px}
+.jurnal .corp{border:1px solid var(--linie-slaba);border-radius:10px;background:var(--card);height:calc(100% - 26px);padding:12px 16px;font-family:var(--mono);font-size:12px;line-height:21px;color:var(--text3)}
+.ob{display:grid;grid-template-columns:22px 1fr 170px 54px;align-items:center;height:30px;padding:0 12px;border-bottom:1px solid var(--linie-slaba);font-size:12.5px}
+.ob .n{font-family:var(--mono)}
+.ob .c{font-family:var(--mono);font-size:11px;color:var(--text2)}
+.ob .l{font-family:var(--mono);font-size:11px;color:var(--text3);text-align:right}
+.p{width:8px;height:8px;border-radius:4px}
+.notita{position:absolute;background:var(--tine);color:#140a26;font-size:12.5px;font-weight:600;padding:7px 11px;border-radius:6px;box-shadow:0 8px 22px #000a;max-width:290px;line-height:1.4;z-index:5}
+.notita i{font-style:normal;display:inline-flex;width:20px;height:20px;border-radius:10px;background:#140a26;color:var(--tine);font-size:11.5px;align-items:center;justify-content:center;margin-right:7px}
+.pas{position:absolute;right:24px;bottom:14px;font-family:var(--mono);font-size:11px;color:var(--text3)}
+</style>
+<style>
+.tab{display:grid;grid-template-columns:28px 1fr 150px 90px 70px 120px;align-items:center;height:34px;padding:0 16px;border-bottom:1px solid var(--linie-slaba);font-size:12.5px}
+.tab.cap{height:30px;font-family:var(--mono);font-size:10.5px;letter-spacing:1px;color:var(--text3);background:var(--suprafata)}
+.tab .n{font-family:var(--mono)}
+.cls{font-family:var(--mono);font-size:11px;padding:2px 7px;border-radius:4px;justify-self:start}
+.cls.c-sup{background:#3a1d26;color:var(--del)}.cls.c-ste{background:#2a2130;color:var(--tine)}.cls.c-pas{background:#1f2a3a;color:var(--after)}
+.tab .s{font-family:var(--mono);font-size:11px;color:var(--text2)}
+.banda{margin:12px 24px 0;background:#1b1830;border:1px solid #3a3160;border-radius:10px;padding:10px 16px;font-family:var(--mono);font-size:12px;line-height:20px;color:var(--text2)}
+.banda b{color:var(--text);font-family:Inter,sans-serif;font-size:13px}
+.banda .rau{color:var(--mod)}
+.voal{position:absolute;inset:0;background:#000a;z-index:4}
+.dialog{position:absolute;left:470px;top:150px;width:620px;z-index:6}
+.camp{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.camp .in{height:34px;border:1px solid var(--linie);border-radius:6px;background:var(--suprafata);display:flex;align-items:center;padding:0 12px;font-family:var(--mono);font-size:12.5px}
+.camp .in.gol{color:var(--text3)}
+</style>
+</head>
+<body>
+<section class="ecran" id="p1">
+  <aside class="bara" style="background:url(../etapa-36/img/bara.png) no-repeat 0 0">
+    <span style="position:absolute;left:120px;top:142px;width:130px;height:17px;background:#151a2e;font-family:var(--mono);font-size:11px;color:#8a93b8;line-height:17px">MARTOR_Client</span>
+    <span style="position:absolute;left:120px;top:162px;width:130px;height:17px;background:#151a2e;font-family:var(--mono);font-size:11px;color:#8a93b8;line-height:17px">UPGRADE</span>
+    <span style="position:absolute;left:0;top:296px;width:252px;height:38px;background:#151a2e"></span>
+    <div class="zona activa" style="position:absolute;left:0;top:296px;width:252px"><span class="ic"></span>Upgrade CORE<span class="pastila">NOU</span></div>
+  </aside>
+  <div class="main">
+    <div class="antet"><h1>Upgrade CORE</h1><span class="leg">ce personalizari a suprascris deployer-ul: MARTOR (productia inainte) fata de UPGRADE (dupa deployer)</span><span class="sp"></span><span class="leg">Ajutor F1</span></div>
+    <div style="display:flex;gap:18px;padding:18px 24px 0">
+      <div class="card" style="flex:1;height:456px">
+        <h2>Before <span class="eti b">MARTOR_Client</span><span class="leg" style="font-weight:400">productia inainte de upgrade</span></h2>
+        <div class="leg" style="margin:6px 0 14px">srv-erp &middot; <span style="color:var(--add)">&bull; conectat, SQL Server 2019</span></div>
+        <div class="inner"><div class="rand ales"><span class="radio"></span>MARTOR_Client</div><div class="rand"><span class="radio"></span>UPGRADE</div><div class="rand"><span class="radio"></span>CharismaProd</div><div class="rand"><span class="radio"></span>CharismaTest</div><div class="rand"><span class="radio"></span>Charisma_Copy</div><div class="rand"><span class="radio"></span>CharismaHR</div><div class="rand" style="border:0"><span class="radio"></span>CharismaWMS</div></div>
+      </div>
+      <div class="card" style="flex:1;height:456px">
+        <h2>After <span class="eti a">UPGRADE</span><span class="leg" style="font-weight:400">copia pe care a rulat deployer-ul</span></h2>
+        <div class="leg" style="margin:6px 0 14px">acelasi server &middot; restaurata din acelasi backup ca MARTOR</div>
+        <div class="inner"><div class="rand"><span class="radio"></span>MARTOR_Client</div><div class="rand ales" style="background:#10262c;color:var(--after);box-shadow:inset 3px 0 var(--after)"><span class="radio"></span>UPGRADE</div><div class="rand"><span class="radio"></span>CharismaProd</div><div class="rand"><span class="radio"></span>CharismaTest</div><div class="rand"><span class="radio"></span>Charisma_Copy</div><div class="rand"><span class="radio"></span>CharismaHR</div><div class="rand" style="border:0"><span class="radio"></span>CharismaWMS</div></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 0 12px"><div class="mare">Analizeaza upgrade-ul</div><span class="leg">Se citeste, nu se scrie nimic. Valurile de instalare si InstallationDataDDLEvents spun ce e personalizat.</span></div>
+    <div class="jurnal"><div class="cap"><b>Jurnal</b><span class="leg">ce face aplicatia, pas cu pas</span></div><div class="corp">conexiunea: srv-erp, utilizator sa<br>baze citite: 7</div></div>
+  </div>
+  <div class="notita" style="left:300px;top:420px"><i>1</i>Din bara: Upgrade CORE</div>
+  <div class="notita" style="left:300px;top:470px"><i>2</i>Before = MARTOR, After = UPGRADE, de pe acelasi server</div>
+  <div class="pas">macheta &middot; pasii 1-2</div>
+</section>
+<section class="ecran" id="p2">
+  <aside class="bara" style="background:url(../etapa-36/img/bara.png) no-repeat 0 0">
+    <span style="position:absolute;left:120px;top:142px;width:130px;height:17px;background:#151a2e;font-family:var(--mono);font-size:11px;color:#8a93b8;line-height:17px">MARTOR_Client</span>
+    <span style="position:absolute;left:120px;top:162px;width:130px;height:17px;background:#151a2e;font-family:var(--mono);font-size:11px;color:#8a93b8;line-height:17px">UPGRADE</span>
+    <span style="position:absolute;left:0;top:296px;width:252px;height:38px;background:#151a2e"></span>
+    <div class="zona activa" style="position:absolute;left:0;top:296px;width:252px"><span class="ic"></span>Upgrade CORE<span class="pastila">NOU</span></div>
+  </aside>
+  <div class="main">
+    <div class="antet"><h1>Upgrade CORE</h1><span class="leg mono">MARTOR_Client &rarr; UPGRADE</span><span class="sp"></span><span class="btn">Recompara</span><span class="btn" style="background:var(--accent);color:var(--pe-accent);border-color:var(--accent);font-weight:600">Pachet pentru productie</span></div>
+    <div class="banda"><b>Upgrade: 15.312 obiecte, 3 valuri de instalare in MARTOR</b><br>
+      custom suprascris 4 (2 cu text final) &middot; custom sters 1 &middot; custom pastrat 3 &middot; nou in versiune 212 &middot; standard schimbat 1.873<br>
+      <span class="rau">! UPGRADE: colatia bazei e SQL_Latin1_General_CP1_CI_AS, nu SQL_Latin1_General_CP1_CS_AS</span><br>
+      <span class="rau">! UPGRADE: trigger dezactivat dbo.trgDocumentDetail_Insert pe DocumentDetail</span><br>
+      Dublu clic pe un conflict: editorul Before / After. Ce aplici devine text final si intra in pachet.</div>
+    <div style="margin:12px 24px 0;border:1px solid var(--linie-slaba);border-radius:10px;overflow:hidden;background:var(--card)">
+      <div class="tab cap"><span></span><span>OBIECT</span><span>CLASA</span><span>TIP / MODIFICAT</span><span>STARE</span><span>TEXT FINAL</span></div>
+      <div class="tab"><span class="p" style="background:var(--del)"></span><span class="n">dbo.PostingSales_InvoiceDetail</span><span class="cls c-sup">custom suprascris</span><span class="s">P</span><span class="s">diferit</span><span class="s" style="color:var(--add)">text final</span></div><div class="tab"><span class="p" style="background:var(--del)"></span><span class="n">dbo.fn_StocDisponibil</span><span class="cls c-sup">custom suprascris</span><span class="s">FN</span><span class="s">diferit</span><span class="s" style="color:var(--add)"></span></div><div class="tab"><span class="p" style="background:var(--del)"></span><span class="n">dbo.vRaportVanzariClient</span><span class="cls c-sup">custom suprascris</span><span class="s">V</span><span class="s">diferit</span><span class="s" style="color:var(--add)"></span></div><div class="tab"><span class="p" style="background:var(--del)"></span><span class="n">dbo.trg_Document_Audit</span><span class="cls c-sup">custom suprascris</span><span class="s">TR</span><span class="s">diferit</span><span class="s" style="color:var(--add)">text final</span></div><div class="tab"><span class="p" style="background:var(--tine)"></span><span class="n">dbo.pExportBancaXml</span><span class="cls c-ste">custom sters</span><span class="s">P</span><span class="s">lipsa</span><span class="s" style="color:var(--add)"></span></div><div class="tab"><span class="p" style="background:var(--after)"></span><span class="n">dbo.pRaportComisioane</span><span class="cls c-pas">custom pastrat</span><span class="s">P</span><span class="s">identic</span><span class="s" style="color:var(--add)"></span></div><div class="tab"><span class="p" style="background:var(--after)"></span><span class="n">dbo.vClientiActivi</span><span class="cls c-pas">custom pastrat</span><span class="s">V</span><span class="s">identic</span><span class="s" style="color:var(--add)"></span></div><div class="tab"><span class="p" style="background:var(--after)"></span><span class="n">dbo.fn_CursValutar</span><span class="cls c-pas">custom pastrat</span><span class="s">FN</span><span class="s">identic</span><span class="s" style="color:var(--add)"></span></div>
+    </div>
+  </div>
+  <div class="notita" style="left:1080px;top:200px"><i>3</i>Banda: clasele si verificarile cazute pe UPGRADE</div>
+  <div class="notita" style="left:560px;top:560px"><i>4</i>Doar ce cere lucru: conflictele intai, apoi sterse si pastrate. Editorul e cel de la Comparare obiecte</div>
+  <div class="pas">macheta &middot; pasii 3-4</div>
+</section>
+<section class="ecran" id="p3">
+  <aside class="bara" style="background:url(../etapa-36/img/bara.png) no-repeat 0 0">
+    <span style="position:absolute;left:120px;top:142px;width:130px;height:17px;background:#151a2e;font-family:var(--mono);font-size:11px;color:#8a93b8;line-height:17px">MARTOR_Client</span>
+    <span style="position:absolute;left:120px;top:162px;width:130px;height:17px;background:#151a2e;font-family:var(--mono);font-size:11px;color:#8a93b8;line-height:17px">UPGRADE</span>
+    <span style="position:absolute;left:0;top:296px;width:252px;height:38px;background:#151a2e"></span>
+    <div class="zona activa" style="position:absolute;left:0;top:296px;width:252px"><span class="ic"></span>Upgrade CORE<span class="pastila">NOU</span></div>
+  </aside>
+  <div class="main">
+    <div class="antet"><h1>Upgrade CORE</h1><span class="leg mono">MARTOR_Client &rarr; UPGRADE</span><span class="sp"></span><span class="btn">Recompara</span><span class="btn" style="background:var(--accent);color:var(--pe-accent);border-color:var(--accent);font-weight:600">Pachet pentru productie</span></div>
+    <div style="margin:12px 24px 0;border:1px solid var(--linie-slaba);border-radius:10px;overflow:hidden;background:var(--card)">
+      <div class="tab cap"><span></span><span>OBIECT</span><span>CLASA</span><span>TIP / MODIFICAT</span><span>STARE</span><span>TEXT FINAL</span></div>
+      <div class="tab"><span class="p" style="background:var(--del)"></span><span class="n">dbo.PostingSales_InvoiceDetail</span><span class="cls c-sup">custom suprascris</span><span class="s">P</span><span class="s">diferit</span><span class="s" style="color:var(--add)">text final</span></div><div class="tab"><span class="p" style="background:var(--del)"></span><span class="n">dbo.fn_StocDisponibil</span><span class="cls c-sup">custom suprascris</span><span class="s">FN</span><span class="s">diferit</span><span class="s" style="color:var(--add)"></span></div><div class="tab"><span class="p" style="background:var(--del)"></span><span class="n">dbo.vRaportVanzariClient</span><span class="cls c-sup">custom suprascris</span><span class="s">V</span><span class="s">diferit</span><span class="s" style="color:var(--add)"></span></div><div class="tab"><span class="p" style="background:var(--del)"></span><span class="n">dbo.trg_Document_Audit</span><span class="cls c-sup">custom suprascris</span><span class="s">TR</span><span class="s">diferit</span><span class="s" style="color:var(--add)">text final</span></div><div class="tab"><span class="p" style="background:var(--tine)"></span><span class="n">dbo.pExportBancaXml</span><span class="cls c-ste">custom sters</span><span class="s">P</span><span class="s">lipsa</span><span class="s" style="color:var(--add)"></span></div><div class="tab"><span class="p" style="background:var(--after)"></span><span class="n">dbo.pRaportComisioane</span><span class="cls c-pas">custom pastrat</span><span class="s">P</span><span class="s">identic</span><span class="s" style="color:var(--add)"></span></div><div class="tab"><span class="p" style="background:var(--after)"></span><span class="n">dbo.vClientiActivi</span><span class="cls c-pas">custom pastrat</span><span class="s">V</span><span class="s">identic</span><span class="s" style="color:var(--add)"></span></div><div class="tab"><span class="p" style="background:var(--after)"></span><span class="n">dbo.fn_CursValutar</span><span class="cls c-pas">custom pastrat</span><span class="s">FN</span><span class="s">identic</span><span class="s" style="color:var(--add)"></span></div>
+    </div>
+  </div>
+  <div class="voal"></div>
+  <div class="card dialog">
+    <h2>Pachet pentru productie</h2>
+    <div class="leg" style="margin-top:6px">Pasii din ghid ca fisiere numerotate, lista de bifat si manifestul cu amprente. GMotion doar scrie; scripturile se ruleaza in SSMS sau cu sqlcmd -b.</div>
+    <div class="camp"><span>Baza de productie</span><div class="in">Client_PROD</div></div>
+    <div class="camp"><span>License Server <span class="leg">din LicensingServer pe UPGRADE</span></span><div class="in">LICSRV:15151</div></div>
+    <div class="camp"><span>Scripturile clientului <span class="leg">optional, .sql in ordinea numelor</span></span><div style="display:flex;gap:10px"><div class="in" style="flex:1">D:\Upgrade\Client\scripturi</div><span class="btn" style="height:34px">Alege</span></div></div>
+    <div style="margin-top:16px;padding:10px 12px;border-radius:8px;background:#2a2116;color:var(--mod);font-size:12.5px">2 conflicte fara text final: dbo.fn_StocDisponibil, dbo.vRaportVanzariClient. Pachetul se scrie, dar ele raman nerefacute.</div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px"><span class="btn">Renunta</span><span class="btn" style="background:var(--accent);color:var(--pe-accent);border-color:var(--accent);font-weight:600">Alege folderul si scrie</span></div>
+  </div>
+  <div class="notita" style="left:1110px;top:300px"><i>5</i>Acelasi pachet ca gmotion upgrade pachet; dupa scriere se deschide folderul</div>
+  <div class="pas">macheta &middot; pasul 5</div>
+</section>
+</body>
+</html>
