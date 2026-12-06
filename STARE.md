@@ -6,7 +6,7 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-12-06 · etapa 37 ACTIVA (`etape/37-upgrade-analiza.md`), modulul `upgrade`, analiza MARTOR / UPGRADE · branch `claude/friendly-darwin-c20mql`
+**Actualizat:** 2026-12-06 · etapa 38 ACTIVA (`etape/38-upgrade-verificari.md`), modulul `upgrade`, verificarile · branch `claude/friendly-darwin-c20mql`
 (pornit din `claude/hopeful-dirac-1uw8en`; etapa 36 inchisa la cererea lui Mihai, cu „da"-ul pe capturi inca de dat)
 **Poarta:** verde, 974 de teste, wasm32 si windows-msvc incluse (tintele se instaleaza cu `rustup target add`; altfel poarta le sare si o spune).
 ---
@@ -43,20 +43,35 @@ o baza reala. Analiza ghidului si ordinea etapelor (C: lista de conflicte in
 editor, D: pachetul pentru productie si verificarile, E: ecranul):
 `cercetare/upgrade-analiza.md`.
 
-**Ce astept de la Mihai (etapa 37):** pe serverul cu MARTOR si UPGRADE ale
-unui client:
+**2026-12-06, etapa 38 (activa) — verificarile din ghid.** Facut: `gmotion
+upgrade verifica --baza U [--porturi GAZDA]`: colatia serverului si a
+bazei, triggerele de pe `Document` / `DocumentDetail` active, ordinea din
+`11_trigger_order` (lista in `upgrade::verificari::ORDINE_PRIMUL`),
+`LicensingServer` = `host:15151`, porturile TCP din ghid. O verificare
+cazuta da `GM-CLI-010` dupa raport. Etapa 37 s-a inchis cu proba reala in
+asteptare (Mihai fara acces: „fa ce ai de facut, ma uit dupa").
+
+**Ce astept de la Mihai (etapele 37 si 38):** pe serverul cu MARTOR si
+UPGRADE ale unui client:
 
 ```
 gmotion upgrade analiza --server SRV --utilizator U --martor MARTOR_X --upgrade UPGRADE_X --csv upgrade.csv
+gmotion upgrade verifica --server SRV --utilizator U --baza UPGRADE_X --porturi SRV
 gmotion instantaneu --server SRV --utilizator U --baze MARTOR_X,UPGRADE_X -o upgrade.json
 ```
+
+Din a doua comanda: raportul si daca ce spune e adevarat (colatia, triggerele,
+licenta). Interogarile de stare si de evenimente DDL n-au rulat niciodata pe
+SQL Server: daca una cade, iesirea cu codul `GM-DB-004` e ce-mi trebuie.
 
 Imi trebuie: iesirea primei comenzi (valurile gasite si conflictele) si
 daca lista de conflicte seamana cu ce dadea scriptul de mana; instantaneul
 devine fixture. Si raspunsurile din sectiunea 6 a analizei: coloanele din
 `InstallationDataDDLEvents` (are data?), cheia versiunii CORE in
 `InstallationDataProperties`, daca pragurile 50 / 120 s par bune. Cu ele:
-inchiderea etapei 37, apoi etapa C.
+inchiderea etapei 38 (sau reparatiile), apoi etapa C (lista de conflicte in
+editor; cere macheta, deci intai o discutie) sau pachetul pentru productie
+(cere proba F-D7).
 
 **Capcana (etapa 37):** pe o baza mica (sub 50 de obiecte modificate
 deodata) nu exista val, deci totul iese „custom"; in teste se dau praguri

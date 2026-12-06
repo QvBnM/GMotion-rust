@@ -1377,10 +1377,10 @@ cautabil in jurnale vechi si in rapoarte de bug.
 | Prefix | Zona |
 |---|---|
 | `GM-CORE-*` | motorul de comparare |
-| `GM-DB-*` | conexiune, driver, citire obiecte — **alocate 001-016**, vezi `rust/db/CRATE.md` |
-| `GM-PLAT-*` | configurare, sesiuni, rutare — **alocate 001-015** (012-015: actualizarea), vezi `rust/platforma/CRATE.md` |
+| `GM-DB-*` | conexiune, driver, citire obiecte — **alocate 001-017**, vezi `rust/db/CRATE.md` |
+| `GM-PLAT-*` | configurare, sesiuni, rutare — **alocate 001-016** (012-015: actualizarea, 016: porturile), vezi `rust/platforma/CRATE.md` |
 | `GM-MOD-*` | module — **diff-obiecte: 001-018**, vezi `rust/module/diff-obiecte/CRATE.md` |
-| `GM-CLI-*` | linia de comanda — **alocate 001-008**, vezi `rust/cli/CRATE.md` |
+| `GM-CLI-*` | linia de comanda — **alocate 001-010**, vezi `rust/cli/CRATE.md` |
 | `GM-UI-*` | fereastra, randare |
 
 `core` nu intoarce erori tipate: functiile lui sunt totale pe intrari valide
@@ -3440,3 +3440,31 @@ prima etapa datele (A) si clasificarea (B).
   (CSV nescris), `008`.
 - **Versiunea CORE din `InstallationDataProperties` ramane pe dinafara**
   pana se stie cheia (intrebare deschisa in analiza).
+
+## 2026-12-06 — Verificarile de upgrade: ce e eroare si ce e avertizare
+
+**Context.** Etapa 38: verificarile din ghidul de upgrade CORE, facute azi
+de mana (colatia, triggerele reactivate, `11_trigger_order`, licenta,
+porturile).
+
+**Decizii.**
+
+- **Eroare = de reparat inainte de productie:** colatia diferita de
+  `SQL_Latin1_General_CP1_CS_AS` (server sau baza), un trigger ramas
+  dezactivat pe `Document` / `DocumentDetail`, un trigger din
+  `11_trigger_order` care exista dar nu e `First`, `LicensingServer` lipsa sau
+  fara forma `host:port`. **Avertizare:** trigger din lista care nu exista
+  (poate lipsi in versiunea asta), alt port de licenta decat 15151, port
+  inchis (serverul de aplicatie si License Server-ul pot fi pe alta masina).
+- **O verificare cazuta da cod de iesire nenul** (`GM-CLI-010`), dupa raport:
+  comanda se poate pune intr-un script de upgrade si se opreste singura.
+- **Lista din `11_trigger_order.sql` e in cod** (`ORDINE_PRIMUL`), fara
+  repetitiile din script. Alternativa (citirea scriptului de pe disc) ar fi
+  cerut un fisier pe care nu-l are oricine; lista se schimba cand se schimba
+  scriptul, cu sursa notata.
+- **Porturile se verifica TCP din `platforma::retea`**, cu `std::net`, fara
+  dependinta noua; UDP 1434 ramane la `gmotion servere`. Un nume care nu se
+  rezolva are cod propriu (`GM-PLAT-016`), ca sa nu para „port inchis".
+- **Starea de upgrade intra in instantaneu** (`stari_upgrade`, optional), ca
+  orice comanda sa mearga si cu `--sursa`. `gmotion instantaneu` reluat
+  dintr-un instantaneu vechi sare peste ea (`GM-DB-017` nu opreste copia).

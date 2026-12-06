@@ -67,7 +67,7 @@ explicatia sunt in `referinta/README.md`.
 | `rust/cli` — binarul headless | **gata, 65 teste** |
 | `rust/fereastra` — fereastra nativa, teme, componente | de scris |
 | `rust/app` — binarul cu interfata | de scris |
-| `rust/module/upgrade` — modulul 2 | analiza MARTOR / UPGRADE gata, din `cli` (`gmotion upgrade analiza`, etapa 37); merge-ul, pachetul pentru productie si ecranul urmeaza (`cercetare/upgrade-analiza.md`) |
+| `rust/module/upgrade` — modulul 2 | analiza MARTOR / UPGRADE (`gmotion upgrade analiza`, etapa 37) si verificarile din ghid (`gmotion upgrade verifica`, etapa 38) gata, din `cli`; merge-ul, pachetul pentru productie si ecranul urmeaza (`cercetare/upgrade-analiza.md`) |
 
 O componenta e **gata** doar cand are teste, `CRATE.md`, si poarta verde.
 

@@ -161,7 +161,7 @@ Verificarea porturilor e retea fara SQL: sta in `platforma`, nu in `db`.
 | A | `db`: `modify_date` / `create_date` pe `Obiect`, evenimente DDL, versiune, colatie; instantaneu v2 (v1 se citeste in continuare) | fara date nu exista modul; si e partea care atinge contractul |
 | B | `module/upgrade`: clasificarea + raportul, in `cli` (`gmotion upgrade analiza`) cu `--json` si CSV | miezul; testabil complet pe fixture |
 | C | lista de lucru -> `diff-obiecte` (filtrul in `app` si `cli`) | inlocuieste Araxis; refoloseste editorul |
-| D | pachetul pentru productie + verificarile | depinde de proba F-D7 |
+| D | pachetul pentru productie + verificarile | verificarile facute in etapa 38 (`gmotion upgrade verifica`); pachetul depinde de proba F-D7 |
 | E | ecranul din fereastra, dupa macheta | ultimul, ca la modulul 1 |
 
 ## 6. Intrebari deschise pentru Mihai
