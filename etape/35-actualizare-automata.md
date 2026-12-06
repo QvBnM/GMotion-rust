@@ -1,8 +1,8 @@
 # Etapa 35 — Actualizarea automata: exe-ul gata facut si butonul care il aduce
 
-**Stare:** ACTIVA
+**Stare:** INCHEIATA
 **Branch:** claude/clever-cerf-hjk2qh (adus la zi cu `claude/admiring-mccarthy-o6s86e`)
-**Deschisa:** 2026-12-05 · **Incheiata:** —
+**Deschisa:** 2026-12-05 · **Incheiata:** 2026-12-06
 
 ## Scop
 
@@ -91,6 +91,15 @@ Decizia (varianta, costul, unde apare anuntul): `JURNAL.md`, 2026-12-04.
   aplicatie de consola, deci la dublu clic deschidea si o consola neagra.
   Reparat (`JURNAL.md` 2026-12-06).
 
+- **2026-12-06** Inchisa la cererea lui Mihai, ca sa se deschida etapa 36
+  (analiza scriptului de deploy). Raman neverificate, mutate in `STARE.md`:
+  clicul real pe butonul din bara si repornirea (proba pe Windows) si
+  „da"-ul pe captura barii. Criteriile nebifate raman nebifate.
+
 ## Ce a iesit altfel decat planul
 
-Se completeaza la incheiere.
+- Etapa s-a inchis inainte de proba pe Windows: codul si release-ul sunt
+  facute, dar clicul real, descarcarea din fereastra si repornirea n-au
+  fost vazute de nimeni. Sunt in `STARE.md`, nu aici, ca sa nu se piarda.
+- `gmotion-ui.exe` iesea aplicatie de consola; s-a vazut abia la
+  verificarea exe-ului descarcat, nu la compilare.

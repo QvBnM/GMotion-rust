@@ -1,0 +1,60 @@
+# Etapa 36 — Analiza unui script de deploy: ce obiecte atinge si ce schimba
+
+**Stare:** ACTIVA
+**Branch:** claude/hopeful-dirac-1uw8en (adus la zi cu `claude/clever-cerf-hjk2qh`)
+**Deschisa:** 2026-12-06 · **Incheiata:** —
+
+## Scop
+
+Mihai da un fisier `.sql` de deploy (mai multe batch-uri, `GO`, `IF EXISTS
+... DROP`, `CREATE` / `ALTER`) si o baza; GMotion spune, pentru fiecare
+obiect pe care il atinge scriptul, ce s-ar intampla: nou, identic cu ce e in
+baza, modificat (si cat), de sters, sau o comanda care ar cadea. Azi trebuie
+deschis scriptul de mana si comparat obiect cu obiect.
+
+## Criterii de terminare
+
+- [ ] `core::script`: din textul scriptului, lista instructiunilor care
+      creeaza / modifica / sterg obiecte (procedura, functie, view, trigger,
+      tabel, altele), cu schema, nume, linia si, pentru module, textul
+      batch-ului. Nu se pacaleste cu `CREATE` din comentarii, string-uri sau
+      din corpul unei proceduri (`CREATE TABLE #t`), si nici cu tabele
+      temporare. Teste pe fiecare caz si pe scriptul real
+      `uspD406_ComputeData_AssetData.sql` (`IF EXISTS ... DROP` + `CREATE`).
+- [ ] Antetul se compara fara sa conteze `CREATE` / `ALTER` / `CREATE OR
+      ALTER` si `PROC` / `PROCEDURE`: acelasi corp nu iese „modificat" doar
+      din cauza lor.
+- [ ] `diff-obiecte::analiza_script`: scriptul contra obiectelor unei baze,
+      **prin acelasi `compara`** ca lista (un singur motor). Stari: nou,
+      identic, modificat (cu rezumat si scor), de sters, stergere fara
+      obiect, criptat, doar existenta (tabele si altele, necomparate).
+      Avertizari: `ALTER` pe un obiect care nu exista, `CREATE` pe unul care
+      exista fara `DROP` inainte. `DROP` urmat de `CREATE` = efectul final.
+- [ ] `cli`: `gmotion analizeaza-script --script X.sql --baza B` cu sursa
+      server sau instantaneu, text si `--json`; probat **pe binarul
+      adevarat** (teste in `cli/tests/cli.rs`).
+- [ ] Coduri de eroare noi in `JURNAL.md` si `CRATE.md`; `CRATE.md`-urile
+      atinse la zi.
+- [ ] poarta verde: `unelte/verifica.sh`
+- [ ] `STARE.md` actualizat
+- [ ] `JURNAL.md` completat, daca s-a luat vreo decizie
+
+Fereastra (ecranul cu lista din script, din conexiunea deja facuta in
+ecranul de conectare) e pasul urmator, cu macheta inainte: nu intra aici.
+
+## Pasi
+
+1. `core::script` cu teste.
+2. `diff-obiecte::analiza_script` cu teste.
+3. `gmotion analizeaza-script`, teste pe binar.
+4. Documente, poarta, push.
+
+## Jurnal de lucru
+
+- **2026-12-06** Criteriile scrise. Mihai: compararea e contra unei baze de
+  pe server (in fereastra, din conexiunea facuta in ecranul de conectare);
+  `cli` intai, fereastra dupa.
+
+## Ce a iesit altfel decat planul
+
+Se completeaza la incheiere.
