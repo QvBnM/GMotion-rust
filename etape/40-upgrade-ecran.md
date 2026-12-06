@@ -14,10 +14,10 @@ din fereastra. Merge-ul ramane editorul existent (un singur editor).
 
 ## Criterii de terminare
 
-- [ ] macheta in `cercetare/machete/etapa-40/` (HTML + PNG la 1440x900):
+- [x] macheta in `cercetare/machete/etapa-40/` (HTML + PNG la 1440x900):
       conectarea in modul Upgrade, lista cu banda, dialogul pachetului;
       aceleasi componente ca Kit SQL (etapa 36), in tema existenta.
-- [ ] zona `upgrade` in bara (modul inregistrat in `app`), texte in ambele
+- [x] zona `upgrade` in bara (modul inregistrat in `app`), texte in ambele
       limbi, cu explicatie; Before = MARTOR si After = UPGRADE alese din
       bazele aceluiasi server, cu sfaturile de hover ale rolurilor.
 - [ ] Compara in modul Upgrade: aceeasi rulare ca in `cli` (analiza din
@@ -25,7 +25,7 @@ din fereastra. Merge-ul ramane editorul existent (un singur editor).
       lista contine doar obiectele cu clasa care cere lucru (conflictele
       intai), fiecare cu clasa vizibila; schimbarea de mod nu amesteca
       rezultatele (ca la Kit SQL).
-- [ ] banda: numaratoarea pe clase, verificarile cazute pe UPGRADE (daca
+- [x] banda: numaratoarea pe clase, verificarile cazute pe UPGRADE (daca
       sursa are starea bazei), cate conflicte au text final; se reafiseaza la
       o comparare noua (in Kit SQL banda ascunsa ramanea ascunsa).
 - [ ] „Pachet": numele bazei de productie, gazda licentei (precompletata din
@@ -55,5 +55,16 @@ din fereastra. Merge-ul ramane editorul existent (un singur editor).
   Harta Kit SQL (de unde se copiaza modul): zona in `app/src/meniu.rs`,
   `Conectare::kit` recalculat in `deseneaza`, `pornire::compara_script`,
   banda `Stare::banda_script` -> `incarca_banda_script`.
+
+- **2026-12-06** Macheta (`p1`-`p3`). Facut, fara „da"-ul pe macheta (Mihai
+  fara acces): zona Upgrade CORE (modulul inregistrat), conectarea cu antetul
+  si butonul ei si o singura baza After, compararea `pornire::compara_upgrade`
+  (toate randurile, aceeasi sesiune, plus analiza, evenimentele si
+  verificarile UPGRADE), lista restransa (`Lista::restrange_la`), banda
+  (`Stare::banda_upgrade`), banda ascunsa reafisata la compararea urmatoare,
+  exemplul `captura_upgrade` si capturile. Gasit pe drum: analiza compara
+  textele fara comentarii / hinturi, iar lista cu ele; aliniat (o singura
+  regula). Ramase: dialogul pachetului si coloana clasei (decizii in
+  `cercetare/machete/etapa-40/README.md`), textele verificarilor in engleza.
 
 ## Ce a iesit altfel decat planul

@@ -25,3 +25,28 @@ node cercetare/machete/etapa-40/randeaza.js $PWD/cercetare/machete/etapa-40/upgr
 **De decis de Mihai inainte de cod:** daca lista arata si clasa ca coloana
 (macheta) sau doar culoarea punctului; daca pachetul se scrie din dialog
 (macheta) sau ajunge comanda `gmotion upgrade pachet` precompletata.
+
+## Capturi reale (aplicatia, nu macheta)
+
+`capturi/upgrade-conectare.png` (langa `p1.png`), `capturi/upgrade-lista.png`
+si `capturi/upgrade-lista-en.png` (langa `p2.png`, in engleza, tema luminoasa),
+pe instantaneul demonstrativ `upgrade.json` (facut de mana: 120 de obiecte
+standard dintr-un val, 4 personalizari suprascrise, una stearsa, trei
+pastrate, colatia UPGRADE gresita, un trigger dezactivat):
+
+```
+cd rust && cargo build -p gmotion-app --example captura_upgrade
+cd ../cercetare/machete/etapa-40
+../../../rust/target/debug/examples/captura_upgrade upgrade.json MARTOR_Client UPGRADE \
+    capturi/upgrade-conectare.png capturi/upgrade-lista.png [--limba en] [--tema luminos]
+```
+
+**Ce difera de macheta** (de confirmat de Mihai, CLAUDE.md §10):
+
+- lista nu are coloana „Clasa" si nici „Text final": clasa se vede in banda
+  (numarata), conflictele sunt cele cu „M";
+- antetul listei e cel al compararii obisnuite (numaratorile de sus sunt pe
+  toata compararea, nu pe cele 8 obiecte), fara butonul „Pachet pentru
+  productie": banda arata comanda `gmotion upgrade pachet`;
+- dialogul pachetului (`p3.png`) nu exista inca;
+- titlurile verificarilor vin din modul, doar in romana (si in engleza).

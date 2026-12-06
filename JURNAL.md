@@ -3509,3 +3509,28 @@ copiate de mana.
 - **Nu se ruleaza nimic.** Ramane decizia „Ruleaza": GMotion scrie, SSMS /
   `sqlcmd -b` executa.
 - Cod nou `GM-CLI-011`.
+
+## 2026-12-06 — Upgrade CORE in fereastra: aceeasi comparare, lista restransa
+
+**Context.** Etapa 40. Kit SQL compara doar obiectele din script si isi tine
+sesiunea separat (cheia poarta numele scriptului). Pentru upgrade, textele
+finale facute in editor trebuie sa ajunga in `gmotion upgrade pachet`, care
+le citeste din sesiunea compararii obisnuite (server + MARTOR).
+
+**Decizii.**
+
+- **Compararea din zona Upgrade e cea obisnuita**, cu toate randurile, pe
+  aceeasi sesiune. Restrangerea la personalizarile care cer lucru e in lista
+  (`Lista::restrange_la`), nu in comparare: o comparare restransa ar fi sters
+  la salvare revizuirea celorlalte obiecte din sesiunea comuna
+  (`Revizuire::curata` scoate ce nu e in comparare). Alternativa (sesiune
+  separata, ca la Kit) ar fi rupt drumul editor -> pachet.
+- **Restrangerea nu e un filtru al omului:** resetarea filtrelor n-o scoate;
+  la prima afisare scoate filtrul pe stare, ca o personalizare stearsa
+  (lipsa) sau pastrata (identica) sa se vada.
+- **Deploy-ul ramane pornit** in zona Upgrade: scrie Before (sau textul
+  final) peste UPGRADE, adica exact proba personalizarii refacute pe copie.
+- **Banda ascunsa reapare la compararea urmatoare** (in Kit ramanea ascunsa
+  pentru totdeauna): `Stare::comparari`.
+- **Pachetul din fereastra asteapta raspunsul lui Mihai** pe macheta (dialog
+  sau comanda precompletata); pana atunci banda arata comanda `cli`.

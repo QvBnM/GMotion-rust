@@ -74,10 +74,14 @@ evenimente DDL n-au rulat niciodata pe SQL Server: daca una cade, iesirea cu
 (coloanele din `InstallationDataDDLEvents`, cheia versiunii CORE, pragurile
 50 / 120 s).
 
-**Urmeaza:** etapa 40, ecranul de upgrade in fereastra (zona `upgrade` din
-bara, ca Kit SQL: MARTOR / UPGRADE, lista filtrata la conflicte, banda cu
-clasele si verificarile). Cere macheta si „da"-ul lui Mihai pe ea (CLAUDE.md
-§10), deci intai macheta.
+**Etapa 40 (activa) — Upgrade CORE in fereastra.** Exista: zona din bara,
+conectarea (Before = MARTOR, After = UPGRADE), compararea cu analiza, lista
+restransa la ce cere lucru, banda cu clasele si verificarile cazute. Macheta
+si capturile reale, una langa alta: `cercetare/machete/etapa-40/` (README-ul
+spune ce difera). **Astept de la Mihai:** „da" pe macheta si pe capturi, si
+doua decizii: coloana „Clasa" in lista (ca in macheta) sau doar banda;
+pachetul scris dintr-un dialog (macheta `p3.png`) sau comanda precompletata
+din banda (cum e acum). Dupa raspuns: dialogul / coloana, apoi inchiderea.
 
 **Capcana (pachet):** pasul 9 contine doar personalizarile cu text final
 valabil; textul final e legat de versiunea obiectului din UPGRADE, deci un

@@ -1,0 +1,2083 @@
+{
+ "versiune": 1,
+ "server": "srv-erp",
+ "creat": "2026-12-06T10:00:00Z",
+ "nota": "demo pentru capturile etapei 40, facut de mana",
+ "baze": {
+  "MARTOR_Client": [
+   {
+    "schema": "dbo",
+    "nume": "pStandard000",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard000 AS\nSELECT 0 AS standard",
+    "modificat": "2023-03-29 11:30:00"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard001",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard001 AS\nSELECT 1 AS standard",
+    "modificat": "2023-03-29 11:30:01"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard002",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard002 AS\nSELECT 2 AS standard",
+    "modificat": "2023-03-29 11:30:02"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard003",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard003 AS\nSELECT 3 AS standard",
+    "modificat": "2023-03-29 11:30:03"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard004",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard004 AS\nSELECT 4 AS standard",
+    "modificat": "2023-03-29 11:30:04"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard005",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard005 AS\nSELECT 5 AS standard",
+    "modificat": "2023-03-29 11:30:05"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard006",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard006 AS\nSELECT 6 AS standard",
+    "modificat": "2023-03-29 11:30:06"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard007",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard007 AS\nSELECT 7 AS standard",
+    "modificat": "2023-03-29 11:30:07"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard008",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard008 AS\nSELECT 8 AS standard",
+    "modificat": "2023-03-29 11:30:08"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard009",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard009 AS\nSELECT 9 AS standard",
+    "modificat": "2023-03-29 11:30:09"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard010",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard010 AS\nSELECT 10 AS standard",
+    "modificat": "2023-03-29 11:30:10"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard011",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard011 AS\nSELECT 11 AS standard",
+    "modificat": "2023-03-29 11:30:11"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard012",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard012 AS\nSELECT 12 AS standard",
+    "modificat": "2023-03-29 11:30:12"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard013",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard013 AS\nSELECT 13 AS standard",
+    "modificat": "2023-03-29 11:30:13"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard014",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard014 AS\nSELECT 14 AS standard",
+    "modificat": "2023-03-29 11:30:14"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard015",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard015 AS\nSELECT 15 AS standard",
+    "modificat": "2023-03-29 11:30:15"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard016",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard016 AS\nSELECT 16 AS standard",
+    "modificat": "2023-03-29 11:30:16"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard017",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard017 AS\nSELECT 17 AS standard",
+    "modificat": "2023-03-29 11:30:17"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard018",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard018 AS\nSELECT 18 AS standard",
+    "modificat": "2023-03-29 11:30:18"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard019",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard019 AS\nSELECT 19 AS standard",
+    "modificat": "2023-03-29 11:30:19"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard020",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard020 AS\nSELECT 20 AS standard",
+    "modificat": "2023-03-29 11:30:20"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard021",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard021 AS\nSELECT 21 AS standard",
+    "modificat": "2023-03-29 11:30:21"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard022",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard022 AS\nSELECT 22 AS standard",
+    "modificat": "2023-03-29 11:30:22"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard023",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard023 AS\nSELECT 23 AS standard",
+    "modificat": "2023-03-29 11:30:23"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard024",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard024 AS\nSELECT 24 AS standard",
+    "modificat": "2023-03-29 11:30:24"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard025",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard025 AS\nSELECT 25 AS standard",
+    "modificat": "2023-03-29 11:30:25"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard026",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard026 AS\nSELECT 26 AS standard",
+    "modificat": "2023-03-29 11:30:26"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard027",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard027 AS\nSELECT 27 AS standard",
+    "modificat": "2023-03-29 11:30:27"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard028",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard028 AS\nSELECT 28 AS standard",
+    "modificat": "2023-03-29 11:30:28"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard029",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard029 AS\nSELECT 29 AS standard",
+    "modificat": "2023-03-29 11:30:29"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard030",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard030 AS\nSELECT 30 AS standard",
+    "modificat": "2023-03-29 11:30:30"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard031",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard031 AS\nSELECT 31 AS standard",
+    "modificat": "2023-03-29 11:30:31"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard032",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard032 AS\nSELECT 32 AS standard",
+    "modificat": "2023-03-29 11:30:32"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard033",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard033 AS\nSELECT 33 AS standard",
+    "modificat": "2023-03-29 11:30:33"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard034",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard034 AS\nSELECT 34 AS standard",
+    "modificat": "2023-03-29 11:30:34"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard035",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard035 AS\nSELECT 35 AS standard",
+    "modificat": "2023-03-29 11:30:35"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard036",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard036 AS\nSELECT 36 AS standard",
+    "modificat": "2023-03-29 11:30:36"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard037",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard037 AS\nSELECT 37 AS standard",
+    "modificat": "2023-03-29 11:30:37"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard038",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard038 AS\nSELECT 38 AS standard",
+    "modificat": "2023-03-29 11:30:38"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard039",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard039 AS\nSELECT 39 AS standard",
+    "modificat": "2023-03-29 11:30:39"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard040",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard040 AS\nSELECT 40 AS standard",
+    "modificat": "2023-03-29 11:30:40"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard041",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard041 AS\nSELECT 41 AS standard",
+    "modificat": "2023-03-29 11:30:41"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard042",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard042 AS\nSELECT 42 AS standard",
+    "modificat": "2023-03-29 11:30:42"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard043",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard043 AS\nSELECT 43 AS standard",
+    "modificat": "2023-03-29 11:30:43"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard044",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard044 AS\nSELECT 44 AS standard",
+    "modificat": "2023-03-29 11:30:44"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard045",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard045 AS\nSELECT 45 AS standard",
+    "modificat": "2023-03-29 11:30:45"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard046",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard046 AS\nSELECT 46 AS standard",
+    "modificat": "2023-03-29 11:30:46"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard047",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard047 AS\nSELECT 47 AS standard",
+    "modificat": "2023-03-29 11:30:47"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard048",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard048 AS\nSELECT 48 AS standard",
+    "modificat": "2023-03-29 11:30:48"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard049",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard049 AS\nSELECT 49 AS standard",
+    "modificat": "2023-03-29 11:30:49"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard050",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard050 AS\nSELECT 50 AS standard",
+    "modificat": "2023-03-29 11:30:50"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard051",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard051 AS\nSELECT 51 AS standard",
+    "modificat": "2023-03-29 11:30:51"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard052",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard052 AS\nSELECT 52 AS standard",
+    "modificat": "2023-03-29 11:30:52"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard053",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard053 AS\nSELECT 53 AS standard",
+    "modificat": "2023-03-29 11:30:53"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard054",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard054 AS\nSELECT 54 AS standard",
+    "modificat": "2023-03-29 11:30:54"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard055",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard055 AS\nSELECT 55 AS standard",
+    "modificat": "2023-03-29 11:30:55"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard056",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard056 AS\nSELECT 56 AS standard",
+    "modificat": "2023-03-29 11:30:56"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard057",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard057 AS\nSELECT 57 AS standard",
+    "modificat": "2023-03-29 11:30:57"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard058",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard058 AS\nSELECT 58 AS standard",
+    "modificat": "2023-03-29 11:30:58"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard059",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard059 AS\nSELECT 59 AS standard",
+    "modificat": "2023-03-29 11:30:59"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard060",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard060 AS\nSELECT 60 AS standard",
+    "modificat": "2023-03-29 11:31:00"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard061",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard061 AS\nSELECT 61 AS standard",
+    "modificat": "2023-03-29 11:31:01"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard062",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard062 AS\nSELECT 62 AS standard",
+    "modificat": "2023-03-29 11:31:02"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard063",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard063 AS\nSELECT 63 AS standard",
+    "modificat": "2023-03-29 11:31:03"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard064",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard064 AS\nSELECT 64 AS standard",
+    "modificat": "2023-03-29 11:31:04"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard065",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard065 AS\nSELECT 65 AS standard",
+    "modificat": "2023-03-29 11:31:05"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard066",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard066 AS\nSELECT 66 AS standard",
+    "modificat": "2023-03-29 11:31:06"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard067",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard067 AS\nSELECT 67 AS standard",
+    "modificat": "2023-03-29 11:31:07"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard068",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard068 AS\nSELECT 68 AS standard",
+    "modificat": "2023-03-29 11:31:08"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard069",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard069 AS\nSELECT 69 AS standard",
+    "modificat": "2023-03-29 11:31:09"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard070",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard070 AS\nSELECT 70 AS standard",
+    "modificat": "2023-03-29 11:31:10"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard071",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard071 AS\nSELECT 71 AS standard",
+    "modificat": "2023-03-29 11:31:11"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard072",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard072 AS\nSELECT 72 AS standard",
+    "modificat": "2023-03-29 11:31:12"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard073",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard073 AS\nSELECT 73 AS standard",
+    "modificat": "2023-03-29 11:31:13"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard074",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard074 AS\nSELECT 74 AS standard",
+    "modificat": "2023-03-29 11:31:14"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard075",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard075 AS\nSELECT 75 AS standard",
+    "modificat": "2023-03-29 11:31:15"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard076",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard076 AS\nSELECT 76 AS standard",
+    "modificat": "2023-03-29 11:31:16"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard077",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard077 AS\nSELECT 77 AS standard",
+    "modificat": "2023-03-29 11:31:17"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard078",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard078 AS\nSELECT 78 AS standard",
+    "modificat": "2023-03-29 11:31:18"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard079",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard079 AS\nSELECT 79 AS standard",
+    "modificat": "2023-03-29 11:31:19"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard080",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard080 AS\nSELECT 80 AS standard",
+    "modificat": "2023-03-29 11:31:20"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard081",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard081 AS\nSELECT 81 AS standard",
+    "modificat": "2023-03-29 11:31:21"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard082",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard082 AS\nSELECT 82 AS standard",
+    "modificat": "2023-03-29 11:31:22"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard083",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard083 AS\nSELECT 83 AS standard",
+    "modificat": "2023-03-29 11:31:23"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard084",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard084 AS\nSELECT 84 AS standard",
+    "modificat": "2023-03-29 11:31:24"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard085",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard085 AS\nSELECT 85 AS standard",
+    "modificat": "2023-03-29 11:31:25"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard086",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard086 AS\nSELECT 86 AS standard",
+    "modificat": "2023-03-29 11:31:26"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard087",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard087 AS\nSELECT 87 AS standard",
+    "modificat": "2023-03-29 11:31:27"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard088",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard088 AS\nSELECT 88 AS standard",
+    "modificat": "2023-03-29 11:31:28"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard089",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard089 AS\nSELECT 89 AS standard",
+    "modificat": "2023-03-29 11:31:29"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard090",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard090 AS\nSELECT 90 AS standard",
+    "modificat": "2023-03-29 11:31:30"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard091",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard091 AS\nSELECT 91 AS standard",
+    "modificat": "2023-03-29 11:31:31"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard092",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard092 AS\nSELECT 92 AS standard",
+    "modificat": "2023-03-29 11:31:32"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard093",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard093 AS\nSELECT 93 AS standard",
+    "modificat": "2023-03-29 11:31:33"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard094",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard094 AS\nSELECT 94 AS standard",
+    "modificat": "2023-03-29 11:31:34"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard095",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard095 AS\nSELECT 95 AS standard",
+    "modificat": "2023-03-29 11:31:35"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard096",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard096 AS\nSELECT 96 AS standard",
+    "modificat": "2023-03-29 11:31:36"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard097",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard097 AS\nSELECT 97 AS standard",
+    "modificat": "2023-03-29 11:31:37"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard098",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard098 AS\nSELECT 98 AS standard",
+    "modificat": "2023-03-29 11:31:38"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard099",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard099 AS\nSELECT 99 AS standard",
+    "modificat": "2023-03-29 11:31:39"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard100",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard100 AS\nSELECT 100 AS standard",
+    "modificat": "2023-03-29 11:31:40"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard101",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard101 AS\nSELECT 101 AS standard",
+    "modificat": "2023-03-29 11:31:41"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard102",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard102 AS\nSELECT 102 AS standard",
+    "modificat": "2023-03-29 11:31:42"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard103",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard103 AS\nSELECT 103 AS standard",
+    "modificat": "2023-03-29 11:31:43"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard104",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard104 AS\nSELECT 104 AS standard",
+    "modificat": "2023-03-29 11:31:44"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard105",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard105 AS\nSELECT 105 AS standard",
+    "modificat": "2023-03-29 11:31:45"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard106",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard106 AS\nSELECT 106 AS standard",
+    "modificat": "2023-03-29 11:31:46"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard107",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard107 AS\nSELECT 107 AS standard",
+    "modificat": "2023-03-29 11:31:47"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard108",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard108 AS\nSELECT 108 AS standard",
+    "modificat": "2023-03-29 11:31:48"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard109",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard109 AS\nSELECT 109 AS standard",
+    "modificat": "2023-03-29 11:31:49"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard110",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard110 AS\nSELECT 110 AS standard",
+    "modificat": "2023-03-29 11:31:50"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard111",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard111 AS\nSELECT 111 AS standard",
+    "modificat": "2023-03-29 11:31:51"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard112",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard112 AS\nSELECT 112 AS standard",
+    "modificat": "2023-03-29 11:31:52"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard113",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard113 AS\nSELECT 113 AS standard",
+    "modificat": "2023-03-29 11:31:53"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard114",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard114 AS\nSELECT 114 AS standard",
+    "modificat": "2023-03-29 11:31:54"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard115",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard115 AS\nSELECT 115 AS standard",
+    "modificat": "2023-03-29 11:31:55"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard116",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard116 AS\nSELECT 116 AS standard",
+    "modificat": "2023-03-29 11:31:56"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard117",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard117 AS\nSELECT 117 AS standard",
+    "modificat": "2023-03-29 11:31:57"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard118",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard118 AS\nSELECT 118 AS standard",
+    "modificat": "2023-03-29 11:31:58"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard119",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard119 AS\nSELECT 119 AS standard",
+    "modificat": "2023-03-29 11:31:59"
+   },
+   {
+    "schema": "dbo",
+    "nume": "PostingSales_InvoiceDetail",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.PostingSales_InvoiceDetail AS\nSELECT d.Id, d.Valoare\nFROM DocumentDetail d\nWHERE d.Tip = 'personalizat'",
+    "modificat": "2024-06-11 09:15:00"
+   },
+   {
+    "schema": "dbo",
+    "nume": "fn_StocDisponibil",
+    "tip": "FN",
+    "definitie": "CREATE FUNCTION dbo.fn_StocDisponibil AS\nSELECT 1 AS stoc -- formula clientului",
+    "modificat": "2024-02-03 10:00:00"
+   },
+   {
+    "schema": "dbo",
+    "nume": "vRaportVanzariClient",
+    "tip": "V",
+    "definitie": "CREATE VIEW dbo.vRaportVanzariClient AS\nSELECT c.Nume, SUM(v.Valoare) AS Total\nFROM Vanzari v JOIN Client c ON c.Id = v.ClientId\nGROUP BY c.Nume",
+    "modificat": "2023-11-20 14:00:00"
+   },
+   {
+    "schema": "dbo",
+    "nume": "trg_Document_Audit",
+    "tip": "TR",
+    "definitie": "CREATE TRIGGER dbo.trg_Document_Audit AS\nSELECT 'audit client'",
+    "modificat": "2024-09-02 08:00:00"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pExportBancaXml",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pExportBancaXml AS\nSELECT 'xml banca'",
+    "modificat": "2023-05-14 12:00:00"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pRaportComisioane",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pRaportComisioane AS\nSELECT 'comisioane'",
+    "modificat": "2024-01-08 16:00:00"
+   },
+   {
+    "schema": "dbo",
+    "nume": "vClientiActivi",
+    "tip": "V",
+    "definitie": "CREATE VIEW dbo.vClientiActivi AS\nSELECT Id FROM Client WHERE Activ = 1",
+    "modificat": "2023-12-01 11:00:00"
+   },
+   {
+    "schema": "dbo",
+    "nume": "fn_CursValutar",
+    "tip": "FN",
+    "definitie": "CREATE FUNCTION dbo.fn_CursValutar AS\nSELECT 4.97 AS curs",
+    "modificat": "2024-03-17 09:00:00"
+   }
+  ],
+  "UPGRADE": [
+   {
+    "schema": "dbo",
+    "nume": "pStandard000",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard000 AS\nSELECT 0 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:00"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard001",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard001 AS\nSELECT 1 AS standard",
+    "modificat": "2023-03-29 11:30:01"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard002",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard002 AS\nSELECT 2 AS standard",
+    "modificat": "2023-03-29 11:30:02"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard003",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard003 AS\nSELECT 3 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:03"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard004",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard004 AS\nSELECT 4 AS standard",
+    "modificat": "2023-03-29 11:30:04"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard005",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard005 AS\nSELECT 5 AS standard",
+    "modificat": "2023-03-29 11:30:05"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard006",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard006 AS\nSELECT 6 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:06"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard007",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard007 AS\nSELECT 7 AS standard",
+    "modificat": "2023-03-29 11:30:07"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard008",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard008 AS\nSELECT 8 AS standard",
+    "modificat": "2023-03-29 11:30:08"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard009",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard009 AS\nSELECT 9 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:09"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard010",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard010 AS\nSELECT 10 AS standard",
+    "modificat": "2023-03-29 11:30:10"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard011",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard011 AS\nSELECT 11 AS standard",
+    "modificat": "2023-03-29 11:30:11"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard012",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard012 AS\nSELECT 12 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:12"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard013",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard013 AS\nSELECT 13 AS standard",
+    "modificat": "2023-03-29 11:30:13"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard014",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard014 AS\nSELECT 14 AS standard",
+    "modificat": "2023-03-29 11:30:14"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard015",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard015 AS\nSELECT 15 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:15"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard016",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard016 AS\nSELECT 16 AS standard",
+    "modificat": "2023-03-29 11:30:16"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard017",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard017 AS\nSELECT 17 AS standard",
+    "modificat": "2023-03-29 11:30:17"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard018",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard018 AS\nSELECT 18 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:18"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard019",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard019 AS\nSELECT 19 AS standard",
+    "modificat": "2023-03-29 11:30:19"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard020",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard020 AS\nSELECT 20 AS standard",
+    "modificat": "2023-03-29 11:30:20"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard021",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard021 AS\nSELECT 21 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:21"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard022",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard022 AS\nSELECT 22 AS standard",
+    "modificat": "2023-03-29 11:30:22"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard023",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard023 AS\nSELECT 23 AS standard",
+    "modificat": "2023-03-29 11:30:23"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard024",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard024 AS\nSELECT 24 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:24"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard025",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard025 AS\nSELECT 25 AS standard",
+    "modificat": "2023-03-29 11:30:25"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard026",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard026 AS\nSELECT 26 AS standard",
+    "modificat": "2023-03-29 11:30:26"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard027",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard027 AS\nSELECT 27 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:27"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard028",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard028 AS\nSELECT 28 AS standard",
+    "modificat": "2023-03-29 11:30:28"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard029",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard029 AS\nSELECT 29 AS standard",
+    "modificat": "2023-03-29 11:30:29"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard030",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard030 AS\nSELECT 30 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:30"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard031",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard031 AS\nSELECT 31 AS standard",
+    "modificat": "2023-03-29 11:30:31"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard032",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard032 AS\nSELECT 32 AS standard",
+    "modificat": "2023-03-29 11:30:32"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard033",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard033 AS\nSELECT 33 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:33"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard034",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard034 AS\nSELECT 34 AS standard",
+    "modificat": "2023-03-29 11:30:34"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard035",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard035 AS\nSELECT 35 AS standard",
+    "modificat": "2023-03-29 11:30:35"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard036",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard036 AS\nSELECT 36 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:36"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard037",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard037 AS\nSELECT 37 AS standard",
+    "modificat": "2023-03-29 11:30:37"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard038",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard038 AS\nSELECT 38 AS standard",
+    "modificat": "2023-03-29 11:30:38"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard039",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard039 AS\nSELECT 39 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:39"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard040",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard040 AS\nSELECT 40 AS standard",
+    "modificat": "2023-03-29 11:30:40"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard041",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard041 AS\nSELECT 41 AS standard",
+    "modificat": "2023-03-29 11:30:41"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard042",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard042 AS\nSELECT 42 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:42"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard043",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard043 AS\nSELECT 43 AS standard",
+    "modificat": "2023-03-29 11:30:43"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard044",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard044 AS\nSELECT 44 AS standard",
+    "modificat": "2023-03-29 11:30:44"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard045",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard045 AS\nSELECT 45 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:45"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard046",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard046 AS\nSELECT 46 AS standard",
+    "modificat": "2023-03-29 11:30:46"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard047",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard047 AS\nSELECT 47 AS standard",
+    "modificat": "2023-03-29 11:30:47"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard048",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard048 AS\nSELECT 48 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:48"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard049",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard049 AS\nSELECT 49 AS standard",
+    "modificat": "2023-03-29 11:30:49"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard050",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard050 AS\nSELECT 50 AS standard",
+    "modificat": "2023-03-29 11:30:50"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard051",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard051 AS\nSELECT 51 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:51"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard052",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard052 AS\nSELECT 52 AS standard",
+    "modificat": "2023-03-29 11:30:52"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard053",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard053 AS\nSELECT 53 AS standard",
+    "modificat": "2023-03-29 11:30:53"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard054",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard054 AS\nSELECT 54 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:54"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard055",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard055 AS\nSELECT 55 AS standard",
+    "modificat": "2023-03-29 11:30:55"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard056",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard056 AS\nSELECT 56 AS standard",
+    "modificat": "2023-03-29 11:30:56"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard057",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard057 AS\nSELECT 57 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:57"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard058",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard058 AS\nSELECT 58 AS standard",
+    "modificat": "2023-03-29 11:30:58"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard059",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard059 AS\nSELECT 59 AS standard",
+    "modificat": "2023-03-29 11:30:59"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard060",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard060 AS\nSELECT 60 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:00"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard061",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard061 AS\nSELECT 61 AS standard",
+    "modificat": "2023-03-29 11:31:01"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard062",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard062 AS\nSELECT 62 AS standard",
+    "modificat": "2023-03-29 11:31:02"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard063",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard063 AS\nSELECT 63 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:03"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard064",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard064 AS\nSELECT 64 AS standard",
+    "modificat": "2023-03-29 11:31:04"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard065",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard065 AS\nSELECT 65 AS standard",
+    "modificat": "2023-03-29 11:31:05"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard066",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard066 AS\nSELECT 66 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:06"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard067",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard067 AS\nSELECT 67 AS standard",
+    "modificat": "2023-03-29 11:31:07"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard068",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard068 AS\nSELECT 68 AS standard",
+    "modificat": "2023-03-29 11:31:08"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard069",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard069 AS\nSELECT 69 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:09"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard070",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard070 AS\nSELECT 70 AS standard",
+    "modificat": "2023-03-29 11:31:10"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard071",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard071 AS\nSELECT 71 AS standard",
+    "modificat": "2023-03-29 11:31:11"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard072",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard072 AS\nSELECT 72 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:12"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard073",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard073 AS\nSELECT 73 AS standard",
+    "modificat": "2023-03-29 11:31:13"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard074",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard074 AS\nSELECT 74 AS standard",
+    "modificat": "2023-03-29 11:31:14"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard075",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard075 AS\nSELECT 75 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:15"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard076",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard076 AS\nSELECT 76 AS standard",
+    "modificat": "2023-03-29 11:31:16"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard077",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard077 AS\nSELECT 77 AS standard",
+    "modificat": "2023-03-29 11:31:17"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard078",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard078 AS\nSELECT 78 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:18"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard079",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard079 AS\nSELECT 79 AS standard",
+    "modificat": "2023-03-29 11:31:19"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard080",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard080 AS\nSELECT 80 AS standard",
+    "modificat": "2023-03-29 11:31:20"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard081",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard081 AS\nSELECT 81 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:21"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard082",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard082 AS\nSELECT 82 AS standard",
+    "modificat": "2023-03-29 11:31:22"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard083",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard083 AS\nSELECT 83 AS standard",
+    "modificat": "2023-03-29 11:31:23"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard084",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard084 AS\nSELECT 84 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:24"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard085",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard085 AS\nSELECT 85 AS standard",
+    "modificat": "2023-03-29 11:31:25"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard086",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard086 AS\nSELECT 86 AS standard",
+    "modificat": "2023-03-29 11:31:26"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard087",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard087 AS\nSELECT 87 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:27"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard088",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard088 AS\nSELECT 88 AS standard",
+    "modificat": "2023-03-29 11:31:28"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard089",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard089 AS\nSELECT 89 AS standard",
+    "modificat": "2023-03-29 11:31:29"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard090",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard090 AS\nSELECT 90 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:30"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard091",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard091 AS\nSELECT 91 AS standard",
+    "modificat": "2023-03-29 11:31:31"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard092",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard092 AS\nSELECT 92 AS standard",
+    "modificat": "2023-03-29 11:31:32"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard093",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard093 AS\nSELECT 93 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:33"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard094",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard094 AS\nSELECT 94 AS standard",
+    "modificat": "2023-03-29 11:31:34"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard095",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard095 AS\nSELECT 95 AS standard",
+    "modificat": "2023-03-29 11:31:35"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard096",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard096 AS\nSELECT 96 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:36"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard097",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard097 AS\nSELECT 97 AS standard",
+    "modificat": "2023-03-29 11:31:37"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard098",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard098 AS\nSELECT 98 AS standard",
+    "modificat": "2023-03-29 11:31:38"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard099",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard099 AS\nSELECT 99 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:39"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard100",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard100 AS\nSELECT 100 AS standard",
+    "modificat": "2023-03-29 11:31:40"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard101",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard101 AS\nSELECT 101 AS standard",
+    "modificat": "2023-03-29 11:31:41"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard102",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard102 AS\nSELECT 102 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:42"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard103",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard103 AS\nSELECT 103 AS standard",
+    "modificat": "2023-03-29 11:31:43"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard104",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard104 AS\nSELECT 104 AS standard",
+    "modificat": "2023-03-29 11:31:44"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard105",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard105 AS\nSELECT 105 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:45"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard106",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard106 AS\nSELECT 106 AS standard",
+    "modificat": "2023-03-29 11:31:46"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard107",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard107 AS\nSELECT 107 AS standard",
+    "modificat": "2023-03-29 11:31:47"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard108",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard108 AS\nSELECT 108 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:48"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard109",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard109 AS\nSELECT 109 AS standard",
+    "modificat": "2023-03-29 11:31:49"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard110",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard110 AS\nSELECT 110 AS standard",
+    "modificat": "2023-03-29 11:31:50"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard111",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard111 AS\nSELECT 111 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:51"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard112",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard112 AS\nSELECT 112 AS standard",
+    "modificat": "2023-03-29 11:31:52"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard113",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard113 AS\nSELECT 113 AS standard",
+    "modificat": "2023-03-29 11:31:53"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard114",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard114 AS\nSELECT 114 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:54"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard115",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard115 AS\nSELECT 115 AS standard",
+    "modificat": "2023-03-29 11:31:55"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard116",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard116 AS\nSELECT 116 AS standard",
+    "modificat": "2023-03-29 11:31:56"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard117",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard117 AS\nSELECT 117 AS standard -- 4.12",
+    "modificat": "2026-12-01 10:00:57"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard118",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard118 AS\nSELECT 118 AS standard",
+    "modificat": "2023-03-29 11:31:58"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pStandard119",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pStandard119 AS\nSELECT 119 AS standard",
+    "modificat": "2023-03-29 11:31:59"
+   },
+   {
+    "schema": "dbo",
+    "nume": "PostingSales_InvoiceDetail",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.PostingSales_InvoiceDetail AS\nSELECT d.Id, d.Valoare, d.Moneda\nFROM DocumentDetail d",
+    "modificat": "2026-12-01 10:00:00"
+   },
+   {
+    "schema": "dbo",
+    "nume": "fn_StocDisponibil",
+    "tip": "FN",
+    "definitie": "CREATE FUNCTION dbo.fn_StocDisponibil AS\nSELECT 2 AS stoc",
+    "modificat": "2026-12-01 10:00:00"
+   },
+   {
+    "schema": "dbo",
+    "nume": "vRaportVanzariClient",
+    "tip": "V",
+    "definitie": "CREATE VIEW dbo.vRaportVanzariClient AS\nSELECT c.Nume, SUM(v.Valoare) AS Total, COUNT(*) AS Nr\nFROM Vanzari v JOIN Client c ON c.Id = v.ClientId\nGROUP BY c.Nume",
+    "modificat": "2026-12-01 10:00:00"
+   },
+   {
+    "schema": "dbo",
+    "nume": "trg_Document_Audit",
+    "tip": "TR",
+    "definitie": "CREATE TRIGGER dbo.trg_Document_Audit AS\nSELECT 'audit versiunea noua'",
+    "modificat": "2026-12-01 10:00:00"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pRaportComisioane",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pRaportComisioane AS\nSELECT 'comisioane'",
+    "modificat": "2024-01-08 16:00:00"
+   },
+   {
+    "schema": "dbo",
+    "nume": "vClientiActivi",
+    "tip": "V",
+    "definitie": "CREATE VIEW dbo.vClientiActivi AS\nSELECT Id FROM Client WHERE Activ = 1",
+    "modificat": "2023-12-01 11:00:00"
+   },
+   {
+    "schema": "dbo",
+    "nume": "fn_CursValutar",
+    "tip": "FN",
+    "definitie": "CREATE FUNCTION dbo.fn_CursValutar AS\nSELECT 4.97 AS curs",
+    "modificat": "2024-03-17 09:00:00"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pNou00",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pNou00 AS\nSELECT 'nou'",
+    "modificat": "2026-12-01 10:01:00"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pNou01",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pNou01 AS\nSELECT 'nou'",
+    "modificat": "2026-12-01 10:01:01"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pNou02",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pNou02 AS\nSELECT 'nou'",
+    "modificat": "2026-12-01 10:01:02"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pNou03",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pNou03 AS\nSELECT 'nou'",
+    "modificat": "2026-12-01 10:01:03"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pNou04",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pNou04 AS\nSELECT 'nou'",
+    "modificat": "2026-12-01 10:01:04"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pNou05",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pNou05 AS\nSELECT 'nou'",
+    "modificat": "2026-12-01 10:01:05"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pNou06",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pNou06 AS\nSELECT 'nou'",
+    "modificat": "2026-12-01 10:01:06"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pNou07",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pNou07 AS\nSELECT 'nou'",
+    "modificat": "2026-12-01 10:01:07"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pNou08",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pNou08 AS\nSELECT 'nou'",
+    "modificat": "2026-12-01 10:01:08"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pNou09",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pNou09 AS\nSELECT 'nou'",
+    "modificat": "2026-12-01 10:01:09"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pNou10",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pNou10 AS\nSELECT 'nou'",
+    "modificat": "2026-12-01 10:01:10"
+   },
+   {
+    "schema": "dbo",
+    "nume": "pNou11",
+    "tip": "P",
+    "definitie": "CREATE PROCEDURE dbo.pNou11 AS\nSELECT 'nou'",
+    "modificat": "2026-12-01 10:01:11"
+   }
+  ]
+ },
+ "evenimente": {
+  "UPGRADE": [
+   {
+    "obiect": "PostingSales_InvoiceDetail",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "fn_StocDisponibil",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "vRaportVanzariClient",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "trg_Document_Audit",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard000",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard003",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard006",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard009",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard012",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard015",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard018",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard021",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard024",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard027",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard030",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard033",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard036",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard039",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard042",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard045",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard048",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard051",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard054",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard057",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard060",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard063",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard066",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard069",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard072",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard075",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard078",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard081",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard084",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard087",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard090",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard093",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard096",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard099",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard102",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard105",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard108",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard111",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard114",
+    "program": "CharismaDatabaseDeployer"
+   },
+   {
+    "obiect": "pStandard117",
+    "program": "CharismaDatabaseDeployer"
+   }
+  ]
+ },
+ "stari_upgrade": {
+  "UPGRADE": {
+   "colatie_server": "SQL_Latin1_General_CP1_CS_AS",
+   "colatie_baza": "SQL_Latin1_General_CP1_CI_AS",
+   "licensing_server": "LICSRV:15151",
+   "triggere": [
+    {
+     "schema": "dbo",
+     "tabel": "DocumentDetail",
+     "nume": "trgDocumentDetail_Insert",
+     "activ": false,
+     "evenimente": [
+      {
+       "fel": "INSERT",
+       "primul": true,
+       "ultimul": false
+      }
+     ]
+    }
+   ]
+  }
+ }
+}
