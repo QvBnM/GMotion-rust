@@ -6,7 +6,7 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-12-06 · etapa 36 ACTIVA (`etape/36-analiza-script-deploy.md`), toate criteriile bifate, „da"-ul delegat · branch `claude/hopeful-dirac-1uw8en`
+**Actualizat:** 2026-12-06 · etapa 37 ACTIVA (`etape/37-upgrade-analiza.md`), modulul `upgrade`, analiza MARTOR / UPGRADE · branch `claude/friendly-darwin-c20mql`
 (adus la zi cu `claude/clever-cerf-hjk2qh`, tag `ultima`; etapa 35 inchisa la cererea lui Mihai)
 **Poarta:** vezi `unelte/stare.sh`. Pe Linux sare wasm32 si windows-msvc daca
 tintele nu sunt instalate in container.

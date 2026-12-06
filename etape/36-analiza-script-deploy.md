@@ -1,8 +1,8 @@
 # Etapa 36 — Analiza unui script de deploy: ce obiecte atinge si ce schimba
 
-**Stare:** ACTIVA
+**Stare:** INCHEIATA
 **Branch:** claude/hopeful-dirac-1uw8en (adus la zi cu `claude/clever-cerf-hjk2qh`)
-**Deschisa:** 2026-12-06 · **Incheiata:** —
+**Deschisa:** 2026-12-06 · **Incheiata:** 2026-12-06
 
 ## Scop
 
@@ -108,10 +108,10 @@ Fereastra (Mihai, 2026-12-06: „da", pe pasii din
   `kit-gol.png` / `kit-script-incarcat.png`). Diferente fata de macheta:
   cardurile sunt cat cele de pe Conexiuni (macheta le avea mai scunde),
   zona Kit sta in „Lucru", nu in „In curand".
+- **2026-12-06** Inchisa la cererea lui Mihai, cu „da"-ul pe capturi inca
+  de dat, ca sa inceapa modulul `upgrade` (etapa 37).
 
 ## Ce a iesit altfel decat planul
-
-(Ciorna; se definitiveaza la incheiere, dupa revenirea lui Mihai.)
 
 - Planul era `cli` si atat; etapa a crescut cu fereastra, fiindca Mihai a
   vrut-o tot aici, ca o comparare obisnuita tintita, nu ca ecran nou.
@@ -120,4 +120,6 @@ Fereastra (Mihai, 2026-12-06: „da", pe pasii din
 - Compararea e tintita, citirea nu: din baza se citeste tot. Ramane pentru o
   etapa viitoare, de cerut.
 - „Da"-ul pe captura e delegat; proba pe un server real si in fereastra pe
-  Windows n-a fost facuta.
+  Windows n-a fost facuta. Etapa s-a inchis asa (Mihai, 2026-12-06), ca sa
+  se poata deschide etapa 37 (modulul `upgrade`); perechile de capturi
+  raman de vazut, iar daca nu seamana se deschide o etapa de reparatii.
