@@ -6,7 +6,7 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-12-07 · etapa 41 ACTIVA (`etape/41-review-mihai.md`), lista de probleme din review · branch `claude/admiring-mccarthy-o6s86e`
+**Actualizat:** 2026-12-07 (seara) · etapa 41 ACTIVA (`etape/41-review-mihai.md`), lista de probleme din review · branch `claude/admiring-mccarthy-o6s86e`
 (acelasi commit ca `claude/friendly-darwin-c20mql`, adus pe varf pe 2026-12-07; etapa 40 AMANATA, asteapta raspunsurile lui Mihai)
 **Poarta:** verde, 974 de teste, wasm32 si windows-msvc incluse (tintele se instaleaza cu `rustup target add`; altfel poarta le sare si o spune).
 
@@ -39,6 +39,32 @@ cd rust && cargo build --release -p gmotion-cli
 ```
 
 ## Urmatorul pas concret
+
+**2026-12-07, etapa 41 — review-ul lui Mihai.** Facut si impins: paleta
+luminoasa proprie, marca lizibila pe fond deschis, intrarea care sta cel
+putin 1,1 s, jurnalul ca sertar in bara (cu filtru, copiere si export),
+compararea offline ca ecran al ei, sesiunile stivuite in bara (clic = reia
+sesiunea, creion = redenumeste, cruce = uita), bara laterala care se strange
+singura in Editor si Deploy, bara de titlu proprie si culorile din `.slint`
+mutate in paleta (cu verificare in poarta).
+
+**Ce astept de la Mihai, ca sa se poata inchide etapa:**
+
+1. **Bara de titlu, pe Windows.** Tragerea de bara, dublu-clicul care
+   mareste, dezlipirea cand tragi o fereastra marita, snap-ul la margini si
+   redimensionarea din cele opt margini. Nimic din astea nu se poate proba
+   pe Linux fara manager de ferestre; daca ceva nu merge, scrie care din ele.
+2. **Primul clic pe „Compara".** Nu s-a reprodus aici. Daca mai apare, uita-te
+   in panoul de jurnal: o divergenta intre ecranul cerut si cel aratat se
+   repara singura in 120 ms si lasa o linie de atentie cu ora. Linia aia imi
+   spune unde sa caut.
+3. **Cadrele, pe baza reala** (`unelte\porneste.bat --fps`, apoi iar cu
+   `--gpu`): `peste_16_7` la derularea listei si la clicul din editor. Aici,
+   pe 12.000 de obiecte, derularea sta sub 16 ms, dar desenarea **software** a
+   ecranului plin la 1920x1080 tine singura 17-25 ms, deci clicul din editor
+   trece de prag. Cifra ta decide daca mai e de lucru sau doar de pornit pe
+   placa video.
+
 
 **2026-12-06, etapele 37-39 — modulul `upgrade` din `cli`, fara fereastra.**
 Facut, pe server sau `--sursa`, text si `--json`:
@@ -743,6 +769,25 @@ au primit raspuns pe 2026-11-19: vezi `JURNAL.md`.
 ## Capcane active
 
 Lucruri care te-ar face sa gresesti chiar acum, daca nu le stii:
+
+- **Fereastra n-are rama de sistem** (etapa 41). Mutarea, marirea si
+  redimensionarea trec prin Rust (`monitor::geometrie_trasa`,
+  `on_trage_fereastra`). Nimic din ele nu se vede cazand pe Linux fara
+  manager de ferestre, deci o schimbare acolo se cere probata pe Windows,
+  nu „pare in regula".
+- **Un element care apare doar la hover nu poate avea zona lui de atingere**
+  daca e tinut de `if alta-zona.has-hover`: cursorul ajunge pe el, zona de
+  dedesubt pierde hover-ul, elementul dispare si apasarea cade pe rand.
+  Creionul si crucea sesiunilor exista mereu si doar se sting (`opacity`).
+- **Hasura golurilor e o imagine pictata in Rust**, nu o culoare din tema: la
+  comutarea temei trebuie repictata explicit, altfel ramane a modului vechi.
+  Orice altceva desenat in Rust din paleta are aceeasi problema.
+- **Culorile nu se mai scriu in `.slint`.** Poarta cade. Un jeton peste
+  `0xffffff` poarta si octetul de transparenta (`0xAARRGGBB`): asa stau
+  umbrele si voalurile.
+- **Capturile si harness-urile nu arata bara de titlu** (`bara-titlu` e
+  stinsa implicit, binarul o aprinde). Daca masori cote pe un ecran, masori
+  fara ea; in aplicatie totul coboara cu 30 px.
 
 - **Un fisier temporar de test cu nume previzibil pica poarta aleator.**
   `platforma/tests/actualizare.rs` numea fisierul dupa lungimea octetilor, iar

@@ -3581,3 +3581,68 @@ cum cere preambulul contractului.
 
 Alternativa cantarita — sa tinem doua etape `ACTIVA` — pica pe motivul pentru
 care verificarea exista: cu doua active nimeni nu mai stie unde suntem.
+
+---
+
+## 2026-12-07 — Bara de titlu proprie, fereastra fara rama de sistem
+
+**Context.** Review-ul lui Mihai intreba unde sunt minimize / scale / close.
+Erau acolo, dar in rama Windows: alta tema, alte proportii, alt comportament
+decat restul ferestrei, si nimic din ele nu urma comutatorul de tema.
+
+**Alternative.** (a) se lasa rama de sistem si se raspunde la intrebare;
+(b) `no-frame` si bara de titlu a noastra, cu tot ce vine cu ea: tragere,
+dublu-clic, snap si cele opt margini de redimensionare, scrise de mana.
+
+**Motiv.** (b), ceruta explicit de Mihai dupa ce i-am spus ce se pierde.
+Fereastra e singurul loc din aplicatie care nu tinea tema.
+
+**Consecinte.** `monitor::geometrie_trasa` tine minimul de marime, fiindca
+fara rama nu-l mai tine nimeni. Nimic din tragere, dublu-clic, snap si
+margini nu se poate proba pe Linux fara manager de ferestre: raman pe lista
+„de probat pe Windows" din `STARE.md`. `bara-titlu` e stinsa implicit, ca
+harness-urile si capturile sa masoare ecranele fara ea.
+
+---
+
+## 2026-12-07 — Sesiunile stau in bara laterala, nu pe ecranul de conectare
+
+**Context.** Lista comparatiilor recente era pe ecranul de conectare, in doua
+forme (banda cu ultima sesiune si tabul „Sesiuni"), iar un clic pe o zona cu
+sesiune pornita incepea o comparare noua in loc s-o reia.
+
+**Alternative.** (a) se marcheaza in ecran sesiunile existente; (b) sesiunile
+devin randuri in bara, stivuite sub zona lor, iar tabul din ecran dispare.
+
+**Motiv.** (b). Bara e singurul loc vizibil de pe orice ecran, deci e locul
+unde „unde am ramas" se vede fara sa te intorci la conectare. Doua liste cu
+aceleasi date in doua ecrane era exact duplicarea pe care o cerea review-ul
+scoasa.
+
+**Consecinte.** Cheia unei sesiuni ramane (server, referinta), deci
+redenumirea nu muta nimic si nu pierde progresul. Compararea offline isi
+tine cele doua texte chiar in sesiune si are cheia data de amprenta lor:
+altfel toate comparatiile offline ar fi fost o singura sesiune, care si-ar
+fi sters singura progresul.
+
+---
+
+## 2026-12-07 — Culorile stau numai in paleta, cu tot cu transparenta
+
+**Context.** Umbrele, voalurile si benzile de nivel erau scrise de mana in
+`.slint`, de obicei ca `Tema.intunecat ? <una> : <alta>`. Nu le verifica
+nimic, si diferenta dintre teme se pierdea la prima copiere.
+
+**Alternative.** (a) se lasa, fiindca sunt „doar umbre"; (b) jetoane in
+`Paleta`, cu un al doilea tip pentru culorile cu alfa; (c) jetoane in
+`Paleta`, cu regula ca un jeton peste `0xffffff` poarta si octetul de
+transparenta.
+
+**Motiv.** (c). (b) cerea a doua lista de jetoane si a doua verificare, adica
+exact lucrul de care ne ferim. Regula e intr-un singur loc (`culoare()`) si
+testul care prinde un jeton uitat ramane acelasi.
+
+**Consecinte.** Poarta cade daca mai apare o culoare scrisa in `.slint`
+(verificarea a fost vazuta cazand). Testul „jeton uitat" nu mai cere alfa
+255, ci doar diferit de 0.
+

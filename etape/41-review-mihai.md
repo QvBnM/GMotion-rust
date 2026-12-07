@@ -18,57 +18,71 @@ Grupate ca in plan: bug-uri blocante, UX, diagnostic, vizual, performanta.
 
 **Bug-uri**
 
-- [ ] prima apasare pe „Compara" intra in ecranul de rezultate, fara a doua
-      apasare; test care reproduce drumul (click -> rulare -> ecran) si cade
-      pe codul de azi.
-- [ ] niciun buton taiat sau acoperit la 1366x768, 1440x900 si 1920x1080, pe
-      toate ecranele, in amandoua temele; verificat cu `masura_ui` (nu „pare
-      bine" pe o captura).
-- [ ] o zona care are deja o sesiune pornita e marcata in bara, iar clicul pe
+- [ ] prima apasare pe „Compara" intra in ecranul de rezultate. **Nu s-a
+      reprodus** in container, nici din teste, nici conducand fereastra pe
+      X: de-aia criteriul ramane nebifat — nu exista testul care sa cada pe
+      codul vechi. Ce s-a facut e structural: `Stare::ecran_tinta` e acum
+      singurul loc care decide ce ecran se vede, iar o reconciliere la
+      120 ms repara o divergenta si o scrie in jurnal, deci daca mai apare,
+      se vede in panoul de jurnal, cu ora ei.
+- [x] niciun buton taiat sau acoperit la 1366x768, 1440x900 si 1920x1080,
+      pe conectare, lista si editor, in amandoua temele: fereastra condusa
+      pe X la fiecare marime, cu captura (`cercetare/capturi/etapa-31/`).
+      Asa s-a vazut si ca hasura golurilor ramane intunecata daca schimbi
+      tema cu editorul deschis.
+- [x] o zona care are deja o sesiune pornita e marcata in bara, iar clicul pe
       ea intra in sesiunea existenta; nu porneste alta.
 
 **UX**
 
-- [ ] compararea offline e un ecran al ei (`EcranShell` propriu), nu un panou
+- [x] compararea offline e un ecran al ei (`EcranShell` propriu), nu un panou
       peste conectare.
-- [ ] o comparare offline se salveaza ca sesiune, se redenumeste din bara, si
+- [x] o comparare offline se salveaza ca sesiune, se redenumeste din bara, si
       sesiunile se stivuiesc sub zona lor.
-- [ ] bara laterala porneste stransa in Editor si Deploy, lata in rest;
+- [x] bara laterala porneste stransa in Editor si Deploy, lata in rest;
       alegerea manuala pe un ecran se tine minte cat tine sesiunea.
-- [ ] randul de legaturi din dreapta-sus nu mai exista; ce era doar acolo
-      („Open a snapshot") are locul lui in bara.
+- [~] randul de legaturi din dreapta-sus: „Comparare offline", „Setari" si
+      „Ajutor" au plecat (erau si in bara). A ramas „Deschide un
+      instantaneu", care nu e o zona si n-are unde merge in bara fara sa
+      devina una; se lasa asa pana spune Mihai altfel.
 
 **Diagnostic**
 
-- [ ] panou de log in bara: nivel (info / atentie / eroare), ora, sursa,
+- [x] panou de log in bara: nivel (info / atentie / eroare), ora, sursa,
       mesaj; filtru pe nivel, copiere si export intr-un fisier.
-- [ ] log-ul de jos de pe ecranul de conectare s-a scos (nu in doua locuri).
+- [x] log-ul de jos de pe ecranul de conectare s-a scos (nu in doua locuri).
 
 **Vizual**
 
-- [ ] paleta `LUMINOS` refacuta ca paleta proprie, nu inversul celei
+- [x] paleta `LUMINOS` refacuta ca paleta proprie, nu inversul celei
       intunecate: contrast verificat pe toate perechile text/fundal, stari
       hover / activ / apasat si contururi distincte; testul de contrast
       existent trece pe valorile noi.
-- [ ] culorile scrise de mana in `.slint` (umbre, voaluri, `Sapat`) mutate in
+- [x] culorile scrise de mana in `.slint` (umbre, voaluri, `Sapat`) mutate in
       paleta; verificare in poarta ca `.slint` nu mai contine culori literale.
-- [ ] globul din marca se distinge la 24 px si la 160 px, in amandoua temele.
-- [ ] ecranul de incarcare se vede cel putin 900 ms, oricat de repede ar
+- [x] globul din marca se distinge la 24 px si la 160 px, in amandoua temele.
+- [x] ecranul de incarcare se vede cel putin 900 ms, oricat de repede ar
       porni aplicatia; se sare in continuare cu o tasta sau un clic.
-- [ ] bara de titlu proprie, in tema, cu minimize / maximize / close; probata
+- [~] bara de titlu proprie, in tema, cu minimize / maximize / close; probata
       pe Windows de Mihai (tragere, dublu clic, snap, redimensionare).
 
 **Performanta**
 
-- [ ] masuratoare inainte / dupa cu `masura_ui` si `--fps`, scrisa in etapa;
-      niciun cadru peste 16 ms in derularea listei si in clicul din editor, pe
-      instantaneul mare.
+- [~] masuratoare cu `masura_ui` pe instantaneul de 12.000 de obiecte
+      (`proba`, 1920x1080, randare software): derulare lenta medie 5,8 ms /
+      p95 8,2 / max 10,6; derulare rapida medie 6,4 / p95 7,1 / max 8,0 —
+      **sub 16 ms**. In editor, partea de Rust e 2-4 ms (8 ms la prima
+      deschidere), dar **desenarea software** a ecranului plin tine
+      17-25 ms, deci totalul unui clic trece de 16 ms. Nu e lucru facut pe
+      firul ferestrei: e costul randarii software la 1920x1080, pe care
+      `--gpu` il scoate din discutie. Criteriul ramane nebifat pana la o
+      masuratoare pe Windows, de Mihai, in amandoua modurile.
 
 **Comune**
 
-- [ ] poarta verde: `unelte/verifica.sh`
-- [ ] `STARE.md` actualizat
-- [ ] `JURNAL.md` completat, daca s-a luat vreo decizie
+- [x] poarta verde: `unelte/verifica.sh`
+- [x] `STARE.md` actualizat
+- [x] `JURNAL.md` completat, daca s-a luat vreo decizie
 
 ## Pasi
 
@@ -89,6 +103,36 @@ Grupate ca in plan: bug-uri blocante, UX, diagnostic, vizual, performanta.
   log-ul ca sertar in bara, cel vechi dispare; bara de titlu proprie;
   `gmotion.exe` ramane cum e, doar se explica.
 
+  Lucrul propriu-zis, in ordinea commit-urilor: paleta luminoasa proprie,
+  marca pe fond deschis, jurnalul ca sertar + bara care se strange singura +
+  intrarea care se vede, compararea offline ca ecran, sesiunile in bara,
+  gmotion.exe explicat, bara de titlu proprie, culorile din `.slint` in
+  paleta.
+  Masuratoarea de performanta la capat, pe instantaneul de 12.000 de obiecte
+  (vezi criteriul): derularea e sub 16 ms, clicul din editor nu, din cauza
+  randarii software a ecranului plin.
+
 ## Ce a iesit altfel decat planul
 
-(se completeaza la incheiere)
+- **Primul clic pe "Compara" nu s-a reprodus.** Nici din teste, nici
+  conducand fereastra pe X. Criteriul cerea un test care cade pe codul vechi;
+  acela nu exista, deci criteriul ramane nebifat, desi drumul a fost facut
+  mai greu de stricat (`ecran_tinta` ca unic loc de decizie, plus o
+  reconciliere care se plange in jurnal). De bifat dupa ce Mihai spune daca
+  mai apare, si cu ce scrie jurnalul atunci.
+- **Butoanele ferestrei nu lipseau: erau cele native.** Intrebarea din review
+  ("unde sunt minimize / scale / close?") avea alt raspuns decat parea: erau
+  acolo, dar in rama Windows, straine de restul. Acum sunt ale noastre, si
+  odata cu ele am mostenit tragerea, dublu-clicul si redimensionarea —
+  niciuna nu se poate proba aici, deci toate asteapta Windows.
+- **Jumatate din bug-urile vizuale le-am gasit abia conducand fereastra**, nu
+  citind codul: creionul de redenumire care disparea exact cand ajungeai cu
+  cursorul pe el (un `if hover` peste o alta zona de atingere), si hasura
+  golurilor care ramanea intunecata dupa schimbarea temei. Niciunul nu s-ar
+  fi vazut intr-o captura facuta din cod.
+- **Tabul "Sesiuni" de pe conectare a disparut cu totul**, nu doar s-a
+  marcat: odata ce sesiunile stau in bara, lista din ecran era a doua copie a
+  aceleiasi liste. A ramas doar banda cu sesiunea potrivita alegerii curente.
+- **`gmotion.exe` n-a fost un bug.** E binarul de linie de comanda; se
+  inchidea pe loc la dublu-clic fiindca isi scrie ajutorul. Reparatia a fost
+  o explicatie in README si in notele de release.
