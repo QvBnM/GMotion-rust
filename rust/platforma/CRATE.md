@@ -1,6 +1,6 @@
 # gmotion-platforma
 
-<!-- api-hash: b1402468720192a0 -->
+<!-- api-hash: 0b8bfecfb773adac -->
 
 ## Rol
 
@@ -29,8 +29,8 @@ unei unelte sta in crate-ul uneltei.
 | `sesiune` | `Sesiune` (`adauga_baze` — bazele comparate se adauga, nu se inlocuiesc), `Sesiuni::pentru_modul(m)` (si `in_director(m, dir)`, pentru teste fara variabile de mediu) cu `salveaza`, `incarca(server, referinta)`, `sterge(server, referinta)`, `pune_deoparte(server, referinta)` (o sesiune ilizibila se muta in `.corupt-<marcaj>.dat.bak`, nu se scrie peste ea, F-A15), `lista`; `slug`, `slug_sesiune(server, referinta)`, `server_normalizat` (`SRV`, `srv`, `SRV,1433` = acelasi server; o sesiune sub forma exacta veche se muta singura) |
 | `configurare` | `Configurare::citeste/scrie`, cu implicite in cod; `tema` tine modul ferestrei ales cu butonul (`intunecat` / `luminos` / gol); `pliaza_identicul` tine comutatorul din editor (implicit oprit: se vede tot codul); `fereastra` (`[x, y, latime, inaltime]` fizici) si `fereastra_maximizata` tin locul ferestrei la inchidere |
 | `csv` | `camp(v)` (ghilimele doar la nevoie, formulele Excel neutralizate cu `'`), `BOM`, `SEPARATOR` `;`: comune exporturilor din `diff-obiecte` si `upgrade` (etapa 37) |
-| `timp` | `acum()` („2026-11-18 14:52"), `acum_compact()` („20261118_1452"): marcajul de timp, acelasi in `cli` si in fereastra |
-| `jurnal` | `porneste_cu_fisier(director)` (jurnalul sesiunii si intr-un fisier `gmotion-<moment>.log`, `gmotion` la debug; se pastreaza `PASTRATE` = 10), `porneste`, `linii(de_la)`, `adauga_linie`, `goleste` (Sterge log: uita liniile fara sa dea indexul inapoi) |
+| `timp` | `acum()` („2026-11-18 14:52"), `acum_compact()` („20261118_1452"), `ceas()` („14:52:07", ora unei linii de jurnal): marcajul de timp, acelasi in `cli` si in fereastra |
+| `jurnal` | `porneste_cu_fisier(director)` (jurnalul sesiunii si intr-un fisier `gmotion-<moment>.log`, `gmotion` la debug; se pastreaza `PASTRATE` = 10), `porneste`, `linii(de_la)` (forma unei linii: `[NIVEL] ora tinta mesaj camp=valoare`; panoul de jurnal din fereastra o taie pe coloane), `adauga_linie`, `goleste` (Sterge log: uita liniile fara sa dea indexul inapoi) |
 | `modul` | `Modul`, `CerinteBaze`, `Ecran`, `Registru`, `Ruta`, `METODE_PLATFORMA` |
 | `actualizare` | `Manifest` (`versiune.json` din release-ul `ultima`, `din_json` valideaza), `versiune_curenta` (`GMOTION_COMMIT` / `GMOTION_DATA` puse la compilare de workflow), `compara` -> `Verdict` (`LaZi`, `Noua`, `MaiNouaDecatPublicata`, `Local`), `Descarcator` + `Curl` (curl-ul sistemului), `url_baza` (`GMOTION_ACTUALIZARE_URL` sau `URL_IMPLICIT`), `citeste_manifest`, `aplica` (descarca si verifica tot, apoi inlocuieste cu revenire), `curata` (`*.vechi` / `*.nou` ramase), `amprenta` (SHA-256) |
 

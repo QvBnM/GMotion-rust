@@ -175,7 +175,16 @@ impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for StratTampon {
         if c.mesaj.is_empty() && c.campuri.is_empty() {
             return;
         }
-        let mut linie = format!("[{}] {}", event.metadata().level(), c.mesaj);
+        // `[NIVEL] ora tinta mesaj camp=valoare`: ora si tinta sunt coloane
+        // in panoul de jurnal din fereastra (etapa 41). Fisierul de jurnal
+        // are stratul lui de formatare si nu trece pe aici.
+        let mut linie = format!(
+            "[{}] {} {} {}",
+            event.metadata().level(),
+            crate::timp::ceas(),
+            event.metadata().target(),
+            c.mesaj
+        );
         for camp in &c.campuri {
             linie.push(' ');
             linie.push_str(camp);

@@ -35,6 +35,22 @@ fn din_zile(zile: u64) -> (i64, u32, u32) {
     (if m <= 2 { y + 1 } else { y }, m as u32, d as u32)
 }
 
+/// Ora, pentru o linie de jurnal: `10:30:45`. Fara data — jurnalul din
+/// fereastra arata ce s-a intamplat in sesiunea de acum, iar data se vede o
+/// data, in numele fisierului de jurnal.
+pub fn ceas() -> String {
+    let s = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    format!(
+        "{:02}:{:02}:{:02}",
+        (s % 86_400) / 3600,
+        (s % 3600) / 60,
+        s % 60
+    )
+}
+
 /// Marcaj compact pentru nume de fisiere: `20261117_103045`.
 ///
 /// **Cu secunde.** Cu rezolutie de un minut, doua exporturi CSV in acelasi
@@ -56,6 +72,19 @@ pub fn acum_compact() -> String {
 #[cfg(test)]
 mod teste {
     use super::*;
+
+    #[test]
+    fn ceasul_are_forma_de_ora() {
+        let c = ceas();
+        assert_eq!(c.len(), 8, "ora are opt caractere: {c}");
+        let p: Vec<&str> = c.split(':').collect();
+        assert_eq!(p.len(), 3, "ora are trei parti: {c}");
+        let n: Vec<u32> = p.iter().map(|x| x.parse().expect("cifre")).collect();
+        assert!(
+            n[0] < 24 && n[1] < 60 && n[2] < 60,
+            "ora iese din scala: {c}"
+        );
+    }
 
     #[test]
     fn conversia_de_zile_e_corecta_pe_repere_cunoscute() {
