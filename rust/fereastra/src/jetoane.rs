@@ -11,6 +11,11 @@
 /// O culoare opaca, `0xRRGGBB`.
 pub type Culoare = u32;
 
+/// O culoare cu transparenta, `0xAARRGGBB`: umbrele si voalurile. Stau in
+/// paleta din acelasi motiv ca restul — scrise de mana in `.slint`, nu le
+/// mai verifica nimeni si diferenta dintre teme se pierde.
+pub type CuloareA = u32;
+
 /// Modul ferestrei. Acelasi set de jetoane, alte valori.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Mod {
@@ -141,6 +146,31 @@ pub struct Paleta {
     pub s_numar: Culoare,
     pub s_variabila: Culoare,
     pub s_comentariu: Culoare,
+    /// umbra scurta: un card ridicat de pe panza, zona sapata
+    pub umbra_mica: CuloareA,
+    /// umbra unui panou care pluteste (sertar, meniu deschis)
+    pub umbra_mare: CuloareA,
+    /// voalul peste ecran, cat un panou e deschis peste el
+    pub voal: CuloareA,
+    /// fundalul pastilei de cadre (`--fps`), peste orice ecran
+    pub fundal_monitor: CuloareA,
+    /// banda unei linii de eroare din jurnal
+    pub banda_eroare: CuloareA,
+    /// banda unei linii de atentie din jurnal
+    pub banda_atentie: CuloareA,
+    /// butonul de inchidere a ferestrei, sub cursor
+    pub inchidere: Culoare,
+    /// acelasi buton, apasat
+    pub inchidere_apasat: Culoare,
+    /// crucea de pe butonul de inchidere aprins
+    pub pe_inchidere: Culoare,
+    /// cadrele sub prag, in monitorul de cadre
+    pub cadre_bune: Culoare,
+    /// cadrele peste prag
+    pub cadre_lente: Culoare,
+    /// fundalul deschis de sub sigla Slint din „Despre": `AboutSlint` are
+    /// culorile lui, gandite pe fond deschis
+    pub pat_sigla: Culoare,
 }
 
 /// Fondul bleumarin al hartii; starile in culori vii.
@@ -228,6 +258,18 @@ pub const INTUNECAT: Paleta = Paleta {
     s_numar: 0xffcf8a,
     s_variabila: 0xd6a8ff,
     s_comentariu: 0x8a93b8,
+    umbra_mica: 0x80000000,
+    umbra_mare: 0x8c000000,
+    voal: 0x99000000,
+    fundal_monitor: 0xc0000000,
+    banda_eroare: 0x16ff6b6b,
+    banda_atentie: 0x16ffb547,
+    inchidere: 0xc62828,
+    inchidere_apasat: 0xa01b24,
+    pe_inchidere: 0xffffff,
+    cadre_bune: 0x7cfc9a,
+    cadre_lente: 0xffb347,
+    pat_sigla: 0xf4f5f7,
 };
 
 /// Paleta modului luminos. **Nu e inversul celei intunecate** (Mihai,
@@ -300,6 +342,18 @@ pub const LUMINOS: Paleta = Paleta {
     s_numar: 0x9c3207,
     s_variabila: 0x0053b8,
     s_comentariu: 0x51596c,
+    umbra_mica: 0x260f1115,
+    umbra_mare: 0x400f1115,
+    voal: 0x660f1115,
+    fundal_monitor: 0xc0000000,
+    banda_eroare: 0x10d32f2f,
+    banda_atentie: 0x10b27400,
+    inchidere: 0xd32f2f,
+    inchidere_apasat: 0xa01b24,
+    pe_inchidere: 0xffffff,
+    cadre_bune: 0x1f7a3f,
+    cadre_lente: 0xb27400,
+    pat_sigla: 0xf4f5f7,
 }; // --- tipografie: Geist si Geist Mono (SIL OFL 1.1, `fonturi/LICENSE-OFL-1.1-Geist.txt`)
 pub const FONT_UI: &str = "Geist";
 pub const FONT_MONO: &str = "Geist Mono";

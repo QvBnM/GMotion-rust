@@ -282,7 +282,15 @@ since the comparison), and the rollback is written before the scripts.\n\
 F1 opens and closes this window. F11 goes full screen.";
 
 fn culoare(c: jetoane::Culoare) -> Color {
-    Color::from_rgb_u8(
+    // peste `0xffffff` jetonul are si octet de transparenta (`0xAARRGGBB`):
+    // asa stau umbrele si voalurile in paleta, nu scrise de mana in `.slint`
+    let a = if c > 0xff_ffff {
+        (c >> 24) & 0xff
+    } else {
+        0xff
+    };
+    Color::from_argb_u8(
+        a as u8,
         ((c >> 16) & 0xff) as u8,
         ((c >> 8) & 0xff) as u8,
         (c & 0xff) as u8,
@@ -346,7 +354,19 @@ macro_rules! cu_jetoanele {
         s_sir set_s_sir get_s_sir,
         s_numar set_s_numar get_s_numar,
         s_variabila set_s_variabila get_s_variabila,
-        s_comentariu set_s_comentariu get_s_comentariu
+        s_comentariu set_s_comentariu get_s_comentariu,
+        umbra_mica set_umbra_mica get_umbra_mica,
+        umbra_mare set_umbra_mare get_umbra_mare,
+        voal set_voal get_voal,
+        fundal_monitor set_fundal_monitor get_fundal_monitor,
+        banda_eroare set_banda_eroare get_banda_eroare,
+        banda_atentie set_banda_atentie get_banda_atentie,
+        inchidere set_inchidere get_inchidere,
+        inchidere_apasat set_inchidere_apasat get_inchidere_apasat,
+        pe_inchidere set_pe_inchidere get_pe_inchidere,
+        cadre_bune set_cadre_bune get_cadre_bune,
+        cadre_lente set_cadre_lente get_cadre_lente,
+        pat_sigla set_pat_sigla get_pat_sigla
         )
     };
 }
@@ -3944,7 +3964,9 @@ mod teste {
                     $(
                         let c = t.$get();
                         let nume = stringify!($camp);
-                        assert_eq!(c.alpha(), 255, "{m:?}: jetonul {nume} a ramas nepus (transparent)");
+                        // un jeton uitat ramane complet transparent; umbrele
+                        // si voalurile au transparenta lor, dar niciodata 0
+                        assert!(c.alpha() > 0, "{m:?}: jetonul {nume} a ramas nepus (transparent)");
                         assert_eq!(c, culoare(p.$camp), "{m:?}: jetonul {nume}");
                     )*
                 };

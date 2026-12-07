@@ -754,7 +754,7 @@ export component EditorDiferente inherits Rectangle {
                         border-color: Tema.linie;
                         background: Tema.suprafata;
                         drop-shadow-blur: 24px;
-                        drop-shadow-color: Tema.intunecat ? #00000080 : #0f111526;
+                        drop-shadow-color: Tema.umbra-mica;
                         VerticalLayout {
                             padding: 6px;
                             spacing: 1px;
@@ -1294,7 +1294,7 @@ export component EditorDiferente inherits Rectangle {
                                             background: Tema.suprafata;
                                             drop-shadow-blur: 14px;
                                             drop-shadow-offset-y: 4px;
-                                            drop-shadow-color: Tema.intunecat ? #00000080 : #0f111526;
+                                            drop-shadow-color: Tema.umbra-mica;
                                             visible: parent.has-hover;
                                             pereche-text := HorizontalLayout {
                                                 padding-left: 8px;
@@ -1597,7 +1597,7 @@ export component EditorDiferente inherits Rectangle {
             height: root.height - root.sus - root.jos;
             background: Tema.suprafata;
             drop-shadow-blur: root.lista-fixata || root.lista-banda ? 0px : 24px;
-            drop-shadow-color: Tema.intunecat ? #00000080 : #0f111526;
+            drop-shadow-color: Tema.umbra-mica;
             Rectangle { x: root.lista-dreapta ? 0px : parent.width - 1px; width: 1px; height: parent.height; background: Tema.linie; }
             // ---- banda ingusta: contoarele pe stari si » inapoi
             if root.lista-banda: VerticalLayout {
@@ -1925,7 +1925,7 @@ export component EditorDiferente inherits Rectangle {
             background: Tema.text;
             drop-shadow-blur: 24px;
             drop-shadow-offset-y: 8px;
-            drop-shadow-color: Tema.intunecat ? #00000080 : #0f111540;
+            drop-shadow-color: Tema.umbra-mica;
             indiciu := Text {
                 text: Texte.alege-indiciu;
                 font-family: Tema.font-ui;
@@ -1944,7 +1944,7 @@ export component EditorDiferente inherits Rectangle {
             border-radius: 16px;
             drop-shadow-blur: 40px;
             drop-shadow-offset-y: 14px;
-            drop-shadow-color: Tema.intunecat ? #00000080 : #0f111559;
+            drop-shadow-color: Tema.umbra-mica;
             gc := VerticalLayout {
                 padding: 18px;
                 spacing: 12px;

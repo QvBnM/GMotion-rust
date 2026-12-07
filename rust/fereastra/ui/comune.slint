@@ -409,6 +409,19 @@ export global Tema {
     in-out property <color> s-numar;
     in-out property <color> s-variabila;
     in-out property <color> s-comentariu;
+    // umbre si voaluri: au si transparenta, si difera intre teme
+    in-out property <color> umbra-mica;
+    in-out property <color> umbra-mare;
+    in-out property <color> voal;
+    in-out property <color> fundal-monitor;
+    in-out property <color> banda-eroare;
+    in-out property <color> banda-atentie;
+    in-out property <color> inchidere;
+    in-out property <color> inchidere-apasat;
+    in-out property <color> pe-inchidere;
+    in-out property <color> cadre-bune;
+    in-out property <color> cadre-lente;
+    in-out property <color> pat-sigla;
 
     // Culorile unei stari de rand: 1 modificat, 2 doar in sursa, 3 doar in baza.
     public pure function fundal-stare(stare: int) -> color {
@@ -488,7 +501,7 @@ export global Sapat {
     // opaca: aici erau scrise de mana si divergeau de ea. `umbra` ramane
     // aici fiindca are transparenta, iar paleta tine doar culori opace.
     out property <color> adanc: Tema.sapat-adanc;
-    out property <color> umbra: Tema.intunecat ? #00000070 : #0f111526;
+    out property <color> umbra: Tema.umbra-mica;
     out property <color> muchie: Tema.sapat-muchie;
 }
 export component Interior inherits Rectangle {
@@ -695,7 +708,7 @@ export component ButonTema inherits Rectangle {
             background: Tema.suprafata;
             drop-shadow-blur: 24px;
             drop-shadow-offset-y: 8px;
-            drop-shadow-color: Tema.intunecat ? #00000080 : #0f111526;
+            drop-shadow-color: Tema.umbra-mica;
             VerticalLayout {
                 padding: 6px;
                 HorizontalLayout {
@@ -760,7 +773,7 @@ export component ButonLimba inherits Rectangle {
             background: Tema.suprafata;
             drop-shadow-blur: 24px;
             drop-shadow-offset-y: 8px;
-            drop-shadow-color: Tema.intunecat ? #00000080 : #0f111526;
+            drop-shadow-color: Tema.umbra-mica;
             VerticalLayout {
                 padding: 6px;
                 for l[i] in root.limbi: Rectangle {
@@ -804,16 +817,17 @@ export global Cadre {
 export component MonitorCadre inherits Rectangle {
     if Cadre.arata: Rectangle {
         x: (root.width - self.width) / 2;
-        y: 4px;
+        // sub bara de titlu, nu peste butoanele ferestrei
+        y: 34px;
         height: 22px;
         width: tc.preferred-width + 20px;
         border-radius: 6px;
-        background: #000000c0;
+        background: Tema.fundal-monitor;
         tc := Text {
             text: Cadre.text;
             font-family: Tema.font-mono;
             font-size: 12px;
-            color: Cadre.lent ? #ffb347 : #7CFC9A;
+            color: Cadre.lent ? Tema.cadre-lente : Tema.cadre-bune;
             vertical-alignment: center;
         }
     }
@@ -1505,7 +1519,7 @@ export component BaraLaterala inherits Rectangle {
     // stransa, sta in rand cu ecranul si n-are umbra
     drop-shadow-blur: root.deschisa && !root.lata ? 48px : 0;
     drop-shadow-offset-x: root.deschisa && !root.lata ? 20px : 0;
-    drop-shadow-color: #0000008c;
+    drop-shadow-color: Tema.umbra-mare;
 
     Rectangle {
         x: parent.width - 1px;
@@ -2157,7 +2171,7 @@ export component PanouSetari inherits Rectangle {
     in property <string> certificat;
     callback schimba-certificatul();
     callback inchide();
-    background: Tema.intunecat ? #00000099 : #0f111566;
+    background: Tema.voal;
     TouchArea { clicked => { root.inchide(); } }
     Rectangle {
         width: Math.min(root.width - 80px, 560px);
@@ -2197,7 +2211,7 @@ export component Ajutor inherits Rectangle {
     callback inchide();
     // „Despre" (etapa 25) se deschide de aici: antetele raman ca in macheta
     callback despre();
-    background: Tema.intunecat ? #00000099 : #0f111566;
+    background: Tema.voal;
     TouchArea { clicked => { root.inchide(); } }
     Rectangle {
         width: Math.min(root.width - 80px, 640px);
@@ -2236,7 +2250,7 @@ export component Ajutor inherits Rectangle {
 export component Despre inherits Rectangle {
     in property <string> text;
     callback inchide();
-    background: Tema.intunecat ? #00000099 : #0f111566;
+    background: Tema.voal;
     TouchArea { clicked => { root.inchide(); } }
     Rectangle {
         width: Math.min(root.width - 80px, 640px);
@@ -2294,7 +2308,7 @@ export component Despre inherits Rectangle {
                     HorizontalLayout {
                         alignment: start;
                         Rectangle {
-                            background: #f4f5f7;
+                            background: Tema.pat-sigla;
                             border-radius: 10px;
                             HorizontalLayout {
                                 padding: 8px;
@@ -2348,7 +2362,7 @@ export component SfatAfisat inherits Rectangle {
         background: Tema.suprafata;
         drop-shadow-blur: 12px;
         drop-shadow-offset-y: 3px;
-        drop-shadow-color: #00000040;
+        drop-shadow-color: Tema.umbra-mica;
         opacity: 0;
         init => { self.opacity = 1; }
         animate opacity { duration: 140ms; easing: ease-out; }
@@ -2480,7 +2494,7 @@ export component PanouJurnal inherits Rectangle {
     border-color: Tema.linie;
     drop-shadow-blur: 48px;
     drop-shadow-offset-x: 18px;
-    drop-shadow-color: Tema.intunecat ? #00000088 : #0f111533;
+    drop-shadow-color: Tema.umbra-mare;
     // panoul inghite clicurile: altfel ajung la ecranul de dedesubt
     TouchArea { }
     forward-focus: taste;
@@ -2541,8 +2555,8 @@ export component PanouJurnal inherits Rectangle {
                 for l in Jurnal.linii: Rectangle {
                     height: Math.max(20px, m.preferred-height + 4px);
                     background: l.nivel == 3
-                        ? (Tema.intunecat ? #ff6b6b16 : #d32f2f10)
-                        : l.nivel == 2 ? (Tema.intunecat ? #ffb54716 : #b2740010) : transparent;
+                        ? Tema.banda-eroare
+                        : l.nivel == 2 ? Tema.banda-atentie : transparent;
                     HorizontalLayout {
                         padding-left: 6px;
                         padding-right: 6px;
@@ -2620,7 +2634,7 @@ export component ButonFereastra inherits Rectangle {
     width: 44px;
     height: 30px;
     background: root.rosu
-        ? (zb.pressed ? #a01b24 : zb.has-hover ? #c62828 : transparent)
+        ? (zb.pressed ? Tema.inchidere-apasat : zb.has-hover ? Tema.inchidere : transparent)
         : (zb.pressed ? Tema.apasat : zb.has-hover ? Tema.strat : transparent);
     animate background { duration: 80ms; }
     Path {
@@ -2631,7 +2645,7 @@ export component ButonFereastra inherits Rectangle {
         viewbox-width: 10;
         viewbox-height: 10;
         commands: root.desen;
-        stroke: root.rosu && (zb.has-hover || zb.pressed) ? #ffffff : Tema.text-secundar;
+        stroke: root.rosu && (zb.has-hover || zb.pressed) ? Tema.pe-inchidere : Tema.text-secundar;
         stroke-width: 1px;
         fill: transparent;
     }

@@ -293,7 +293,7 @@ component MeniuFiltru inherits Rectangle {
             background: Tema.suprafata;
             drop-shadow-blur: 24px;
             drop-shadow-offset-y: 8px;
-            drop-shadow-color: Tema.intunecat ? #00000080 : #0f111526;
+            drop-shadow-color: Tema.umbra-mica;
             VerticalLayout {
                 padding: 6px;
                 Rectangle {
@@ -357,7 +357,7 @@ component MeniuPlan inherits Rectangle {
             background: Tema.suprafata;
             drop-shadow-blur: 24px;
             drop-shadow-offset-y: 8px;
-            drop-shadow-color: Tema.intunecat ? #00000080 : #0f111526;
+            drop-shadow-color: Tema.umbra-mica;
             VerticalLayout {
                 padding: 6px;
                 for o in [
@@ -2095,7 +2095,7 @@ export component FereastraLista inherits Rectangle {
     // ---- „Te deconectezi?": v3.4 intreba, fiindca se pierde ecranul de
     // lucru. Progresul e salvat, deci asta si scrie in dialog.
     if root.intreaba-deconectarea: Rectangle {
-        background: Tema.intunecat ? #00000099 : #0f111566;
+        background: Tema.voal;
         TouchArea { }
         Rectangle {
             width: 420px;

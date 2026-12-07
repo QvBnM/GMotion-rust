@@ -723,6 +723,17 @@ fn ruleaza() -> Result<(), String> {
                 )*};
             }
             pe_fiecare!(c_ui, l_ui, e_ui, d_ui);
+            // Hasura golurilor e o imagine pictata in Rust, nu o culoare din
+            // tema: fara asta ramanea cea a modului vechi — dungi intunecate
+            // peste codul alb, daca schimbai tema cu editorul deschis
+            // (gasit cu capturi la 1366x768, 2026-12-07).
+            let tigla = gmotion_fereastra::tigla_hasura(m);
+            if let Some(u) = e_ui.upgrade() {
+                u.set_tigla_hasura(tigla.clone());
+            }
+            if let Some(u) = l_ui.upgrade() {
+                u.set_tigla_hasura(tigla);
+            }
             if let Some(cale) = cale_cfg.as_ref() {
                 stare::salveaza_in_configurare(cale, "tema", |c| c.tema = m.nume().to_string());
             }

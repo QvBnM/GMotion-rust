@@ -113,7 +113,7 @@ export component FereastraOffline inherits Rectangle {
 
     // ---- alegerea obiectului dintr-un instantaneu, peste ecran
     if root.alege-obiect: Rectangle {
-        background: Tema.intunecat ? #000000a6 : #0f111580;
+        background: Tema.voal;
         TouchArea { clicked => { root.inchide-alegerea(); } }
         Rectangle {
             width: Math.min(root.width - 160px, 620px);
@@ -123,7 +123,7 @@ export component FereastraOffline inherits Rectangle {
             border-color: Tema.linie;
             background: Tema.suprafata;
             drop-shadow-blur: 32px;
-            drop-shadow-color: #00000080;
+            drop-shadow-color: Tema.umbra-mica;
             TouchArea { }
             VerticalLayout {
                 padding: 16px;

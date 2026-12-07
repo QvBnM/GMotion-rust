@@ -450,6 +450,26 @@ if gasite:
 PY_TEXTE
 if [ $? -eq 0 ]; then pas "niciun text pentru om scris direct in .slint"; else cade "text scris direct in .slint: pune-l in fereastra::texte"; fi
 
+titlu "nicio culoare scrisa de mana in .slint"
+# CLAUDE.md, sectiunea 3 si etapa 41: culorile stau in `fereastra::jetoane`,
+# in amandoua paletele, ca sa le verifice testul de contrast. O culoare
+# scrisa in `.slint` nu e verificata de nimeni si divergeaza de paleta.
+# Comentariile nu conteaza: acolo o culoare e o explicatie.
+python3 - <<'PY_CULORI'
+import glob, re, sys
+CULOARE = re.compile(r"#[0-9a-fA-F]{3,8}\b")
+gasite = []
+for f in sorted(glob.glob("rust/fereastra/ui/*.slint")):
+    for nr, linie in enumerate(open(f, encoding="utf-8"), 1):
+        cod = linie.split("//")[0]
+        for m in CULOARE.finditer(cod):
+            gasite.append(f"{f}:{nr}: {m.group(0)}")
+if gasite:
+    print("\n".join(gasite))
+    sys.exit(1)
+PY_CULORI
+if [ $? -eq 0 ]; then pas "nicio culoare scrisa de mana in .slint"; else cade "culoare scrisa de mana in .slint: pune-o in fereastra::jetoane, in amandoua paletele"; fi
+
 titlu "mostenire/ nemodificat"
 # Arborele lui mostenire/ e fixat aici: o stergere, o modificare deja commitata
 # sau un fisier nou schimba hash-ul. Varianta pe `git diff --diff-filter=M`

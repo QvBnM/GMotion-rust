@@ -1056,7 +1056,7 @@ export component FereastraConectare inherits Rectangle {
     // Kit SQL: scriptul lipit in loc de fisier; Rust il pune intr-un fisier
     // in folderul de date si merge mai departe ca un .sql ales
     if root.kit-lipire: Rectangle {
-        background: Tema.intunecat ? #00000099 : #0f111566;
+        background: Tema.voal;
         TouchArea { }
         Rectangle {
             width: Math.min(root.width - 80px, 900px);
@@ -1104,7 +1104,7 @@ export component FereastraConectare inherits Rectangle {
 
     // ---- „Deschide un instantaneu": fisierele gasite, sau o cale scrisa
     if root.alege-fisierul: Rectangle {
-        background: Tema.intunecat ? #00000099 : #0f111566;
+        background: Tema.voal;
         TouchArea { clicked => { root.alege-fisierul = false; } }
         Rectangle {
             width: Math.min(root.width - 80px, 720px);
@@ -1193,7 +1193,7 @@ export component FereastraConectare inherits Rectangle {
     // tabul Sesiuni, nici setarile), iar in mijloc se vede unde a ajuns, cat
     // a durat fiecare etapa si cat a trecut (Mihai, 2026-11-25)
     if root.ruleaza: Rectangle {
-        background: Tema.intunecat ? #000000a0 : #0f111570;
+        background: Tema.voal;
         opacity: 0;
         init => { self.opacity = 1; }
         animate opacity { duration: 160ms; easing: ease-out; }
@@ -1206,7 +1206,7 @@ export component FereastraConectare inherits Rectangle {
             border-color: Tema.linie;
             background: Tema.suprafata;
             drop-shadow-blur: 24px;
-            drop-shadow-color: #00000050;
+            drop-shadow-color: Tema.umbra-mica;
             progres-interior := VerticalLayout {
                 padding: 22px;
                 spacing: 14px;

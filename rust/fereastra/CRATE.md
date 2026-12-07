@@ -1,6 +1,6 @@
 # gmotion-fereastra
 
-<!-- api-hash: f48b8c894f9be557 -->
+<!-- api-hash: 0bcb28a69599acfa -->
 
 ## Rol
 
@@ -51,6 +51,7 @@ etapa care a atins-o: 28 (tabelele in comparare).
 | `Antet` (Slint, `comune.slint`), `limbi` / `limba-aleasa` / `alege-tema` / `alege-limba` pe `Aplicatie` | antetul unui ecran de lucru: numele locului si comenzile lui. **Fara marca si fara numele bazelor** — le poarta bara laterala. Comutatorul de tema si cel de limba au plecat din antetul fiecarui ecran in josul barii, deci stau pe shell, nu pe cele patru ecrane: era acelasi comutator in patru locuri |
 | `Zona`, `Interior`, globalul `Sapat` (Slint, `comune.slint`) | stilul „sculptat" (2026-11-27): tot ecranul e un singur material (`Tema.suprafata`), benzile de sus despartite printr-o muchie fina; zonele de continut (tabelul si detaliile listei, deploy, partile conectarii, jurnalul) sapate in el: fond mai adanc (`Sapat.adanc`), umbra interioara egala pe toate laturile (inele rotunjite din ce in ce mai stinse). **Fara `drop-shadow` si fara fond rotunjit mare**: in software-renderer costa ~1,5-2 ms fiecare la fiecare cadru de derulare (`masura_ui`); `Zona` le face din dreptunghiuri drepte, colturi mici si contururi fara fond |
 | `text_plasat_altundeva(bloc, limba)` | mesajul din editor dupa un bloc lasat in alt loc decat cel sugerat, cu Ctrl+Z |
+| jetoane cu transparenta: `umbra_mica`, `umbra_mare`, `voal`, `fundal_monitor`, `banda_eroare`, `banda_atentie` (plus `inchidere`, `inchidere_apasat`, `pe_inchidere`, `cadre_bune`, `cadre_lente`, `pat_sigla`) | umbrele si voalurile stau in paleta, nu scrise de mana in `.slint` (poarta verifica): un jeton peste `0xffffff` poarta si octetul de transparenta, `0xAARRGGBB` |
 | `BaraTitlu`, `ButonFereastra`, `MargineFereastra` (in shell, pe `bara-titlu`) | bara de titlu proprie: fereastra e `no-frame`, deci micsoreaza / mareste / inchide, tragerea, dublu-clicul si cele opt margini de redimensionare sunt ale noastre si tin tema (Mihai, etapa 41). Callback-urile urca in Rust (`micsoreaza`, `comuta-marirea`, `inchide-fereastra`, `trage-fereastra`, `trage-marginea`). `bara-titlu` e stinsa implicit: harness-urile si capturile masoara ecranele fara ea; binarul o aprinde. **Nimic din ea nu se poate proba pe Linux fara manager de ferestre** |
 | globalul `Cadre`, `MonitorCadre` (in shell) | monitorul de cadre, ascuns implicit; textul il scrie `gmotion_app::cadre` |
 | `model_lista::{Obiect, Stare, Detalii, Ordine, Filtru, Deploy, FiltruRevizuire, Impact}` | modelul listei; cheia unui rand e `(baza, schema.nume)`; `Obiect::{folosit_de, impact}` vin din `diff-obiecte::impact` (fereastra doar le arata, sorteaza si filtreaza: `Ordine::{FolositDe, Impact}`, `Lista::filtreaza_impact`); `Obiect::modificat` si `Ordine::Modificat`: coloana „Ultima modificare", recentele intai (etapa 25) |
