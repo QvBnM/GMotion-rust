@@ -301,6 +301,40 @@ pub fn aplica(
     director: &Path,
     exe: &str,
 ) -> Rezultat<Inlocuite> {
+    aplica_cu_pasi(d, baza, m, director, exe, &|_| {})
+}
+
+/// Un pas al actualizarii, pentru cine arata progresul. `din` e cate fisiere
+/// are de luat cu totul, `facute` cate s-au terminat inainte de pasul asta.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PasActualizare<'a> {
+    Descarc {
+        nume: &'a str,
+        facute: usize,
+        din: usize,
+    },
+    Inlocuiesc {
+        nume: &'a str,
+        facute: usize,
+        din: usize,
+    },
+    Gata {
+        din: usize,
+    },
+}
+
+/// Ca [`aplica`], dar spune pe unde a ajuns: fara asta, fereastra sta cu un
+/// text fix cat se descarca si pare blocata (Mihai, 2026-12-07: „sa vad ca se
+/// intampla ceva"). `pe_pas` e chemat pe firul care actualizeaza, nu pe cel
+/// al ferestrei.
+pub fn aplica_cu_pasi(
+    d: &dyn Descarcator,
+    baza: &str,
+    m: &Manifest,
+    director: &Path,
+    exe: &str,
+    pe_pas: &dyn Fn(PasActualizare<'_>),
+) -> Rezultat<Inlocuite> {
     if !m.fisiere.contains_key(exe) {
         return Err(eroare_manifest(format!(
             "versiunea publicata nu contine {exe}"
@@ -314,8 +348,14 @@ pub fn aplica(
 
     // 1. descarcare si verificare, fara sa se atinga nimic
     let mut noi: Vec<(PathBuf, PathBuf)> = Vec::new();
+    let din = de_luat.len();
     let rezultat = (|| {
-        for nume in &de_luat {
+        for (i, nume) in de_luat.iter().enumerate() {
+            pe_pas(PasActualizare::Descarc {
+                nume,
+                facute: i,
+                din,
+            });
             let tinta = director.join(nume);
             let nou = cu_sufix(&tinta, SUFIX_NOU);
             noi.push((nou.clone(), tinta));
@@ -336,11 +376,20 @@ pub fn aplica(
 
     // 2. inlocuire
     let mut fisiere = Vec::new();
-    for (nou, tinta) in noi {
+    for (i, (nou, tinta)) in noi.into_iter().enumerate() {
+        pe_pas(PasActualizare::Inlocuiesc {
+            nume: tinta
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or_default(),
+            facute: i,
+            din,
+        });
         inlocuieste(&nou, &tinta)?;
         tracing::info!(target: TINTA, cale = %tinta.display(), "inlocuit");
         fisiere.push(tinta);
     }
+    pe_pas(PasActualizare::Gata { din });
     Ok(Inlocuite { fisiere })
 }
 

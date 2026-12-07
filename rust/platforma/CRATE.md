@@ -1,6 +1,6 @@
 # gmotion-platforma
 
-<!-- api-hash: 185b67a65ffcf6f1 -->
+<!-- api-hash: 139d41dd4103ace2 -->
 
 ## Rol
 
@@ -32,7 +32,7 @@ unei unelte sta in crate-ul uneltei.
 | `timp` | `acum()` („2026-11-18 14:52"), `acum_compact()` („20261118_1452"), `ceas()` („14:52:07", ora unei linii de jurnal), `iso_lizibil` scrie un marcaj ISO pentru om: 2026-12-06 17:40 (ce nu arata a ISO se intoarce neatins): marcajul de timp, acelasi in `cli` si in fereastra |
 | `jurnal` | `porneste_cu_fisier(director)` (jurnalul sesiunii si intr-un fisier `gmotion-<moment>.log`, `gmotion` la debug; se pastreaza `PASTRATE` = 10), `porneste`, `linii(de_la)` (forma unei linii: `[NIVEL] ora tinta mesaj camp=valoare`; panoul de jurnal din fereastra o taie pe coloane), `adauga_linie`, `goleste` (Sterge log: uita liniile fara sa dea indexul inapoi) |
 | `modul` | `Modul`, `CerinteBaze`, `Ecran`, `Registru`, `Ruta`, `METODE_PLATFORMA` |
-| `actualizare` | `Manifest` (`versiune.json` din release-ul `ultima`, `din_json` valideaza), `versiune_curenta` (`GMOTION_COMMIT` / `GMOTION_DATA` puse la compilare de workflow), `compara` -> `Verdict` (`LaZi`, `Noua`, `MaiNouaDecatPublicata`, `Local`), `Descarcator` + `Curl` (curl-ul sistemului), `url_baza` (`GMOTION_ACTUALIZARE_URL` sau `URL_IMPLICIT`), `citeste_manifest`, `aplica` (descarca si verifica tot, apoi inlocuieste cu revenire), `curata` (`*.vechi` / `*.nou` ramase), `amprenta` (SHA-256) |
+| `actualizare` | `Manifest` (`versiune.json` din release-ul `ultima`, `din_json` valideaza), `versiune_curenta` (`GMOTION_COMMIT` / `GMOTION_DATA` puse la compilare de workflow), `compara` -> `Verdict` (`LaZi`, `Noua`, `MaiNouaDecatPublicata`, `Local`), `Descarcator` + `Curl` (curl-ul sistemului), `url_baza` (`GMOTION_ACTUALIZARE_URL` sau `URL_IMPLICIT`), `citeste_manifest`, `aplica` (descarca si verifica tot, apoi inlocuieste cu revenire), `aplica_cu_pasi` + `PasActualizare` (acelasi drum, dar spune pe unde a ajuns: fereastra arata progresul), `curata` (`*.vechi` / `*.nou` ramase), `amprenta` (SHA-256) |
 
 ### Contractul de modul
 

@@ -8,7 +8,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use gmotion_platforma::actualizare::{
-    aplica, citeste_manifest, compara, curata, FisierPublicat, Manifest, Verdict, Versiune,
+    aplica, aplica_cu_pasi, citeste_manifest, compara, curata, FisierPublicat, Manifest,
+    PasActualizare, Verdict, Versiune,
 };
 use gmotion_platforma::{Eroare, Rezultat};
 
@@ -235,6 +236,52 @@ fn aplica_inlocuieste_exe_ul_si_ce_exista_langa_el() {
     let r = aplica(&fals, BAZA, &m, &d, "gmotion-ui.exe").unwrap();
     assert_eq!(r.fisiere.len(), 2);
     assert_eq!(std::fs::read(d.join("gmotion.exe")).unwrap(), b"nou-cli");
+}
+
+/// Fereastra arata progresul din pasii astia: fara ei sta cateva secunde
+/// fara nicio urma ca face ceva (Mihai, 2026-12-07).
+#[test]
+fn pasii_spun_ce_se_descarca_si_ce_se_inlocuieste() {
+    let d = director("pasi");
+    std::fs::write(d.join("gmotion-ui.exe"), b"vechi-ui").unwrap();
+    std::fs::write(d.join("gmotion.exe"), b"vechi-cli").unwrap();
+    let m = manifest(&[("gmotion-ui.exe", b"nou-ui"), ("gmotion.exe", b"nou-cli")]);
+    let fals = Fals::default()
+        .cu("gmotion-ui.exe", b"nou-ui")
+        .cu("gmotion.exe", b"nou-cli");
+    let pasi = RefCell::new(Vec::new());
+    aplica_cu_pasi(&fals, BAZA, &m, &d, "gmotion-ui.exe", &|p| {
+        pasi.borrow_mut().push(match p {
+            PasActualizare::Descarc { nume, facute, din } => {
+                format!("descarc {nume} {facute}/{din}")
+            }
+            PasActualizare::Inlocuiesc { nume, facute, din } => {
+                format!("inlocuiesc {nume} {facute}/{din}")
+            }
+            PasActualizare::Gata { din } => format!("gata {din}"),
+        });
+    })
+    .unwrap();
+    let pasi = pasi.into_inner();
+    // doua fisiere: doua descarcari, doua inlocuiri, apoi gata
+    assert_eq!(pasi.len(), 5, "{pasi:?}");
+    assert!(pasi[0].starts_with("descarc gmotion"), "{pasi:?}");
+    assert!(pasi[1].ends_with("1/2"), "{pasi:?}");
+    assert!(pasi[2].starts_with("inlocuiesc"), "{pasi:?}");
+    assert_eq!(pasi[4], "gata 2");
+    // niciun pas de inlocuire daca descarcarea cade: nu s-a atins nimic
+    let fals = Fals::default().cu("gmotion-ui.exe", b"altceva");
+    let pasi = RefCell::new(Vec::new());
+    assert!(aplica_cu_pasi(&fals, BAZA, &m, &d, "gmotion-ui.exe", &|p| {
+        pasi.borrow_mut()
+            .push(matches!(p, PasActualizare::Descarc { .. }));
+    })
+    .is_err());
+    assert!(
+        pasi.borrow().iter().all(|descarc| *descarc),
+        "s-a inlocuit ceva desi descarcarea a cazut: {:?}",
+        pasi.borrow()
+    );
 }
 
 #[test]
