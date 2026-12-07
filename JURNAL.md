@@ -3763,3 +3763,35 @@ nu se scrie nicaieri nu se poate depana.
 
 Parolele nu intra nicaieri: in jurnal merg numele interogarii, bazele si
 cifrele, iar `Acreditari` n-are `Debug` derivat.
+
+---
+
+## 2026-12-07 — Memoria desenului se imparte, nu se copiaza (`memorie::Memorie`)
+
+**Context.** Mihai: „daca dau sa se faca bara laterala mica, nu se face".
+Butonul de latime chema `Meniu::comuta_latimea` corect — jurnalul il arata:
+`bara: latimea aleasa de om lata=false` — dar imediat dupa venea
+`bara: ecran schimbat` si `bara: asezata de regula lata=true`. Cauza:
+`deseneaza` se cloneaza la fiecare legare de callback, iar memoria redesenarii
+(`ecran_aratat`, `limba_textelor`, `progres_aratat`, `banda_vazuta`,
+`cer_facut`, `sfera_barii`) erau `std::cell::Cell` captate in inchidere. Un
+`Cell<T: Copy>` se **copiaza** cand inchiderea se cloneaza, deci fiecare
+callback desena cu memoria lui, pornita de la zero: `ecran_aratat` era mereu
+`None`, orice redesenare parea o schimbare de ecran, `ecran_schimbat()` stergea
+`Bara::aleasa_de_om` si `aseaza_bara_pentru` lateste bara din nou.
+
+**Alternative.** (a) `Rc<Cell<_>>` pe fiecare din cele sase; (b) un tip propriu
+`memorie::Memorie<T>` cu `Clone` scris de mana; (c) mutat totul in `Stare`,
+sub `RefCell`-ul care se tine oricum.
+
+**Motiv.** (b). (a) rezolva simptomul, dar urmatoarea memorie adaugata de
+cineva va fi iar un `Cell` gol si bug-ul se intoarce fara sa se vada in diff.
+(c) amesteca ce s-a **aratat** cu ce **este**: starea aplicatiei nu trebuie sa
+stie de desen, si `ecran_tinta()` s-ar compara cu sine. Tipul propriu pune
+invariantul intr-un loc cu test: `clona_imparte_aceeasi_memorie` cade imediat
+daca `Clone` copiaza celula (vazut cazand).
+
+**Consecinte.** Toate memoriile desenului trec prin `Memorie`; `Cell` gol
+captat in `deseneaza` e de acum un bug, nu un stil. Efect secundar: cerul si
+sfera barii se refaceau la fiecare redesenare pe clonele de callback, nu o data
+per marime de fereastra — exact ce voia sa evite optimizarea din 2026-11-28.

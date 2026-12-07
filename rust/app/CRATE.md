@@ -1,6 +1,6 @@
 # gmotion-app
 
-<!-- api-hash: 5c20710bde28f78a -->
+<!-- api-hash: f75e11335fce02a4 -->
 
 ## Rol
 
@@ -77,6 +77,7 @@ Binarul (`main.rs`) doar deseneaza si trimite comenzi.
 | `Aplicatie::noua_cu(..., dependente)`, `pornire::DependenteCalculate`, `Comparata::dependente` | legaturile dintre obiecte se calculeaza pe firul compararii, nu pe al ferestrei (pe 12.000 de obiecte o inghetau); `noua` le calculeaza singura, pentru teste si offline |
 | `Aplicatie::cu_vederea_implicita()` | o comparare noua porneste pe modificate, cele mai diferite primele |
 | `fir::Lucru<T>` (`porneste(f)`, `verifica`, `asteapta`, `timp`) | orice alt lucru lung pe alt fir: citirea bazelor, „Testeaza conexiunea", cautarea de servere, garda de deploy (P4) |
+| `memorie::Memorie<T>` (`noua`, `ia`, `pune`, `s_a_schimbat`) | ce s-a aratat ultima data pe ecran (ecranul, limba textelor, cerul, banda). **Clona imparte celula, nu o copiaza**: `deseneaza` se cloneaza la fiecare legare de callback, si cu un `Cell` gol fiecare buton desena cu memoria lui, pornita de la zero — orice redesenare parea o schimbare de ecran, deci bara laterala se asaza din nou dupa regula imediat dupa ce omul apasase butonul de latime (Mihai, 2026-12-07) |
 | `pornire::testeaza(c, parte)` | Testeaza conexiunea: ce raspunde serverul, fara parola in mesaj |
 | `pornire::instantanee_gasite()` | fisierele .json de ales in „Deschide un instantaneu", fara dialog nativ |
 | `pornire::compara_offline(sursa, tinta, limba)` | compararea a doua bucati de cod lipite, fara server |

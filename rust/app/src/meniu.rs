@@ -269,6 +269,7 @@ impl Meniu {
         self.bara.lata = !self.bara.lata;
         self.bara.deschisa = false;
         self.bara.aleasa_de_om = true;
+        tracing::debug!(target: "gmotion::app", lata = self.bara.lata, "bara: latimea aleasa de om");
     }
 
     /// Latimea barii la trecerea pe alt ecran (Mihai, 2026-12-07: „ecranul
@@ -292,11 +293,13 @@ impl Meniu {
         }
         self.bara.lata = lata;
         self.bara.deschisa = false;
+        tracing::debug!(target: "gmotion::app", lata, ecran_stramt, "bara: asezata de regula");
         true
     }
 
     /// S-a schimbat ecranul: regula automata are din nou cuvantul.
     pub fn ecran_schimbat(&mut self) {
+        tracing::debug!(target: "gmotion::app", "bara: ecran schimbat, regula are iar cuvantul");
         self.bara.aleasa_de_om = false;
     }
 

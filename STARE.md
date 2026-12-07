@@ -6,7 +6,7 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-12-07 (seara) · etapa 41 ACTIVA (`etape/41-review-mihai.md`), lista de probleme din review · branch `claude/admiring-mccarthy-o6s86e`
+**Actualizat:** 2026-12-07 (tarziu) · etapa 41 ACTIVA (`etape/41-review-mihai.md`), lista de probleme din review · branch `claude/admiring-mccarthy-o6s86e`
 (acelasi commit ca `claude/friendly-darwin-c20mql`, adus pe varf pe 2026-12-07; etapa 40 AMANATA, asteapta raspunsurile lui Mihai)
 **Poarta:** verde, 974 de teste, wasm32 si windows-msvc incluse (tintele se instaleaza cu `rustup target add`; altfel poarta le sare si o spune).
 
@@ -54,6 +54,14 @@ doar compararile offline, sub zona lor; compararea de obiecte nu mai arata
 sesiuni, randul ei duce la compararea pornita acum. Tot atunci:
 **actualizarea arata ce face** — un panou peste tot, cu fisierul de acum si
 bara de progres, cat se descarca si se inlocuiesc exe-urile.
+
+Tarziu, din jurnalul copiat din aplicatie: **butonul de latime al barii nu
+strangea bara**. Nu `Meniu` era de vina, ci desenul — memoria redesenarii era
+un `Cell` captat in inchidere, iar `deseneaza` se cloneaza la fiecare legare de
+callback, deci se copia: fiecare redesenare parea o schimbare de ecran si
+regula lateste bara inapoi. Acum toate memoriile desenului trec prin
+`gmotion_app::memorie::Memorie`, al carui `Clone` imparte celula (test:
+`clona_imparte_aceeasi_memorie`). Probat si pe binarul real, condus pe X.
 
 **Ce astept de la Mihai, ca sa se poata inchide etapa:**
 
@@ -732,6 +740,13 @@ au primit raspuns pe 2026-11-19: vezi `JURNAL.md`.
 ## Capcane active
 
 Lucruri care te-ar face sa gresesti chiar acum, daca nu le stii:
+
+- **Un `Cell` captat in `deseneaza` se copiaza, nu se imparte.** `deseneaza`
+  se cloneaza la fiecare legare de callback (`pe_stare!`), si un
+  `Cell<T: Copy>` captat pleaca in clona ca **copie**: fiecare buton deseneaza
+  cu memoria lui, pornita de la zero. Simptomul a fost o bara laterala care
+  nu se strangea (2026-12-07). Orice memorie a redesenarii se pune in
+  `gmotion_app::memorie::Memorie`, nu intr-un `Cell`.
 
 - **Fereastra n-are rama de sistem** (etapa 41). Mutarea, marirea si
   redimensionarea trec prin Rust (`monitor::geometrie_trasa`,

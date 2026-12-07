@@ -48,6 +48,11 @@ Grupate ca in plan: bug-uri blocante, UX, diagnostic, vizual, performanta.
       (Mihai: „sa vad ca se intampla ceva").
 - [x] bara laterala porneste stransa in Editor si Deploy, lata in rest;
       alegerea manuala pe un ecran se tine minte cat tine sesiunea.
+- [x] butonul de latime **chiar strange bara**: memoria desenului se imparte
+      intre clonele lui `deseneaza` (`memorie::Memorie`), altfel fiecare
+      redesenare parea o schimbare de ecran si regula lateste bara inapoi
+      (Mihai, 2026-12-07: „daca dau sa se faca bara laterala mica, nu se
+      face"). Probat pe binarul real, condus pe X: dupa clic bara e de 64 px.
 - [~] randul de legaturi din dreapta-sus: „Comparare offline", „Setari" si
       „Ajutor" au plecat (erau si in bara). A ramas „Deschide un
       instantaneu", care nu e o zona si n-are unde merge in bara fara sa
@@ -135,6 +140,13 @@ Grupate ca in plan: bug-uri blocante, UX, diagnostic, vizual, performanta.
   (reia / redenumeste / uita), si sesiunile scoase de sub compararea de
   obiecte. Pe langa: actualizarea arata un panou cu progresul, cat se
   descarca si se inlocuiesc exe-urile.
+
+- **2026-12-07, tarziu** Mihai, din jurnalul copiat din aplicatie: butonul de
+  latime nu strangea bara. Cauza n-a fost in `Meniu`, ci in desen: memoria
+  redesenarii era un `Cell` captat, iar `deseneaza` se cloneaza per callback,
+  deci se copia. Vezi `JURNAL.md`. Jurnalul cerut cu o ora inainte e exact ce
+  a aratat unde e: trei linii puse azi in `meniu.rs` au dat ordinea
+  apasare -> „ecran schimbat" -> „asezata de regula".
 
 ## Ce a iesit altfel decat planul
 

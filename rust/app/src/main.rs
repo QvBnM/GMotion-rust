@@ -21,6 +21,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;
 
+use gmotion_app::memorie::Memorie;
 use gmotion_app::pornire;
 use gmotion_app::rutare::{Comanda, Ecran};
 use gmotion_app::stare::{self, EcranAplicatie, Progres, Stare};
@@ -758,12 +759,16 @@ fn ruleaza() -> Result<(), String> {
     // N din „Cate N obiecte per fisier": din configurare, schimbabil din ecran
     let cate_per_fisier = Rc::new(std::cell::Cell::new(cfg.obiecte_per_script.max(1)));
     let deseneaza_brut = {
-        let limba_textelor = std::cell::Cell::new(None::<gmotion_core::Limba>);
-        let progres_aratat = std::cell::Cell::new(false);
+        // **`Memorie`, nu `Cell` gol.** `deseneaza` se cloneaza la fiecare
+        // legare de callback, iar un `Cell` captat se copiaza cu clona:
+        // fiecare buton ar desena cu memoria lui, pornita de la zero. Vezi
+        // `gmotion_app::memorie`.
+        let limba_textelor = Memorie::noua(None::<gmotion_core::Limba>);
+        let progres_aratat = Memorie::noua(false);
         // ecranul aratat la redesenarea trecuta: la schimbare, bara laterala
         // se aseaza din nou dupa regula (`Meniu::aseaza_bara_pentru`)
-        let ecran_aratat = std::cell::Cell::new(None::<EcranAplicatie>);
-        let banda_vazuta = std::cell::Cell::new(0u64);
+        let ecran_aratat = Memorie::noua(None::<EcranAplicatie>);
+        let banda_vazuta = Memorie::noua(0u64);
         let stare = stare.clone();
         let cate_per_fisier = cate_per_fisier.clone();
         let (c_ui, l_ui, e_ui, d_ui, m_ui, cu_ui, o_ui, s_ui) = (
@@ -777,8 +782,8 @@ fn ruleaza() -> Result<(), String> {
             sesiuni_ui.as_weak(),
         );
         // cerul se face o data per marime de fereastra, nu pe cadru
-        let cer_facut = std::cell::Cell::new((0u32, 0u32));
-        let sfera_barii: std::cell::Cell<Option<(bool, bool)>> = std::cell::Cell::new(None);
+        let cer_facut = Memorie::noua((0u32, 0u32));
+        let sfera_barii = Memorie::noua(None::<(bool, bool)>);
         let pasi_pornire = pasi_pornire.clone();
         let reface_actualizarea = reface_actualizarea.clone();
         move || {
@@ -831,8 +836,7 @@ fn ruleaza() -> Result<(), String> {
             // Deploy, lata in rest, pana cand omul apasa butonul de latime
             // (atunci alegerea lui tine pana la urmatoarea schimbare de
             // ecran). Vezi `Meniu::aseaza_bara_pentru`.
-            if ecran_aratat.get() != Some(tinta) {
-                ecran_aratat.set(Some(tinta));
+            if ecran_aratat.s_a_schimbat(Some(tinta)) {
                 s.meniu.ecran_schimbat();
             }
             s.meniu.aseaza_bara_pentru(matches!(
@@ -852,8 +856,7 @@ fn ruleaza() -> Result<(), String> {
             }
             // ajutorul si „Despre" sunt texte lungi: doar cand se schimba limba
             // (pana pe 2026-11-25 se refaceau la fiecare redesenare)
-            if limba_textelor.get() != Some(limba) {
-                limba_textelor.set(Some(limba));
+            if limba_textelor.s_a_schimbat(Some(limba)) {
                 c_ui.set_text_ajutor(gmotion_fereastra::ajutor(limba).into());
                 l_ui.set_text_ajutor(gmotion_fereastra::ajutor(limba).into());
                 let despre = gmotion_fereastra::text_despre(
@@ -984,8 +987,8 @@ fn ruleaza() -> Result<(), String> {
                 // bataia ceasului (8 pe secunda) pune doar progresul. Pana pe
                 // 2026-11-25 refacea tot formularul (listele de baze, jurnalul)
                 // si dadea cadre de ~26 ms cat dura compararea.
-                let doar_progres = s.rulare.is_some() && progres_aratat.get();
-                progres_aratat.set(s.rulare.is_some());
+                let doar_progres = s.rulare.is_some() && progres_aratat.ia();
+                progres_aratat.pune(s.rulare.is_some());
                 if !doar_progres {
                     arata(c_ui.aplicatie(), FereastraConectare::ECRAN);
                     // „Aceeasi conexiune": ce s-a schimbat la martor ajunge si la
@@ -1043,8 +1046,7 @@ fn ruleaza() -> Result<(), String> {
             // Kit SQL: ce face scriptul in afara compararii de text
             let banda = s.banda_script(limba);
             // banda ascunsa ramane ascunsa doar pana la compararea urmatoare
-            if banda_vazuta.get() != s.comparari {
-                banda_vazuta.set(s.comparari);
+            if banda_vazuta.s_a_schimbat(s.comparari) {
                 l_ui.set_banda_ascunsa(false);
             }
             let app = s.app.as_mut().expect("verificat mai sus");
@@ -2676,28 +2678,27 @@ fn asigura_sfera_barii(
     a: &gmotion_fereastra::Aplicatie,
     before: bool,
     after: bool,
-    facuta: &std::cell::Cell<Option<(bool, bool)>>,
+    facuta: &Memorie<Option<(bool, bool)>>,
 ) {
-    if facuta.get() == Some((before, after)) {
+    if !facuta.s_a_schimbat(Some((before, after))) {
         return;
     }
     a.set_sfera_bara(gmotion_fereastra::cer::sfera_stare(
         160, 0.09, before, after,
     ));
-    facuta.set(Some((before, after)));
 }
 
 /// Cerul: o imagine facuta o data per marime de fereastra, nu un desen pe
 /// fiecare cadru. La 1920x1080 facerea tine ~50 ms, iar desenarea imaginii
 /// costa ~2,7 ms pe cadru fata de un fond plin (`masura_cer`, 2026-11-28).
 /// De-aia ecranele de lucru n-o primesc: acolo se si deruleaza.
-fn asigura_cerul(m: &FereastraIntrare, c: &FereastraCurand, facut: &std::cell::Cell<(u32, u32)>) {
+fn asigura_cerul(m: &FereastraIntrare, c: &FereastraCurand, facut: &Memorie<(u32, u32)>) {
     let d = m.window().size();
     let (w, h) = (d.width.max(16), d.height.max(16));
-    if facut.get() == (w, h) {
+    let intai = facut.ia() == (0, 0);
+    if !facut.s_a_schimbat((w, h)) {
         return;
     }
-    let intai = facut.get() == (0, 0);
     let t = std::time::Instant::now();
     let imagine = gmotion_fereastra::cer::cer(w, h);
     m.set_cer(imagine.clone());
@@ -2710,7 +2711,6 @@ fn asigura_cerul(m: &FereastraIntrare, c: &FereastraCurand, facut: &std::cell::C
         // steaua cazatoare: nici ea nu tine de marimea ferestrei
         m.set_stea(gmotion_fereastra::cer::stea(210));
     }
-    facut.set((w, h));
     tracing::debug!(target: "gmotion::app", latime = w, inaltime = h, ms = t.elapsed().as_millis(), "cerul facut");
 }
 
