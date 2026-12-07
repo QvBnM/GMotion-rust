@@ -28,8 +28,8 @@ pub enum Grup {
 /// modulele inregistrate intercalate in grupul `Lucru`.
 const ZONE_FIXE: [(&str, Grup, bool, &str, &str); 6] = [
     ("conexiuni", Grup::Lucru, true, "conn", ""),
-    // Compararea offline exista (panoul cu doua texte lipite, peste ecranul
-    // de conectare), deci sta in grupul de lucru, nu in „In curand".
+    // Compararea offline are ecranul ei (doua texte lipite), deci sta in
+    // grupul de lucru, nu in „In curand".
     (ID_OFFLINE, Grup::Lucru, true, "off", ""),
     // Kit SQL (etapa 36): scriptul de deploy fata de o baza. Exista, deci
     // sta in grupul de lucru, dupa compararea offline.
@@ -45,9 +45,9 @@ const ZONE_FIXE: [(&str, Grup, bool, &str, &str); 6] = [
     (ID_JURNAL, Grup::Jos, true, "jrn", ""),
 ];
 
-/// Compararea offline: doua texte lipite, fara conexiune. **Nu e un ecran**:
-/// panoul se deschide peste ecranul de conectare, deci nu devine zona aleasa
-/// (vezi `deschide_id`).
+/// Compararea offline: doua texte lipite, fara conexiune. **E un ecran**
+/// (etapa 41): pana atunci panoul plutea peste conectare, si randul din bara
+/// nu se aprindea.
 pub const ID_OFFLINE: &str = "comparare-offline";
 
 /// „Kit SQL pe baza": ecranul de conectare cu After = un script de deploy
@@ -237,10 +237,11 @@ impl Meniu {
 
     /// Deschide zona cu id-ul dat. Intoarce `true` daca exista.
     pub fn deschide_id(&mut self, id: &str) -> bool {
-        // ajutorul, compararea offline si setarile se arata peste ecranul de
-        // acum, nu in locul lui: daca ar deveni zona aleasa, randul lor ar
-        // ramane aprins peste ecranul celeilalte zone
-        if id == ID_AJUTOR || id == ID_OFFLINE || id == ID_CONFIGURARE || id == ID_JURNAL {
+        // ajutorul, setarile si jurnalul se arata peste ecranul de acum, nu
+        // in locul lui: daca ar deveni zona aleasa, randul lor ar ramane
+        // aprins peste ecranul celeilalte zone. Compararea offline e ecran
+        // de la etapa 41 incoace, deci trece mai departe.
+        if id == ID_AJUTOR || id == ID_CONFIGURARE || id == ID_JURNAL {
             self.bara.deschisa = false;
             return false;
         }
@@ -507,17 +508,16 @@ mod teste {
         assert!(ajutor.disponibila, "ajutorul exista, nu e „in curand\"");
     }
 
-    /// Compararea offline e un panou peste ecranul de conectare, nu un ecran
-    /// al ei: randul se poate apasa, dar zona aleasa nu se schimba, si zona
-    /// nu mai poarta pastila „in curand".
+    /// Compararea offline e un ecran de lucru (etapa 41): randul se aprinde
+    /// ca al oricarei zone, si zona nu poarta pastila „in curand".
     #[test]
-    fn compararea_offline_e_in_lucru_si_nu_devine_zona_aleasa() {
+    fn compararea_offline_e_o_zona_de_lucru_cu_ecranul_ei() {
         let mut m = meniu();
         m.sari_intrarea();
         m.deschide_id("conexiuni");
         m.deschide_bara();
-        assert!(!m.deschide_id(ID_OFFLINE));
-        assert_eq!(m.zona().id, "conexiuni");
+        assert!(m.deschide_id(ID_OFFLINE));
+        assert_eq!(m.zona().id, ID_OFFLINE);
         assert!(!m.bara.deschisa);
         let z = m.zone().iter().find(|z| z.id == ID_OFFLINE).unwrap();
         assert!(z.disponibila, "panoul exista, nu e „in curand\"");

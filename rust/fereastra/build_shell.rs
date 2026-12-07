@@ -24,9 +24,9 @@ pub struct EcranShell {
 /// inca nicio zona deschisa. „In curand" e si el o zona, deci pastreaza bara
 /// (2026-12-05: altfel, deschizand o directie viitoare, nu mai aveai cum sa
 /// te intorci decat cu Esc).
-pub const ULTIMUL_ECRAN_DE_LUCRU: i32 = 4;
+pub const ULTIMUL_ECRAN_DE_LUCRU: i32 = 5;
 
-pub const ECRANE: [EcranShell; 6] = [
+pub const ECRANE: [EcranShell; 7] = [
     EcranShell {
         componenta: "FereastraConectare",
         prefix: "conectare",
@@ -62,11 +62,20 @@ pub const ECRANE: [EcranShell; 6] = [
         numar: 4,
         cu_taste: true,
     },
+    // Compararea offline e un ecran de lucru, deci **inaintea** intrarii:
+    // bara laterala se arata pe ecranele pana la `ULTIMUL_ECRAN_DE_LUCRU`.
+    EcranShell {
+        componenta: "FereastraOffline",
+        prefix: "offline",
+        fisier: "offline.slint",
+        numar: 5,
+        cu_taste: true,
+    },
     EcranShell {
         componenta: "FereastraIntrare",
         prefix: "intrare",
         fisier: "intrare.slint",
-        numar: 5,
+        numar: 6,
         cu_taste: true,
     },
 ];

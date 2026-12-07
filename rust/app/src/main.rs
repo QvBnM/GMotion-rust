@@ -31,7 +31,7 @@ use gmotion_fereastra::{
     aplica_tema, goleste_previzualizarea, incarca_conectare, incarca_deploy, incarca_editarea,
     incarca_editor, incarca_jurnal, incarca_lista, incarca_previzualizare, AntetEditor, AntetLista,
     Aplicatie, AreAplicatie, EditorDiferente, FereastraConectare, FereastraCurand, FereastraDeploy,
-    FereastraIntrare, FereastraLista, Mod, StareEditare,
+    FereastraIntrare, FereastraLista, FereastraOffline, Mod, StareEditare,
 };
 use gmotion_modul_diff_obiecte as modul;
 use slint::ComponentHandle;
@@ -399,6 +399,7 @@ fn numarul_ecranului(e: EcranAplicatie) -> i32 {
         EcranAplicatie::Intrare => FereastraIntrare::ECRAN,
         EcranAplicatie::Curand => FereastraCurand::ECRAN,
         EcranAplicatie::Conectare => FereastraConectare::ECRAN,
+        EcranAplicatie::Offline => FereastraOffline::ECRAN,
         EcranAplicatie::Lista => FereastraLista::ECRAN,
         EcranAplicatie::Editor => EditorDiferente::ECRAN,
         EcranAplicatie::Deploy => FereastraDeploy::ECRAN,
@@ -541,6 +542,7 @@ fn ruleaza() -> Result<(), String> {
     let deploy_ui = FereastraDeploy::din(&aplicatie);
     let meniu_ui = FereastraIntrare::din(&aplicatie);
     let curand_ui = FereastraCurand::din(&aplicatie);
+    let offline_ui = FereastraOffline::din(&aplicatie);
     // monitorul de cadre: ascuns implicit, `--fps` sau GMOTION_FPS=1.
     // Filtrul de evenimente se pune o singura data, mai jos, fiindca il
     // foloseste si tragerea fisierelor peste fereastra.
@@ -677,13 +679,14 @@ fn ruleaza() -> Result<(), String> {
         let banda_vazuta = std::cell::Cell::new(0u64);
         let stare = stare.clone();
         let cate_per_fisier = cate_per_fisier.clone();
-        let (c_ui, l_ui, e_ui, d_ui, m_ui, cu_ui) = (
+        let (c_ui, l_ui, e_ui, d_ui, m_ui, cu_ui, o_ui) = (
             conectare_ui.as_weak(),
             lista_ui.as_weak(),
             editor_ui.as_weak(),
             deploy_ui.as_weak(),
             meniu_ui.as_weak(),
             curand_ui.as_weak(),
+            offline_ui.as_weak(),
         );
         // cerul se face o data per marime de fereastra, nu pe cadru
         let cer_facut = std::cell::Cell::new((0u32, 0u32));
@@ -701,14 +704,24 @@ fn ruleaza() -> Result<(), String> {
                 tracing::debug!(target: "gmotion::app", "redesenare ceruta din alta redesenare; sarita");
                 return;
             };
-            let (Some(c_ui), Some(l_ui), Some(e_ui), Some(d_ui), Some(m_ui), Some(cu_ui)) = (
+            let (
+                Some(c_ui),
+                Some(l_ui),
+                Some(e_ui),
+                Some(d_ui),
+                Some(m_ui),
+                Some(cu_ui),
+                Some(o_ui),
+            ) = (
                 c_ui.upgrade(),
                 l_ui.upgrade(),
                 e_ui.upgrade(),
                 d_ui.upgrade(),
                 m_ui.upgrade(),
                 cu_ui.upgrade(),
-            ) else {
+                o_ui.upgrade(),
+            )
+            else {
                 return;
             };
             // Jurnalul, cat panoul e deschis: el sta peste orice ecran, deci
@@ -727,7 +740,7 @@ fn ruleaza() -> Result<(), String> {
             // (etapa 40) e zona modulului `upgrade`.
             s.conectare.kit = s.meniu.zona().id == gmotion_app::meniu::ID_KIT;
             s.conectare.upgrade = s.meniu.zona().id == gmotion_modul_upgrade::NUME;
-            let tinta = s.ecran_tinta(c_ui.get_offline());
+            let tinta = s.ecran_tinta();
             // Bara laterala se aseaza dupa ecran: stransa in Editor si
             // Deploy, lata in rest, pana cand omul apasa butonul de latime
             // (atunci alegerea lui tine pana la urmatoarea schimbare de
@@ -849,9 +862,13 @@ fn ruleaza() -> Result<(), String> {
                 arata(cu_ui.aplicatie(), FereastraCurand::ECRAN);
                 return;
             }
-            // panoul de comparare offline sta peste ecranul de conectare, deci
-            // cat e deschis se arata conectarea, chiar daca o comparare e deja
-            // incarcata: altfel randul din bara s-ar aprinde degeaba
+            // compararea offline: ecranul lui, de la etapa 41. Nu are ce sa
+            // i se puna de aici — textele lipite traiesc in fereastra pana
+            // la „Compara".
+            if tinta == EcranAplicatie::Offline {
+                arata(o_ui.aplicatie(), FereastraOffline::ECRAN);
+                return;
+            }
             if tinta == EcranAplicatie::Conectare {
                 // Cat ruleaza compararea, formularul e blocat si nu se schimba:
                 // bataia ceasului (8 pe secunda) pune doar progresul. Pana pe
@@ -1301,35 +1318,28 @@ fn ruleaza() -> Result<(), String> {
                 if st.alege_instantaneul(&cale.display().to_string()) {
                     if let Some(ui) = c_ui.upgrade() {
                         ui.set_alege_fisierul(false);
-                        // butonul exista si in panoul de comparare offline:
-                        // un instantaneu are baze intregi, deci se intra pe
-                        // drumul obisnuit, si panoul nu mai are ce arata
-                        ui.set_offline(false);
                     }
+                    // butonul exista si pe ecranul de comparare offline: un
+                    // instantaneu are baze intregi, deci se intra pe drumul
+                    // obisnuit, si ecranul offline nu mai are ce arata
+                    st.offline = false;
                 }
             }
         }));
         pe_stare!(conectare_ui.on_testeaza(|st, sursa| st.testeaza(sursa)));
-        let c_ui = conectare_ui.as_weak();
-        let d = deseneaza.clone();
-        conectare_ui.on_deschide_offline(move || {
-            actiune("conectare", "deschide_offline", "", false);
-            if let Some(ui) = c_ui.upgrade() {
-                ui.set_offline(true);
-                ui.set_offline_eroare(Default::default());
-            }
-            d();
-        });
-        let c_ui = conectare_ui.as_weak();
-        let d = deseneaza.clone();
-        conectare_ui.on_inchide_offline(move || {
-            actiune("conectare", "inchide_offline", "", false);
-            if let Some(ui) = c_ui.upgrade() {
-                ui.set_offline(false);
-                ui.set_offline_alege_obiect(false);
-            }
-            d();
-        });
+        {
+            let s = stare.clone();
+            let d = deseneaza.clone();
+            let o = offline_ui.as_weak();
+            offline_ui.on_inchide(move || {
+                actiune("offline", "inchide", "", false);
+                s.borrow_mut().offline = false;
+                if let Some(u) = o.upgrade() {
+                    u.set_alege_obiect(false);
+                }
+                d();
+            });
+        }
         // Kit SQL: scriptul After, ales cu dialogul. Dialogul se deschide
         // inainte de a lua starea: cat sta deschis, fereastra se mai poate
         // redesena.
@@ -1353,15 +1363,10 @@ fn ruleaza() -> Result<(), String> {
         }
         // „Fisier .sql": aceeasi comparare, dar textul vine de pe disc.
         // `cli` il citeste la fel (`gmotion compara-texte --before A.sql`).
-        let c_ui = conectare_ui.as_weak();
+        let c_ui = offline_ui.as_weak();
         let d = deseneaza.clone();
-        conectare_ui.on_incarca_sql_offline(move |after| {
-            actiune(
-                "conectare",
-                "incarca_sql_offline",
-                &format!("{after:?}"),
-                false,
-            );
+        offline_ui.on_incarca_sql(move |after| {
+            actiune("offline", "incarca_sql", &format!("{after:?}"), false);
             let Some(cale) = rfd::FileDialog::new()
                 .add_filter("SQL", &["sql", "txt"])
                 .pick_file()
@@ -1373,13 +1378,13 @@ fn ruleaza() -> Result<(), String> {
                 match gmotion_app::pornire::citeste_sql(&cale, limba) {
                     Ok(text) => {
                         if after {
-                            ui.set_offline_tinta(text.into());
+                            ui.set_tinta(text.into());
                         } else {
-                            ui.set_offline_sursa(text.into());
+                            ui.set_sursa(text.into());
                         }
-                        ui.set_offline_eroare(Default::default());
+                        ui.set_eroare(Default::default());
                     }
-                    Err(e) => ui.set_offline_eroare(e.into()),
+                    Err(e) => ui.set_eroare(e.into()),
                 }
             }
             d();
@@ -1389,13 +1394,13 @@ fn ruleaza() -> Result<(), String> {
         // fereastra: e o alegere in curs, nu stare a aplicatiei.
         let obiecte_offline: Rc<RefCell<Option<(bool, gmotion_app::pornire::ObiecteInstantaneu)>>> =
             Rc::new(RefCell::new(None));
-        let c_ui = conectare_ui.as_weak();
+        let c_ui = offline_ui.as_weak();
         let d = deseneaza.clone();
         let oi = obiecte_offline.clone();
-        conectare_ui.on_incarca_instantaneu_offline(move |after| {
+        offline_ui.on_incarca_instantaneu(move |after| {
             actiune(
-                "conectare",
-                "incarca_instantaneu_offline",
+                "offline",
+                "incarca_instantaneu",
                 &format!("{after:?}"),
                 false,
             );
@@ -1411,26 +1416,21 @@ fn ruleaza() -> Result<(), String> {
                     Ok(o) => {
                         let linii: Vec<slint::SharedString> =
                             o.linii.iter().map(slint::SharedString::from).collect();
-                        ui.set_offline_obiecte(slint::ModelRc::new(slint::VecModel::from(linii)));
-                        ui.set_offline_alege_obiect(true);
-                        ui.set_offline_eroare(Default::default());
+                        ui.set_obiecte(slint::ModelRc::new(slint::VecModel::from(linii)));
+                        ui.set_alege_obiect(true);
+                        ui.set_eroare(Default::default());
                         *oi.borrow_mut() = Some((after, o));
                     }
-                    Err(e) => ui.set_offline_eroare(e.into()),
+                    Err(e) => ui.set_eroare(e.into()),
                 }
             }
             d();
         });
-        let c_ui = conectare_ui.as_weak();
+        let c_ui = offline_ui.as_weak();
         let d = deseneaza.clone();
         let oi = obiecte_offline.clone();
-        conectare_ui.on_alege_obiect_offline(move |i| {
-            actiune(
-                "conectare",
-                "alege_obiect_offline",
-                &format!("{i:?}"),
-                false,
-            );
+        offline_ui.on_alege_obiectul(move |i| {
+            actiune("offline", "alege_obiectul", &format!("{i:?}"), false);
             let ales = oi.borrow();
             let Some((after, o)) = ales.as_ref() else {
                 return;
@@ -1440,21 +1440,21 @@ fn ruleaza() -> Result<(), String> {
             };
             if let Some(ui) = c_ui.upgrade() {
                 if *after {
-                    ui.set_offline_tinta(text.into());
+                    ui.set_tinta(text.into());
                 } else {
-                    ui.set_offline_sursa(text.into());
+                    ui.set_sursa(text.into());
                 }
-                ui.set_offline_alege_obiect(false);
+                ui.set_alege_obiect(false);
             }
             drop(ales);
             d();
         });
-        let c_ui = conectare_ui.as_weak();
+        let c_ui = offline_ui.as_weak();
         let d = deseneaza.clone();
-        conectare_ui.on_inchide_alegerea_offline(move || {
-            actiune("conectare", "inchide_alegerea_offline", "", false);
+        offline_ui.on_inchide_alegerea(move || {
+            actiune("offline", "inchide_alegerea", "", false);
             if let Some(ui) = c_ui.upgrade() {
-                ui.set_offline_alege_obiect(false);
+                ui.set_alege_obiect(false);
             }
             d();
         });
@@ -1465,6 +1465,7 @@ fn ruleaza() -> Result<(), String> {
         {
             use slint::winit_030::{winit, EventResult, WinitWindowAccessor};
             let c_ui = conectare_ui.as_weak();
+            let o_ui = offline_ui.as_weak();
             let d = deseneaza.clone();
             let s = stare.clone();
             let oi = obiecte_offline.clone();
@@ -1480,11 +1481,12 @@ fn ruleaza() -> Result<(), String> {
                         x.set(position.x as f32);
                     }
                     winit::event::WindowEvent::DroppedFile(cale) => {
-                        let Some(ui) = c_ui.upgrade() else {
+                        let (Some(ui), Some(off)) = (c_ui.upgrade(), o_ui.upgrade()) else {
                             return EventResult::Propagate;
                         };
+                        let offline = s.borrow().offline;
                         // Kit SQL: un fisier tras peste formular e scriptul After
-                        if ui.get_kit() && !ui.get_offline() {
+                        if ui.get_kit() && !offline {
                             actiune("conectare", "kit_fisier_tras", "", false);
                             s.borrow_mut().alege_script(cale);
                             d();
@@ -1492,27 +1494,22 @@ fn ruleaza() -> Result<(), String> {
                         }
                         let limba = gmotion_fereastra::limba_curenta(&ui);
                         let latime = ui.window().size().width as f32;
-                        let ce = gmotion_app::pornire::fisier_tras(
-                            cale,
-                            ui.get_offline(),
-                            x.get(),
-                            latime,
-                        );
+                        let ce = gmotion_app::pornire::fisier_tras(cale, offline, x.get(), latime);
                         actiune("conectare", "fisier_tras", &format!("{ce:?}"), false);
                         use gmotion_app::pornire::FisierTras;
                         match ce {
                             FisierTras::Text(after) => {
-                                ui.set_offline(true);
+                                s.borrow_mut().offline = true;
                                 match gmotion_app::pornire::citeste_sql(cale, limba) {
                                     Ok(text) => {
                                         if after {
-                                            ui.set_offline_tinta(text.into());
+                                            off.set_tinta(text.into());
                                         } else {
-                                            ui.set_offline_sursa(text.into());
+                                            off.set_sursa(text.into());
                                         }
-                                        ui.set_offline_eroare(Default::default());
+                                        off.set_eroare(Default::default());
                                     }
-                                    Err(e) => ui.set_offline_eroare(e.into()),
+                                    Err(e) => off.set_eroare(e.into()),
                                 }
                             }
                             FisierTras::ObiectDinInstantaneu(after) => {
@@ -1520,14 +1517,14 @@ fn ruleaza() -> Result<(), String> {
                                     Ok(o) => {
                                         let linii: Vec<slint::SharedString> =
                                             o.linii.iter().map(slint::SharedString::from).collect();
-                                        ui.set_offline_obiecte(slint::ModelRc::new(
+                                        off.set_obiecte(slint::ModelRc::new(
                                             slint::VecModel::from(linii),
                                         ));
-                                        ui.set_offline_alege_obiect(true);
-                                        ui.set_offline_eroare(Default::default());
+                                        off.set_alege_obiect(true);
+                                        off.set_eroare(Default::default());
                                         *oi.borrow_mut() = Some((after, o));
                                     }
-                                    Err(e) => ui.set_offline_eroare(e.into()),
+                                    Err(e) => off.set_eroare(e.into()),
                                 }
                             }
                             FisierTras::Instantaneu => {
@@ -1546,13 +1543,15 @@ fn ruleaza() -> Result<(), String> {
                 EventResult::Propagate
             });
         }
-        let c_ui = conectare_ui.as_weak();
-        pe_stare!(conectare_ui.on_compara_offline(|st, a, b| {
+        let o_ui = offline_ui.as_weak();
+        pe_stare!(offline_ui.on_compara(|st, a, b| {
             let rezultat = st.compara_offline(&a, &b);
-            if let Some(ui) = c_ui.upgrade() {
-                match rezultat {
-                    Ok(()) => ui.set_offline(false),
-                    Err(e) => ui.set_offline_eroare(e.into()),
+            match rezultat {
+                Ok(()) => st.offline = false,
+                Err(e) => {
+                    if let Some(ui) = o_ui.upgrade() {
+                        ui.set_eroare(e.into());
+                    }
                 }
             }
         }));
@@ -2068,7 +2067,7 @@ fn ruleaza() -> Result<(), String> {
                 // numere pe bataie; se repara in cel mult 120 ms, si se
                 // scrie in jurnal, ca sa se vada daca se mai intampla.
                 if let Some(c) = c_ceas.upgrade() {
-                    let tinta = numarul_ecranului(s.borrow().ecran_tinta(c.get_offline()));
+                    let tinta = numarul_ecranului(s.borrow().ecran_tinta());
                     let a = c.aplicatie();
                     if a.get_ecran() != tinta {
                         tracing::warn!(target: "gmotion::app", aratat = a.get_ecran(), tinta, "ecranul aratat nu e cel cerut de stare; il reasez");
@@ -2182,7 +2181,11 @@ fn ruleaza() -> Result<(), String> {
             // unde exista (conectare si lista). Restul id-urilor sunt zone.
             let s = stare.clone();
             let d = deseneaza.clone();
-            let (c_ui, l_ui) = (conectare_ui.as_weak(), lista_ui.as_weak());
+            let (c_ui, l_ui, o_ui) = (
+                conectare_ui.as_weak(),
+                lista_ui.as_weak(),
+                offline_ui.as_weak(),
+            );
             aplicatie.on_alege_zona(move |id| {
                 actiune("bara", "alege_zona", &format!("{:?}", (&id,)), false);
                 let pe_lista = {
@@ -2214,10 +2217,18 @@ fn ruleaza() -> Result<(), String> {
                         j.set_deschis(!j.get_deschis());
                     }
                 }
-                if id == gmotion_app::meniu::ID_OFFLINE {
-                    if let Some(u) = c_ui.upgrade() {
-                        u.set_offline(true);
-                        u.set_offline_eroare(Default::default());
+                // compararea offline e un ecran: intrand in alta zona se
+                // iese din el, deci flagul urmeaza zona aleasa
+                {
+                    let offline = id == gmotion_app::meniu::ID_OFFLINE;
+                    let mut st = s.borrow_mut();
+                    if offline != st.offline {
+                        st.offline = offline;
+                        if offline {
+                            if let Some(u) = o_ui.upgrade() {
+                                u.set_eroare(Default::default());
+                            }
+                        }
                     }
                 }
                 // setarile: tot peste ecranul de acum, ca ajutorul. Textul

@@ -1,0 +1,172 @@
+// Compararea offline: doua bucati de cod lipite, fara server. **Un ecran**,
+// nu o fereastra care pluteste peste conectare (Mihai, 2026-12-07: „trebuie
+// sa fie o vizualizare integrata, nu o fereastra plutitoare").
+//
+// Se strica astfel: textul lipit se pierde la trecerea pe alt ecran, sau
+// „Compara" porneste pe un text gol si omul primeste o eroare in loc de un
+// buton stins. Ce se poate compara se decide in `app::stare`, nu aici.
+
+import { ListView } from "std-widgets.slint";
+import { Texte, Tema, Buton, ButonPrincipal, PanouCod, Eticheta } from "comune.slint";
+
+export component FereastraOffline inherits Rectangle {
+    // textele celor doua parti; `<=>` fiindca se scriu si din fereastra
+    in-out property <string> sursa;
+    in-out property <string> tinta;
+    in property <string> eroare;
+    // obiectele unui instantaneu adus, cand se alege unul dintre ele
+    in property <[string]> obiecte;
+    in-out property <bool> alege-obiect;
+    callback compara(string, string);
+    callback incarca-sql(bool /* after */);
+    callback incarca-instantaneu(bool /* after */);
+    callback alege-obiectul(int);
+    callback inchide-alegerea();
+    // inapoi la conectare
+    callback inchide();
+    // se poate compara doar cu ceva in amandoua partile: altfel butonul e
+    // stins, nu dam eroare dupa apasare
+    property <bool> se-poate: root.sursa != "" && root.tinta != "";
+
+    background: Tema.fundal;
+    forward-focus: taste;
+    public function intra() { taste.focus(); }
+    taste := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape && root.alege-obiect) { root.inchide-alegerea(); return accept; }
+            if (e.text == Key.Escape) { root.inchide(); return accept; }
+            return reject;
+        }
+    }
+
+    VerticalLayout {
+        padding: 22px;
+        spacing: 14px;
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                Text {
+                    text: Texte.comparare-offline;
+                    font-family: Tema.font-ui;
+                    font-size: 18px;
+                    font-weight: 700;
+                    color: Tema.text;
+                }
+                Text {
+                    text: Texte.lipeste-codul;
+                    font-family: Tema.font-ui;
+                    font-size: 12.5px;
+                    color: Tema.text-secundar;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Buton { text: Texte.inchide-esc; apasat => { root.inchide(); } }
+            }
+        }
+        HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: 14px;
+            for p in [
+                { after: false, rol: Texte.martor },
+                { after: true, rol: Texte.modificata },
+            ]: VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 8px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    VerticalLayout { alignment: center; horizontal-stretch: 1; Eticheta { text: p.rol; } }
+                    Buton {
+                        text: Texte.fisier-sql;
+                        inalt: 26px;
+                        apasat => { root.incarca-sql(p.after); }
+                    }
+                    Buton {
+                        text: Texte.instantaneu-json;
+                        inalt: 26px;
+                        apasat => { root.incarca-instantaneu(p.after); }
+                    }
+                }
+                if !p.after: PanouCod { text <=> root.sursa; }
+                if p.after: PanouCod { text <=> root.tinta; }
+            }
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            Text {
+                text: root.eroare;
+                font-family: Tema.font-ui;
+                font-size: 12.5px;
+                color: Tema.del-text;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            ButonPrincipal {
+                text: Texte.compara;
+                activ: root.se-poate;
+                apasat => { root.compara(root.sursa, root.tinta); }
+            }
+        }
+    }
+
+    // ---- alegerea obiectului dintr-un instantaneu, peste ecran
+    if root.alege-obiect: Rectangle {
+        background: Tema.intunecat ? #000000a6 : #0f111580;
+        TouchArea { clicked => { root.inchide-alegerea(); } }
+        Rectangle {
+            width: Math.min(root.width - 160px, 620px);
+            height: Math.min(root.height - 200px, 440px);
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: Tema.linie;
+            background: Tema.suprafata;
+            drop-shadow-blur: 32px;
+            drop-shadow-color: #00000080;
+            TouchArea { }
+            VerticalLayout {
+                padding: 16px;
+                spacing: 10px;
+                HorizontalLayout {
+                    Text {
+                        text: Texte.alege-obiectul-din-instantaneu;
+                        font-family: Tema.font-ui;
+                        font-size: 14px;
+                        font-weight: 600;
+                        color: Tema.text;
+                        horizontal-stretch: 1;
+                        vertical-alignment: center;
+                    }
+                    Buton { text: Texte.inchide-esc; apasat => { root.inchide-alegerea(); } }
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: Tema.linie-slaba;
+                    background: Tema.strat;
+                    ListView {
+                        for o[i] in root.obiecte: Rectangle {
+                            height: 30px;
+                            background: rand.has-hover ? Tema.linie : transparent;
+                            HorizontalLayout {
+                                padding-left: 10px;
+                                padding-right: 10px;
+                                Text {
+                                    text: o;
+                                    font-family: Tema.font-mono;
+                                    font-size: 12px;
+                                    color: Tema.text;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                            }
+                            rand := TouchArea { clicked => { root.alege-obiectul(i); } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

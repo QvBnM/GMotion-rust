@@ -13,7 +13,7 @@
 // ecran, in `src/scara.rs`.
 
 import { ListView } from "std-widgets.slint";
-import { Texte, Tema, Buton, ButonPrincipal, Antet, Card, Zona, Ajutor, Despre, PanouSetari, Rotitor, BaraDerulare, ZonaSfat } from "comune.slint";
+import { Texte, Tema, Buton, ButonPrincipal, Antet, Card, Zona, Ajutor, Despre, PanouSetari, Rotitor, BaraDerulare, ZonaSfat, PanouCod, Eticheta } from "comune.slint";
 
 // Un server gasit in retea, cu etichetele din raspunsul SSRP.
 export struct ServerGasitUi {
@@ -90,37 +90,6 @@ component EticServer inherits Rectangle {
         color: root.culoare;
         letter-spacing: 0.4px;
     }
-}
-
-// Un panou de cod lipit, pentru compararea offline.
-component PanouCod inherits Rectangle {
-    in-out property <string> text;
-    vertical-stretch: 1;
-    border-radius: 10px;
-    border-width: 1px;
-    border-color: Tema.linie;
-    background: Tema.cod-fundal;
-    clip: true;
-    Flickable {
-        x: 10px;
-        y: 8px;
-        width: parent.width - 20px;
-        height: parent.height - 16px;
-        TextInput {
-            text <=> root.text;
-            font-family: Tema.font-mono;
-            font-size: 12.5px;
-            color: Tema.text;
-            wrap: no-wrap;
-            single-line: false;
-        }
-    }
-}
-
-component Eticheta inherits Text {
-    font-family: Tema.font-ui;
-    font-size: 12px;
-    color: Tema.text-secundar;
 }
 
 // Text apasabil din antet si din carduri: fara chenar, ca in macheta.
@@ -909,16 +878,6 @@ export component FereastraConectare inherits Rectangle {
     callback compara();
     callback anuleaza();
     callback testeaza(bool);
-    callback deschide-offline();
-    callback compara-offline(string, string);
-    // incarca un fisier .sql in panoul Before (false) sau After (true)
-    callback incarca-sql-offline(bool);
-    // alege un instantaneu .json pentru panoul Before (false) / After (true):
-    // obiectele lui ajung in `offline-obiecte`, si se alege unul
-    callback incarca-instantaneu-offline(bool);
-    callback alege-obiect-offline(int);
-    callback inchide-alegerea-offline();
-    callback inchide-offline();
     callback ajutor();
     in property <string> text-ajutor;
     in-out property <bool> arata-ajutorul;
@@ -926,14 +885,6 @@ export component FereastraConectare inherits Rectangle {
     in property <string> text-despre;
     in-out property <bool> arata-despre;
     callback ignora-recenta(int);
-    // fereastra de comparare offline: doua bucati de cod lipite
-    in-out property <bool> offline;
-    in-out property <string> offline-sursa;
-    in-out property <string> offline-tinta;
-    in property <string> offline-eroare;
-    // obiectele instantaneului ales, ca „BAZA · schema.nume"
-    in property <[string]> offline-obiecte;
-    in-out property <bool> offline-alege-obiect;
     // compararea ruleaza pe alt fir: formularul se inlocuieste cu progresul
     in property <bool> ruleaza;
     in property <float> progres;
@@ -965,9 +916,7 @@ export component FereastraConectare inherits Rectangle {
             if (e.text == Key.Escape && root.arata-ajutorul) { root.arata-ajutorul = false; return accept; }
             if (e.text == Key.Escape && root.arata-despre) { root.arata-despre = false; return accept; }
             if (e.text == Key.Escape && root.arata-setarile) { root.arata-setarile = false; return accept; }
-            if (e.text == Key.Escape && root.offline-alege-obiect) { root.inchide-alegerea-offline(); return accept; }
             if (e.text == Key.Escape && root.kit-lipire) { root.kit-lipire = false; return accept; }
-            if (e.text == Key.Escape && root.offline) { root.inchide-offline(); return accept; }
             if (e.text == Key.Escape && root.alege-fisierul) { root.alege-fisierul = false; return accept; }
             if (e.text == Key.Escape && root.ruleaza) { root.anuleaza(); return accept; }
             if (e.modifiers.control && e.text == Key.Return && root.ce-lipseste == "" && !root.ruleaza) { root.compara(); return accept; }
@@ -1210,7 +1159,6 @@ export component FereastraConectare inherits Rectangle {
     }
     }
 
-    // ---- compararea offline: doua bucati de cod lipite, fara server
     // Kit SQL: scriptul lipit in loc de fisier; Rust il pune intr-un fisier
     // in folderul de date si merge mai departe ca un .sql ales
     if root.kit-lipire: Rectangle {
@@ -1236,149 +1184,6 @@ export component FereastraConectare inherits Rectangle {
                     ButonPrincipal {
                         text: Texte.kit-foloseste;
                         apasat => { root.kit-lipire = false; root.kit-foloseste-textul(root.kit-text-lipit); }
-                    }
-                }
-            }
-        }
-    }
-
-    if root.offline: Rectangle {
-        background: Tema.intunecat ? #00000099 : #0f111566;
-        TouchArea { }
-        Rectangle {
-            width: Math.min(root.width - 80px, 1000px);
-            height: Math.min(root.height - 80px, 620px);
-            border-radius: 14px;
-            border-width: 1px;
-            border-color: Tema.linie;
-            background: Tema.suprafata;
-            VerticalLayout {
-                padding: 18px;
-                spacing: 12px;
-                HorizontalLayout {
-                    Text { text: Texte.comparare-offline; font-family: Tema.font-ui; font-size: 16px; font-weight: 600; color: Tema.text; horizontal-stretch: 1; }
-                    Buton { text: Texte.inchide-esc; apasat => { root.inchide-offline(); } }
-                }
-                Text {
-                    text: Texte.lipeste-codul;
-                    font-family: Tema.font-ui;
-                    font-size: 12.5px;
-                    color: Tema.text-secundar;
-                }
-                HorizontalLayout {
-                    vertical-stretch: 1;
-                    spacing: 12px;
-                    VerticalLayout {
-                        horizontal-stretch: 1;
-                        spacing: 6px;
-                        HorizontalLayout {
-                            spacing: 8px;
-                            VerticalLayout { alignment: center; horizontal-stretch: 1; Eticheta { text: Texte.martor; } }
-                            Buton {
-                                text: Texte.fisier-sql;
-                                inalt: 26px;
-                                apasat => { root.incarca-sql-offline(false); }
-                            }
-                            Buton {
-                                text: Texte.instantaneu-json;
-                                inalt: 26px;
-                                apasat => { root.incarca-instantaneu-offline(false); }
-                            }
-                        }
-                        PanouCod { text <=> root.offline-sursa; }
-                    }
-                    VerticalLayout {
-                        horizontal-stretch: 1;
-                        spacing: 6px;
-                        HorizontalLayout {
-                            spacing: 8px;
-                            VerticalLayout { alignment: center; horizontal-stretch: 1; Eticheta { text: Texte.modificata; } }
-                            Buton {
-                                text: Texte.fisier-sql;
-                                inalt: 26px;
-                                apasat => { root.incarca-sql-offline(true); }
-                            }
-                            Buton {
-                                text: Texte.instantaneu-json;
-                                inalt: 26px;
-                                apasat => { root.incarca-instantaneu-offline(true); }
-                            }
-                        }
-                        PanouCod { text <=> root.offline-tinta; }
-                    }
-                }
-                HorizontalLayout {
-                    spacing: 10px;
-                    Text {
-                        text: root.offline-eroare;
-                        font-family: Tema.font-ui;
-                        font-size: 12.5px;
-                        color: Tema.del-text;
-                        vertical-alignment: center;
-                        horizontal-stretch: 1;
-                    }
-                    ButonPrincipal {
-                        text: Texte.compara;
-                        apasat => { root.compara-offline(root.offline-sursa, root.offline-tinta); }
-                    }
-                }
-            }
-        }
-    }
-
-    // ---- alegerea obiectului dintr-un instantaneu, peste panoul offline
-    if root.offline && root.offline-alege-obiect: Rectangle {
-        background: Tema.intunecat ? #000000a6 : #0f111580;
-        TouchArea { clicked => { root.inchide-alegerea-offline(); } }
-        Rectangle {
-            width: Math.min(root.width - 160px, 620px);
-            height: Math.min(root.height - 200px, 440px);
-            border-radius: 12px;
-            border-width: 1px;
-            border-color: Tema.linie;
-            background: Tema.suprafata;
-            drop-shadow-blur: 32px;
-            drop-shadow-color: #00000080;
-            TouchArea { }
-            VerticalLayout {
-                padding: 16px;
-                spacing: 10px;
-                HorizontalLayout {
-                    Text {
-                        text: Texte.alege-obiectul-din-instantaneu;
-                        font-family: Tema.font-ui;
-                        font-size: 14px;
-                        font-weight: 600;
-                        color: Tema.text;
-                        horizontal-stretch: 1;
-                        vertical-alignment: center;
-                    }
-                    Buton { text: Texte.inchide-esc; apasat => { root.inchide-alegerea-offline(); } }
-                }
-                Rectangle {
-                    vertical-stretch: 1;
-                    border-radius: 8px;
-                    border-width: 1px;
-                    border-color: Tema.linie-slaba;
-                    background: Tema.strat;
-                    ListView {
-                        for o[i] in root.offline-obiecte: Rectangle {
-                            height: 30px;
-                            background: rand.has-hover ? Tema.linie : transparent;
-                            HorizontalLayout {
-                                padding-left: 10px;
-                                padding-right: 10px;
-                                Text {
-                                    text: o;
-                                    font-family: Tema.font-mono;
-                                    font-size: 12px;
-                                    color: Tema.text;
-                                    vertical-alignment: center;
-                                    overflow: elide;
-                                }
-                            }
-                            rand := TouchArea { clicked => { root.alege-obiect-offline(i); } }
-                        }
                     }
                 }
             }

@@ -5221,12 +5221,6 @@ mod teste {
         let a = apeluri.clone();
         ui.on_testeaza(move |sursa| a.borrow_mut().push(format!("testeaza{sursa}")));
         let a = apeluri.clone();
-        ui.on_deschide_offline(move || a.borrow_mut().push("offline".into()));
-        let a = apeluri.clone();
-        ui.on_compara_offline(move |x, y| a.borrow_mut().push(format!("cmp{x}|{y}")));
-        let a = apeluri.clone();
-        ui.on_inchide_offline(move || a.borrow_mut().push("inchide".into()));
-        let a = apeluri.clone();
         ui.on_anuleaza(move || a.borrow_mut().push("anuleaza".into()));
         let a = apeluri.clone();
         ui.on_ignora_recenta(move |i| a.borrow_mut().push(format!("ignora{i}")));
@@ -5238,9 +5232,6 @@ mod teste {
         ui.on_alege_instantaneul(move |c| a.borrow_mut().push(format!("ales{c}")));
 
         ui.invoke_testeaza(true);
-        ui.invoke_deschide_offline();
-        ui.invoke_compara_offline("A".into(), "B".into());
-        ui.invoke_inchide_offline();
         ui.invoke_anuleaza();
         ui.invoke_ignora_recenta(2);
         ui.invoke_ajutor();
@@ -5250,9 +5241,6 @@ mod teste {
             *apeluri.borrow(),
             [
                 "testeazatrue",
-                "offline",
-                "cmpA|B",
-                "inchide",
                 "anuleaza",
                 "ignora2",
                 "ajutor",
@@ -5346,33 +5334,28 @@ mod teste {
         assert!(apasat, "„Schimba” din Setari schimba certificatul");
     }
 
-    /// Panoul de comparare offline: cele doua surse de pe fiecare parte
+    /// Ecranul de comparare offline: cele doua surse de pe fiecare parte
     /// („Fisier .sql", „Instantaneu .json") si alegerea obiectului din
-    /// instantaneu. Butoanele se cauta, nu se scriu la coordonate: panoul
+    /// instantaneu. Butoanele se cauta, nu se scriu la coordonate: ecranul
     /// se mai muta.
     #[test]
-    fn panoul_offline_are_cele_doua_surse_pe_fiecare_parte() {
-        use model_conectare::Conectare;
+    fn ecranul_offline_are_cele_doua_surse_pe_fiecare_parte() {
         use slint::platform::{PointerEventButton, WindowEvent};
         use slint::LogicalPosition;
         use std::cell::RefCell;
         use std::rc::Rc;
 
-        let ui = fereastra_conectare();
-        incarca_conectare(&ui, &Conectare::noua());
-        ui.set_offline(true);
+        let ui = fereastra_offline();
         ui.show().expect("fereastra se arata");
         ui.window().set_size(slint::PhysicalSize::new(1440, 900));
 
         let apeluri: Rc<RefCell<Vec<String>>> = Rc::default();
         let a = apeluri.clone();
-        ui.on_incarca_sql_offline(move |after| a.borrow_mut().push(format!("sql {after}")));
+        ui.on_incarca_sql(move |after| a.borrow_mut().push(format!("sql {after}")));
         let a = apeluri.clone();
-        ui.on_incarca_instantaneu_offline(move |after| {
-            a.borrow_mut().push(format!("instantaneu {after}"))
-        });
+        ui.on_incarca_instantaneu(move |after| a.borrow_mut().push(format!("instantaneu {after}")));
         let a = apeluri.clone();
-        ui.on_alege_obiect_offline(move |i| a.borrow_mut().push(format!("obiect {i}")));
+        ui.on_alege_obiectul(move |i| a.borrow_mut().push(format!("obiect {i}")));
 
         let clic = |x: f32, y: f32| {
             let position = LogicalPosition::new(x, y);
@@ -5388,29 +5371,24 @@ mod teste {
             });
         };
         // randul cu etichetele si butoanele e deasupra casetelor de cod; se
-        // baleiaza pe x, pe fiecare jumatate, pana raspunde fiecare buton
+        // baleiaza pe x si pe y, pe fiecare jumatate, pana raspunde fiecare
+        // buton: coordonatele exacte se muta la orice schimbare de antet
         let gaseste = |de_la: u32, pana: u32, ce: &str| -> bool {
             (de_la..pana).step_by(6).any(|x| {
-                for y in [237, 240, 244, 248, 252] {
+                (60..190).step_by(4).any(|y| {
                     clic(x as f32, y as f32);
-                    if apeluri.borrow().last().is_some_and(|u| u == ce) {
-                        return true;
-                    }
-                }
-                false
+                    apeluri.borrow().last().is_some_and(|u| u == ce)
+                })
             })
         };
+        assert!(gaseste(30, 710, "sql false"), "butonul de fisier pe Before");
         assert!(
-            gaseste(240, 720, "sql false"),
-            "butonul de fisier pe Before"
-        );
-        assert!(
-            gaseste(240, 720, "instantaneu false"),
+            gaseste(30, 710, "instantaneu false"),
             "butonul de instantaneu pe Before"
         );
-        assert!(gaseste(730, 1210, "sql true"), "butonul de fisier pe After");
+        assert!(gaseste(730, 1410, "sql true"), "butonul de fisier pe After");
         assert!(
-            gaseste(730, 1210, "instantaneu true"),
+            gaseste(730, 1410, "instantaneu true"),
             "butonul de instantaneu pe After"
         );
 
@@ -5419,8 +5397,8 @@ mod teste {
             .iter()
             .map(|x| slint::SharedString::from(*x))
             .collect();
-        ui.set_offline_obiecte(slint::ModelRc::new(slint::VecModel::from(obiecte)));
-        ui.set_offline_alege_obiect(true);
+        ui.set_obiecte(slint::ModelRc::new(slint::VecModel::from(obiecte)));
+        ui.set_alege_obiect(true);
         apeluri.borrow_mut().clear();
         let ales = (260..640).step_by(6).any(|y| {
             clic(720.0, y as f32);
@@ -5477,6 +5455,15 @@ mod teste {
         assert_eq!(eticheta_baze(&p, texte::Limba::Romana), "C1, C2");
         p.alese.push("C3".into());
         assert_eq!(eticheta_baze(&p, texte::Limba::Romana), "3 baze");
+    }
+
+    fn fereastra_offline() -> FereastraOffline {
+        let w = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        let _ = slint::platform::set_platform(Box::new(Platforma(w)));
+        let ui = FereastraOffline::new().expect("fereastra de test");
+        aplica_tema(&ui, Mod::Luminos);
+        aplica_limba(&ui, texte::Limba::default());
+        ui
     }
 
     fn fereastra_conectare() -> FereastraConectare {

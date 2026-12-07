@@ -195,10 +195,13 @@ fn main() {
         });
     fereastra.set_size(slint::PhysicalSize::new(w, h));
     ui.set_scund((h as f32 / factor) < 820.0);
-    // `--offline`: panoul de comparare offline (doua texte lipite), ca in
-    // macheta `cercetare/machete/zone/` — se deschide din bara laterala
+    // `--offline`: ecranul de comparare offline (doua texte lipite), ca in
+    // macheta `cercetare/machete/zone/` — se alege din bara laterala
     if a.iter().any(|x| x == "--offline") {
-        ui.set_offline(true);
+        let off = gmotion_fereastra::FereastraOffline::din(
+            gmotion_fereastra::AreAplicatie::aplicatie(&ui),
+        );
+        off.show().expect("ecranul offline se arata");
         // `--obiecte`: lista de obiecte a unui instantaneu, peste panou
         if a.iter().any(|x| x == "--obiecte") {
             let obiecte: Vec<slint::SharedString> = [
@@ -212,10 +215,10 @@ fn main() {
             .iter()
             .map(|x| slint::SharedString::from(*x))
             .collect();
-            ui.set_offline_obiecte(slint::ModelRc::new(slint::VecModel::from(obiecte)));
-            ui.set_offline_alege_obiect(true);
+            off.set_obiecte(slint::ModelRc::new(slint::VecModel::from(obiecte)));
+            off.set_alege_obiect(true);
         }
-        ui.set_offline_sursa(
+        off.set_sursa(
             "CREATE PROCEDURE dbo.Factura_Validare\n    @IdFactura INT,\n    @Plafon MONEY = 5000\nAS\nBEGIN\n    SET NOCOUNT ON;\n\n    -- plafonul vine din parametrul procedurii\n    DECLARE @Limita MONEY = @Plafon;\n\n    SELECT f.Id, f.Total, f.DataEmitere\n    FROM dbo.Factura f\n    WHERE f.Total <= @Limita\n      AND f.Id = @IdFactura;\nEND".into(),
         );
     }

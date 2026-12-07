@@ -216,6 +216,11 @@ pub struct Stare {
     /// Cate comparari s-au primit: fereastra reafiseaza banda ascunsa cand
     /// numarul se schimba.
     pub comparari: u64,
+    /// Ecranul de comparare offline e deschis (doua texte lipite, fara
+    /// server). Sta aici, nu in fereastra: `ecran_tinta` il citeste, si tot
+    /// el decide ce se vede (etapa 41 — pana atunci era o fereastra care
+    /// plutea peste conectare).
+    pub offline: bool,
     /// Revizuirea si textele finale de la ultima citire / salvare: baza
     /// unirii in trei cai cu ce a scris intre timp `gmotion` din linia de
     /// comanda. Fara ea, prima autosalvare a ferestrei stergea marcajele
@@ -325,8 +330,10 @@ pub enum EcranAplicatie {
     Intrare,
     /// o zona declarata, inca neimplementata
     Curand,
-    /// formularul de conectare (sau al Kit SQL / Upgrade), si panoul offline
+    /// formularul de conectare (sau al Kit SQL / Upgrade)
     Conectare,
+    /// compararea a doua texte lipite, fara server
+    Offline,
     Lista,
     Editor,
     Deploy,
@@ -368,6 +375,7 @@ impl Stare {
             script: None,
             upgrade: None,
             comparari: 0,
+            offline: false,
             salvate_ultima: Default::default(),
             folder_deploy: None,
             verificare: None,
@@ -1222,14 +1230,17 @@ impl Stare {
     /// traia doar in bucla de desenare, deci o redesenare pierduta lasa
     /// aplicatia pe formular dupa o comparare reusita, si trebuia apasat
     /// Compara a doua oara (raportat de Mihai; nereprodus pe instantaneu).
-    pub fn ecran_tinta(&self, panou_offline: bool) -> EcranAplicatie {
+    pub fn ecran_tinta(&self) -> EcranAplicatie {
         if self.app.is_none() && self.meniu.unde == crate::meniu::Pornire::Intrare {
             return EcranAplicatie::Intrare;
         }
         if self.app.is_none() && self.meniu.in_curand().is_some() {
             return EcranAplicatie::Curand;
         }
-        if self.arata_formularul() || panou_offline {
+        if self.offline {
+            return EcranAplicatie::Offline;
+        }
+        if self.arata_formularul() {
             return EcranAplicatie::Conectare;
         }
         match self.app.as_ref().map(|a| a.ecran()) {
@@ -1928,22 +1939,24 @@ mod teste {
         let (mut s, d) = stare("ecran-tinta");
         // intrarea s-a terminat (ca dupa pasii de pornire)
         s.meniu.sari_intrarea();
-        assert_eq!(s.ecran_tinta(false), EcranAplicatie::Conectare);
+        assert_eq!(s.ecran_tinta(), EcranAplicatie::Conectare);
         s.compara();
         assert_eq!(
-            s.ecran_tinta(false),
+            s.ecran_tinta(),
             EcranAplicatie::Conectare,
             "cat ruleaza, formularul cu progresul"
         );
         asteapta(&mut s);
         assert_eq!(
-            s.ecran_tinta(false),
+            s.ecran_tinta(),
             EcranAplicatie::Lista,
             "o singura apasare pe Compara duce in lista"
         );
-        // panoul offline deschis peste conectare castiga, oricate comparari
-        // ar fi incarcate
-        assert_eq!(s.ecran_tinta(true), EcranAplicatie::Conectare);
+        // ecranul de comparare offline castiga, oricate comparari ar fi
+        // incarcate: omul a cerut zona lui din bara
+        s.offline = true;
+        assert_eq!(s.ecran_tinta(), EcranAplicatie::Offline);
+        s.offline = false;
         std::fs::remove_dir_all(&d).ok();
     }
 
@@ -1953,23 +1966,23 @@ mod teste {
     fn ecranul_cerut_urmeaza_starea() {
         let (mut s, d) = stare("ecran-tinta-restul");
         assert_eq!(
-            s.ecran_tinta(false),
+            s.ecran_tinta(),
             EcranAplicatie::Intrare,
             "pana nu se termina pasii de pornire"
         );
         s.meniu.sari_intrarea();
         // o zona declarata, inca neimplementata
         s.meniu.deschide_id("analiza-initiala");
-        assert_eq!(s.ecran_tinta(false), EcranAplicatie::Curand);
+        assert_eq!(s.ecran_tinta(), EcranAplicatie::Curand);
         s.meniu.deschide_id("conexiuni");
-        assert_eq!(s.ecran_tinta(false), EcranAplicatie::Conectare);
+        assert_eq!(s.ecran_tinta(), EcranAplicatie::Conectare);
         let r = comparata(&s);
         s.primeste_compararea(r);
-        assert_eq!(s.ecran_tinta(false), EcranAplicatie::Lista);
+        assert_eq!(s.ecran_tinta(), EcranAplicatie::Lista);
         s.app.as_mut().unwrap().comanda(Comanda::Deschide);
-        assert_eq!(s.ecran_tinta(false), EcranAplicatie::Editor);
+        assert_eq!(s.ecran_tinta(), EcranAplicatie::Editor);
         s.app.as_mut().unwrap().comanda(Comanda::InapoiLaLista);
-        assert_eq!(s.ecran_tinta(false), EcranAplicatie::Lista);
+        assert_eq!(s.ecran_tinta(), EcranAplicatie::Lista);
         std::fs::remove_dir_all(&d).ok();
     }
 
