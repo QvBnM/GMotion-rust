@@ -58,6 +58,16 @@ pub struct Paleta {
     pub suprafata: Culoare,
     /// un nivel deasupra suprafetei: rand peste care treci, buton secundar
     pub strat: Culoare,
+    /// butonul / randul **apasat**, o treapta peste `strat`. Pana pe
+    /// 2026-12-07 apasarea folosea `mod_fundal` (chihlimbarul starii
+    /// „modificat"): pe fundal luminos iesea un galben care nu insemna nimic.
+    pub apasat: Culoare,
+    /// inelul de focus (Tab, camp activ): se vede pe orice fundal al temei
+    pub contur_focus: Culoare,
+    /// fundul zonelor „sapate" in material (`Sapat.adanc` din `.slint`)
+    pub sapat_adanc: Culoare,
+    /// muchia fina a zonei sapate (`Sapat.muchie`)
+    pub sapat_muchie: Culoare,
     /// zona de cod; panoul Baza din editor
     pub cod_fundal: Culoare,
     /// panoul Sursa din editor (doar citire)
@@ -169,6 +179,10 @@ pub const INTUNECAT: Paleta = Paleta {
     fundal: 0x0d1120,
     suprafata: 0x151a2e,
     strat: 0x1d2440,
+    apasat: 0x222a4a,
+    contur_focus: 0xffb547,
+    sapat_adanc: 0x0e1222,
+    sapat_muchie: 0x070a14,
     cod_fundal: 0x0f1424,
     panou_sursa: 0x131930,
     cap_sursa: 0x1a2038,
@@ -216,58 +230,77 @@ pub const INTUNECAT: Paleta = Paleta {
     s_comentariu: 0x8a93b8,
 };
 
-/// Fondul alb al panzei; starile mai inchise, ca sa treaca contrastul.
+/// Paleta modului luminos. **Nu e inversul celei intunecate** (Mihai,
+/// 2026-12-07: „pe Light nu arata foarte bine, trebuie facuta o paleta
+/// diferita"): pe fundal deschis ochiul separa suprafetele mult mai greu
+/// decat pe unul inchis, deci treptele sunt mai departate decat ar sugera
+/// simetria cu modul intunecat.
+///
+/// Regulile paletei:
+/// - trei trepte de suprafata care se vad una langa alta: panza `fundal`
+///   (cenusiu-albastru), cardurile `suprafata` (alb) si `strat` (treapta de
+///   hover / buton secundar). Inainte erau `f4f5f8` / `ffffff` / `eceef3`,
+///   adica sub 4% luminanta diferenta intre ele: cardurile pluteau pe nimic
+///   si hover-ul nu se vedea.
+/// - contururi vizibile: `linie` e un cenusiu adevarat, nu o umbra de alb.
+/// - `apasat` e o treapta sub `strat`, nu chihlimbarul starii „modificat".
+/// - textul: trei trepte distincte (`text`, `text_secundar`, `text_tert`),
+///   toate peste 4,5:1 pe `fundal`, `suprafata` si `strat` (testul de
+///   contrast le verifica).
 pub const LUMINOS: Paleta = Paleta {
-    fundal: 0xf4f5f8,
+    fundal: 0xe8ebf2,
     suprafata: 0xffffff,
-    strat: 0xeceef3,
+    strat: 0xdde3ee,
+    apasat: 0xccd5e5,
+    contur_focus: 0x8a5300,
+    sapat_adanc: 0xf4f7fc,
+    sapat_muchie: 0xc9d1e0,
     cod_fundal: 0xffffff,
-    panou_sursa: 0xf4f5f8,
-    cap_sursa: 0xeceef3,
-    cap_baza: 0xf6f0fd,
-    contur_baza: 0xd9c6f3,
-    linie: 0xe3e6ec,
-    linie_slaba: 0xeef0f3,
-    text: 0x0f1115,
-    text_secundar: 0x4f5561,
-    text_tert: 0x5f6572,
-    selectie: 0x1c2640,
+    panou_sursa: 0xf4f6fb,
+    cap_sursa: 0xe4e9f3,
+    cap_baza: 0xf1e8fd,
+    contur_baza: 0xa779e2,
+    linie: 0xc3cbdb,
+    linie_slaba: 0xdee4ee,
+    text: 0x0e1118,
+    text_secundar: 0x3f4859,
+    text_tert: 0x51596c,
+    selectie: 0x24365f,
     pe_selectie: 0xffffff,
-    accent: 0xf5a524,
+    accent: 0xf0a01a,
     pe_accent: 0x1a1200,
-    accent_text: 0x8f5b00,
-    tine: 0x7828c8,
+    accent_text: 0x87540a,
+    tine: 0x6d20bd,
     pe_tine: 0xffffff,
-    mod_text: 0x8f5b00,
-    mod_fundal: 0xfdf1dc,
-    mod_bara: 0xf5a524,
-    mod_inlinie: 0xfbd9a3,
-    add_text: 0x0f6a37,
-    add_fundal: 0xdcf7e8,
-    add_bara: 0x17c964,
-    add_inlinie: 0xa7eac4,
-    del_text: 0xc40e4a,
-    del_fundal: 0xfee5ee,
-    del_bara: 0xf31260,
-    del_inlinie: 0xfdd0df,
-    set_bara: 0x5b5fd6,
-    ident: 0xe3e6ec,
-    before: 0xb45309,
-    after: 0x0e7490,
-    ok: 0x047857,
-    harta_mod: 0xeb9a1f,
-    harta_add: 0x17a56b,
-    harta_del: 0xe23d55,
-    harta_gol: 0xe1e5ec,
+    mod_text: 0x87540a,
+    mod_fundal: 0xfdefd4,
+    mod_bara: 0xef9d0b,
+    mod_inlinie: 0xf7cf90,
+    add_text: 0x0a5e30,
+    add_fundal: 0xd6f5e3,
+    add_bara: 0x12b85c,
+    add_inlinie: 0x96e2b8,
+    del_text: 0xb30c43,
+    del_fundal: 0xfddfe9,
+    del_bara: 0xe6115a,
+    del_inlinie: 0xfac3d6,
+    set_bara: 0x4f53cf,
+    ident: 0xd3dae7,
+    before: 0xa14708,
+    after: 0x0a6781,
+    ok: 0x046c4e,
+    harta_mod: 0xdf8f12,
+    harta_add: 0x119962,
+    harta_del: 0xd93650,
+    harta_gol: 0xd7dde9,
     hasura_a: 0xffffff,
-    hasura_b: 0xeef0f3,
-    s_cuvant: 0x7828c8,
-    s_sir: 0xa83709,
-    s_numar: 0xa83709,
-    s_variabila: 0x005ac6,
-    s_comentariu: 0x5f6572,
-};
-// --- tipografie: Geist si Geist Mono (SIL OFL 1.1, `fonturi/LICENSE-OFL-1.1-Geist.txt`)
+    hasura_b: 0xeaeef6,
+    s_cuvant: 0x6d20bd,
+    s_sir: 0x9c3207,
+    s_numar: 0x9c3207,
+    s_variabila: 0x0053b8,
+    s_comentariu: 0x51596c,
+}; // --- tipografie: Geist si Geist Mono (SIL OFL 1.1, `fonturi/LICENSE-OFL-1.1-Geist.txt`)
 pub const FONT_UI: &str = "Geist";
 pub const FONT_MONO: &str = "Geist Mono";
 
@@ -305,6 +338,7 @@ mod teste {
         ("text pe fundal", |p| p.text, |p| p.fundal),
         ("text pe suprafata", |p| p.text, |p| p.suprafata),
         ("text pe strat", |p| p.text, |p| p.strat),
+        ("text pe apasat", |p| p.text, |p| p.apasat),
         ("text pe cod", |p| p.text, |p| p.cod_fundal),
         ("text pe panoul sursa", |p| p.text, |p| p.panou_sursa),
         ("text pe capul sursei", |p| p.text, |p| p.cap_sursa),
@@ -322,6 +356,7 @@ mod teste {
             |p| p.suprafata,
         ),
         ("secundar pe strat", |p| p.text_secundar, |p| p.strat),
+        ("secundar pe apasat", |p| p.text_secundar, |p| p.apasat),
         ("secundar pe cod", |p| p.text_secundar, |p| p.cod_fundal),
         (
             "secundar pe panoul sursa",
@@ -341,6 +376,7 @@ mod teste {
         ("tert pe fundal", |p| p.text_tert, |p| p.fundal),
         ("tert pe suprafata", |p| p.text_tert, |p| p.suprafata),
         ("tert pe strat", |p| p.text_tert, |p| p.strat),
+        ("tert pe apasat", |p| p.text_tert, |p| p.apasat),
         ("tert pe cod", |p| p.text_tert, |p| p.cod_fundal),
         ("tert pe panoul sursa", |p| p.text_tert, |p| p.panou_sursa),
         // in interiorul unui bloc diferit, numarul de linie ia culoarea blocului
@@ -515,6 +551,48 @@ mod teste {
     ];
 
     const MODURI: [(&str, &Paleta); 2] = [("intunecat", &INTUNECAT), ("luminos", &LUMINOS)];
+
+    /// Cat trebuie sa difere doua suprafete vecine ca sa se vada una pe
+    /// alta, ca **raport de contrast** (nu ca diferenta de luminanta: pe
+    /// fundal inchis luminanta e aproape plata, si orice prag absolut ar
+    /// cere in modul intunecat trepte care l-ar face cenusiu).
+    ///
+    /// Pe paleta luminoasa de pana la 2026-12-07 cardul pe panza era la
+    /// 1,017 si hover-ul pe card la 1,037 — adica nimic: cardurile pluteau
+    /// si hover-ul nu se vedea („pe Light nu arata foarte bine"). 1,06 e
+    /// pragul de la care treapta se distinge si pe un LCD de birou, si il
+    /// trec amandoua paletele.
+    const PAS_SUPRAFATA: f64 = 1.06;
+
+    /// Treptele de suprafata, si cine trebuie sa se vada peste cine.
+    /// `fundal` e panza, `suprafata` cardul de pe ea, `strat` randul sub
+    /// mouse, `apasat` randul in timpul clicului. Zonele „sapate" nu sunt
+    /// aici: in modul intunecat adancimea lor vine din umbra interioara, nu
+    /// din culoarea fundului (`Sapat` in `comune.slint`).
+    const TREPTE: &[(&str, Jeton, Jeton)] = &[
+        ("cardul pe panza", |p| p.suprafata, |p| p.fundal),
+        ("hover-ul pe card", |p| p.strat, |p| p.suprafata),
+        ("apasarea pe hover", |p| p.apasat, |p| p.strat),
+        ("conturul pe card", |p| p.linie, |p| p.suprafata),
+    ];
+
+    #[test]
+    fn treptele_de_suprafata_se_vad_una_pe_alta_in_ambele_moduri() {
+        let mut cazute = Vec::new();
+        for (m, p) in MODURI {
+            for &(nume, a, b) in TREPTE {
+                let pas = contrast(a(p), b(p));
+                if pas < PAS_SUPRAFATA {
+                    cazute.push(format!("{m}: {nume}: {pas:.3} (minim {PAS_SUPRAFATA})"));
+                }
+            }
+        }
+        assert!(
+            cazute.is_empty(),
+            "trepte de suprafata care nu se vad:\n{}",
+            cazute.join("\n")
+        );
+    }
 
     #[test]
     fn fiecare_pereche_text_fundal_trece_contrastul_aa_in_ambele_moduri() {

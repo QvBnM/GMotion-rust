@@ -574,7 +574,7 @@ component RandTabel inherits Rectangle {
                     border-radius: 6px;
                     border-width: 1px;
                     border-color: zd.has-hover ? Tema.accent : Tema.linie;
-                    background: zd.pressed ? Tema.mod-fundal : zd.has-hover ? Tema.strat : transparent;
+                    background: zd.pressed ? Tema.apasat : zd.has-hover ? Tema.strat : transparent;
                     animate background, border-color { duration: 90ms; }
                     td := Text { text: Texte.deschide-scurt; font-family: Tema.font-ui; font-size: 11.5px; font-weight: 600; color: zd.has-hover ? Tema.accent-text : Tema.text-secundar; }
                     zd := TouchArea { mouse-cursor: pointer; clicked => { root.deschide(); } }
@@ -589,7 +589,7 @@ component RandTabel inherits Rectangle {
                     border-radius: 6px;
                     border-width: 1px;
                     border-color: zt.has-hover ? Tema.accent : Tema.linie;
-                    background: zt.pressed ? Tema.mod-fundal : zt.has-hover ? Tema.strat : transparent;
+                    background: zt.pressed ? Tema.apasat : zt.has-hover ? Tema.strat : transparent;
                     animate background, border-color { duration: 90ms; }
                     Text { text: "+"; font-family: Tema.font-ui; font-size: 14px; font-weight: 600; color: zt.has-hover ? Tema.accent-text : Tema.text-secundar; }
                     zt := ZonaSfat { mouse-cursor: pointer; sfat: Texte.deschide-tab-nou; clicked => { root.deschide-tab-nou(); } }
@@ -1401,7 +1401,7 @@ export component FereastraLista inherits Rectangle {
                             border-radius: 15px;
                             border-width: 1px;
                             border-color: zrf.has-hover ? Tema.accent : Tema.linie;
-                            background: zrf.pressed ? Tema.mod-fundal : zrf.has-hover ? Tema.strat : transparent;
+                            background: zrf.pressed ? Tema.apasat : zrf.has-hover ? Tema.strat : transparent;
                             animate background, border-color { duration: 90ms; }
                             rf := Text { text: Texte.reseteaza-filtrele; font-family: Tema.font-ui; font-size: 12.5px; font-weight: 500; color: zrf.has-hover ? Tema.accent-text : Tema.text-secundar; vertical-alignment: center; }
                             zrf := ZonaSfat {

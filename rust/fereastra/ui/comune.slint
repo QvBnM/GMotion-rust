@@ -344,6 +344,13 @@ export global Tema {
     in-out property <bool> intunecat;
     in-out property <color> fundal;
     in-out property <color> strat;
+    // starile unui buton / rand: `strat` sub mouse, `apasat` in timpul
+    // clicului, `contur-focus` inelul de focus
+    in-out property <color> apasat;
+    in-out property <color> contur-focus;
+    // zonele „sapate" in material (vezi globalul `Sapat`)
+    in-out property <color> sapat-adanc;
+    in-out property <color> sapat-muchie;
     in-out property <color> panou-sursa;
     in-out property <color> cap-sursa;
     in-out property <color> cap-baza;
@@ -468,9 +475,12 @@ export component Chevron inherits Path {
 // (`Tema.suprafata`), iar zonele de continut sunt sapate in el — mai adanci,
 // cu umbra interioara egala pe toate laturile si o muchie fina.
 export global Sapat {
-    out property <color> adanc: Tema.intunecat ? #0e1222 : #eef0f5;
-    out property <color> umbra: Tema.intunecat ? #00000070 : #0f11151c;
-    out property <color> muchie: Tema.intunecat ? #070a14 : #d3d8e2;
+    // `adanc` si `muchie` vin din paleta (`jetoane.rs`), ca orice culoare
+    // opaca: aici erau scrise de mana si divergeau de ea. `umbra` ramane
+    // aici fiindca are transparenta, iar paleta tine doar culori opace.
+    out property <color> adanc: Tema.sapat-adanc;
+    out property <color> umbra: Tema.intunecat ? #00000070 : #0f111526;
+    out property <color> muchie: Tema.sapat-muchie;
 }
 export component Interior inherits Rectangle {
     in property <length> raza: 14px;

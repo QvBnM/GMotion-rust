@@ -1,6 +1,6 @@
 # gmotion-fereastra
 
-<!-- api-hash: e5b572cd42b83b2c -->
+<!-- api-hash: ad942b361aa6c0d6 -->
 
 ## Rol
 
@@ -120,7 +120,7 @@ in Slint, pentru exemple si probe.
 | `incarca_editarea(ui, &StareEditare)` | starea editarii in editor: omis, text final, Ctrl+Z, modul ghidat, ce copiaza „Copiaza" |
 | `model_editor::diferenta_fiecarui_rand(model)` | a cata diferenta e fiecare rand (bara mai lata pe cea curenta) |
 | `ModelEditor`, `Rand`, `Parte`, `Bucata`, `Sintaxa`, `Stare`, `RandAfisat` | modelul |
-| `jetoane::{Paleta, INTUNECAT, LUMINOS, contrast}` | cele doua palete, cu aceleasi jetoane, si contrastul WCAG |
+| `jetoane::{Paleta, INTUNECAT, LUMINOS, contrast}` | cele doua palete, cu aceleasi jetoane, si contrastul WCAG. `apasat` (randul in timpul clicului), `contur_focus`, `sapat_adanc` si `sapat_muchie` sunt jetoane ca oricare altul: pana pe 2026-12-07 erau scrise de mana in `.slint` si divergeau de paleta |
 | `Mod` (`jetoane::Mod`) | intunecat / luminos; `paleta()`, `din_nume("intunecat")`, `nume()`; implicit intunecat |
 | `EditorDiferente` (Slint) | fereastra editorului |
 | `Tema` (global Slint) | culorile si fonturile, puse din Rust |
