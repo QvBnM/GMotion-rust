@@ -66,5 +66,8 @@ din fereastra. Merge-ul ramane editorul existent (un singur editor).
   textele fara comentarii / hinturi, iar lista cu ele; aliniat (o singura
   regula). Ramase: dialogul pachetului si coloana clasei (decizii in
   `cercetare/machete/etapa-40/README.md`), textele verificarilor in engleza.
+- **2026-12-07** Verificarile in limba ferestrei (`verifica_in`); starea
+  UPGRADE se tine in `RezultatUpgrade`, verificarile se fac la afisare, ca
+  schimbarea limbii sa le traduca. Capturile refacute.
 
 ## Ce a iesit altfel decat planul

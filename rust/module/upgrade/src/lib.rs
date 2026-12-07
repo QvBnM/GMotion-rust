@@ -21,7 +21,7 @@ pub use export::csv;
 pub use modul::ModulUpgrade;
 pub use pachet::{construieste, verifica_pachet, IntrarePachet, Manifest, Pachet};
 pub use valuri::{secunde, valuri, Praguri, Val};
-pub use verificari::{porturi, verifica, Nivel, Verificare, PORTURI};
+pub use verificari::{porturi, verifica, verifica_in, Nivel, Verificare, PORTURI};
 
 /// Numele modulului in registru si in spatiul de nume al sesiunilor.
 pub const NUME: &str = "upgrade";

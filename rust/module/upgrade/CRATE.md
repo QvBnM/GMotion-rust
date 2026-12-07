@@ -1,6 +1,6 @@
 # gmotion-modul-upgrade
 
-<!-- api-hash: 4cc9d7a7b7a61ecb -->
+<!-- api-hash: 125e07925da4267c -->
 
 ## Rol
 
@@ -33,7 +33,7 @@ Analiza si ordinea etapelor: `cercetare/upgrade-analiza.md`.
 |---|---|
 | `valuri` | `Praguri` (`minim_obiecte` 50, `gol_maxim_s` 120), `valuri(date, praguri) -> Vec<Val>`, `Val::contine(data)`, `secunde(data)` (`AAAA-LL-ZZ HH:MM:SS` -> secunde de la 1970) |
 | `clasificare` | `analizeaza(martor, ev_martor, upgrade, ev_upgrade, praguri) -> Analiza`; `Analiza` (`randuri`, `valuri_martor`, `valuri_upgrade`, `valuri_custom_martor`, `evenimente_*`, `excluse_replicare`, `fara_data`, `numaratoare()`, `conflicte()`); `Rand` (`id`, `tip`, `clasa`, `motive`, `modificat_*`, `programe_noi`); `Clasa` (`TOATE`, `eticheta`, `cere_lucru`); `DEPLOYER` |
-| `verificari` | `verifica(stare) -> Vec<Verificare>` (colatii, triggerele active pe `Document` / `DocumentDetail`, ordinea `ORDINE_PRIMUL` din `11_trigger_order.sql`, `LicensingServer` = `host:15151`), `porturi(gazda, rezultate)`; `Verificare` (`cod` stabil, `titlu`, `nivel`, `detaliu`), `Nivel` (`Ok` / `Avertizare` / `Eroare`), `PORTURI`, `COLATIE`, `PORT_LICENTA`, `TABELE_TRIGGERE` |
+| `verificari` | `verifica(stare) -> Vec<Verificare>` (in romana; `verifica_in(stare, limba)` in limba data, aceleasi coduri si niveluri) (colatii, triggerele active pe `Document` / `DocumentDetail`, ordinea `ORDINE_PRIMUL` din `11_trigger_order.sql`, `LicensingServer` = `host:15151`), `porturi(gazda, rezultate)`; `Verificare` (`cod` stabil, `titlu`, `nivel`, `detaliu`), `Nivel` (`Ok` / `Avertizare` / `Eroare`), `PORTURI`, `COLATIE`, `PORT_LICENTA`, `TABELE_TRIGGERE` |
 | `export` | `csv(analiza) -> Vec<u8>`: BOM, `;`, un rand pe obiect, campurile prin `gmotion_platforma::csv` |
 | `pachet` | `construieste(IntrarePachet) -> Pachet` (fisierele in ordinea din ghid + `Manifest`), `verifica_pachet(manifest, gasite) -> Vec<ProblemaPachet>` (`Lipsa` / `Schimbat` / `InPlus`), `amprenta(octeti)` (SHA-256 hex); `Fisier`, `FelPas`, `PasManifest`, `FisierManifest`, `VERSIUNE_MANIFEST`, `MANIFEST`, `DIR_REFACUTE`, `DIR_SCRIPTURI` |
 | `modul` | `ModulUpgrade` — declaratia catre `Registru` (`upgrade/analiza`, `upgrade/verifica`, cerinte `DouaCuMapare`) |

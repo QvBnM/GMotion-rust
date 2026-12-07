@@ -6,6 +6,7 @@
 //! raportul sa fie ignorat). Fiecare verificare are un cod stabil si un motiv,
 //! ca din raport sa se vada ce s-a decis si pe ce.
 
+use gmotion_core::Limba;
 use gmotion_db::StareUpgrade;
 use serde::{Deserialize, Serialize};
 
@@ -117,15 +118,21 @@ fn v(cod: &str, titlu: &str, nivel: Nivel, detaliu: impl Into<String>) -> Verifi
 
 /// Primele `n` elemente, despartite prin virgula, plus cate au ramas: un
 /// rand de raport nu trebuie sa devina un paragraf.
-fn scurt(lista: &[String], n: usize) -> String {
+fn scurt(l: Limba, lista: &[String], n: usize) -> String {
     if lista.len() <= n {
         lista.join(", ")
     } else {
-        format!("{} si inca {}", lista[..n].join(", "), lista.len() - n)
+        format!(
+            "{} {} {}",
+            lista[..n].join(", "),
+            l.alege("si inca", "and"),
+            lista.len() - n
+        )
     }
 }
 
-fn colatie(cod: &str, titlu: &str, gasita: &str) -> Verificare {
+fn colatie(l: Limba, cod: &str, titlu: &str, gasita: &str) -> Verificare {
+    let ceruta = l.alege("ceruta", "required");
     if gasita.eq_ignore_ascii_case(COLATIE) {
         v(cod, titlu, Nivel::Ok, gasita)
     } else if gasita.is_empty() {
@@ -133,28 +140,49 @@ fn colatie(cod: &str, titlu: &str, gasita: &str) -> Verificare {
             cod,
             titlu,
             Nivel::Eroare,
-            format!("necunoscuta; ceruta {COLATIE}"),
+            format!("{}; {ceruta} {COLATIE}", l.alege("necunoscuta", "unknown")),
         )
     } else {
         v(
             cod,
             titlu,
             Nivel::Eroare,
-            format!("{gasita}; ceruta {COLATIE}"),
+            format!("{gasita}; {ceruta} {COLATIE}"),
         )
     }
 }
 
-/// Verificarile pe starea unei baze, in ordinea din raport.
+/// Verificarile pe starea unei baze, in ordinea din raport, in romana (ca
+/// in `cli`).
 pub fn verifica(stare: &StareUpgrade) -> Vec<Verificare> {
+    verifica_in(stare, Limba::Romana)
+}
+
+/// Ca [`verifica`], cu titlurile si motivele in limba data (fereastra).
+/// Codurile si nivelurile nu depind de limba.
+pub fn verifica_in(stare: &StareUpgrade, l: Limba) -> Vec<Verificare> {
     let mut out = vec![
         colatie(
+            l,
             "colatie_server",
-            "Colatia serverului",
+            l.alege("Colatia serverului", "Server collation"),
             &stare.colatie_server,
         ),
-        colatie("colatie_baza", "Colatia bazei", &stare.colatie_baza),
+        colatie(
+            l,
+            "colatie_baza",
+            l.alege("Colatia bazei", "Database collation"),
+            &stare.colatie_baza,
+        ),
     ];
+    let titlu_tr = l.alege(
+        "Triggere active pe Document / DocumentDetail",
+        "Active triggers on Document / DocumentDetail",
+    );
+    let titlu_ord = l.alege(
+        "Ordinea triggerelor (11_trigger_order)",
+        "Trigger order (11_trigger_order)",
+    );
 
     // triggerele de pe Document / DocumentDetail, reactivate dupa deployer
     let pe_tabele: Vec<_> = stare
@@ -175,25 +203,34 @@ pub fn verifica(stare: &StareUpgrade) -> Vec<Verificare> {
     out.push(if pe_tabele.is_empty() {
         v(
             "triggere_document",
-            "Triggere active pe Document / DocumentDetail",
+            titlu_tr,
             Nivel::Avertizare,
-            "niciun trigger pe dbo.Document / dbo.DocumentDetail: e o baza CharismaERP?",
+            l.alege(
+                "niciun trigger pe dbo.Document / dbo.DocumentDetail: e o baza CharismaERP?",
+                "no trigger on dbo.Document / dbo.DocumentDetail: is this a CharismaERP database?",
+            ),
         )
     } else if dezactivate.is_empty() {
         v(
             "triggere_document",
-            "Triggere active pe Document / DocumentDetail",
+            titlu_tr,
             Nivel::Ok,
-            format!("{} triggere, toate active", pe_tabele.len()),
+            format!(
+                "{} {}",
+                pe_tabele.len(),
+                l.alege("triggere, toate active", "triggers, all active")
+            ),
         )
     } else {
         v(
             "triggere_document",
-            "Triggere active pe Document / DocumentDetail",
+            titlu_tr,
             Nivel::Eroare,
             format!(
-                "dezactivate: {} (ENABLE TRIGGER ALL dupa deployer)",
-                scurt(&dezactivate, 5)
+                "{}: {} (ENABLE TRIGGER ALL {})",
+                l.alege("dezactivate", "disabled"),
+                scurt(l, &dezactivate, 5),
+                l.alege("dupa deployer", "after the deployer")
             ),
         )
     });
@@ -223,82 +260,109 @@ pub fn verifica(stare: &StareUpgrade) -> Vec<Verificare> {
     out.push(if !gresite.is_empty() {
         v(
             "ordine_triggere",
-            "Ordinea triggerelor (11_trigger_order)",
+            titlu_ord,
             Nivel::Eroare,
             format!(
-                "nu sunt First: {} (ruleaza 11_trigger_order.sql){}",
-                scurt(&gresite, 5),
+                "{}: {} ({} 11_trigger_order.sql){}",
+                l.alege("nu sunt First", "not First"),
+                scurt(l, &gresite, 5),
+                l.alege("ruleaza", "run"),
                 if lipsa.is_empty() {
                     String::new()
                 } else {
-                    format!("; lipsesc: {}", scurt(&lipsa, 5))
+                    format!(
+                        "; {}: {}",
+                        l.alege("lipsesc", "missing"),
+                        scurt(l, &lipsa, 5)
+                    )
                 }
             ),
         )
     } else if lipsa.len() == total {
         v(
             "ordine_triggere",
-            "Ordinea triggerelor (11_trigger_order)",
+            titlu_ord,
             Nivel::Avertizare,
-            "niciunul din triggerele din 11_trigger_order nu exista pe baza",
+            l.alege(
+                "niciunul din triggerele din 11_trigger_order nu exista pe baza",
+                "none of the triggers in 11_trigger_order exists on the database",
+            ),
         )
     } else if !lipsa.is_empty() {
         v(
             "ordine_triggere",
-            "Ordinea triggerelor (11_trigger_order)",
+            titlu_ord,
             Nivel::Avertizare,
             format!(
-                "{} din {total} sunt First; lipsesc: {}",
+                "{} {} {total} {}; {}: {}",
                 total - lipsa.len(),
-                scurt(&lipsa, 5)
+                l.alege("din", "of"),
+                l.alege("sunt First", "are First"),
+                l.alege("lipsesc", "missing"),
+                scurt(l, &lipsa, 5)
             ),
         )
     } else {
         v(
             "ordine_triggere",
-            "Ordinea triggerelor (11_trigger_order)",
+            titlu_ord,
             Nivel::Ok,
-            format!("toate {total} sunt First"),
+            match l {
+                Limba::Romana => format!("toate {total} sunt First"),
+                Limba::Engleza => format!("all {total} are First"),
+            },
         )
     });
 
-    out.push(licenta(stare.licensing_server.as_deref()));
+    out.push(licenta(l, stare.licensing_server.as_deref()));
     out
 }
 
 /// `LicensingServer` trebuie sa fie `host:15151`.
-fn licenta(valoare: Option<&str>) -> Verificare {
+fn licenta(l: Limba, valoare: Option<&str>) -> Verificare {
     const COD: &str = "licensing_server";
-    const TITLU: &str = "LicensingServer pe baza";
+    let titlu = l.alege("LicensingServer pe baza", "LicensingServer on the database");
     let Some(val) = valoare.map(str::trim).filter(|x| !x.is_empty()) else {
         return v(
             COD,
-            TITLU,
+            titlu,
             Nivel::Eroare,
-            "lipseste: ruleaza scriptul pentru baza licentiata",
+            l.alege(
+                "lipseste: ruleaza scriptul pentru baza licentiata",
+                "missing: run the licensed database script",
+            ),
         );
     };
     match val.rsplit_once(':') {
         Some((gazda, port)) if !gazda.trim().is_empty() => match port.trim().parse::<u16>() {
-            Ok(PORT_LICENTA) => v(COD, TITLU, Nivel::Ok, val),
+            Ok(PORT_LICENTA) => v(COD, titlu, Nivel::Ok, val),
             Ok(alt) => v(
                 COD,
-                TITLU,
+                titlu,
                 Nivel::Avertizare,
-                format!("{val}: portul {alt}, nu {PORT_LICENTA}; trebuie sa fie cel din configurarea License Server"),
+                match l {
+                    Limba::Romana => format!("{val}: portul {alt}, nu {PORT_LICENTA}; trebuie sa fie cel din configurarea License Server"),
+                    Limba::Engleza => format!("{val}: port {alt}, not {PORT_LICENTA}; it must be the one in the License Server configuration"),
+                },
             ),
             Err(_) => v(
                 COD,
-                TITLU,
+                titlu,
                 Nivel::Eroare,
-                format!("{val}: portul nu e un numar"),
+                format!(
+                    "{val}: {}",
+                    l.alege("portul nu e un numar", "the port is not a number")
+                ),
             ),
         },
         _ => v(
             COD,
-            TITLU,
+            titlu,
             Nivel::Eroare,
-            format!("{val}: nu are forma host:{PORT_LICENTA}"),
+            format!(
+                "{val}: {} host:{PORT_LICENTA}",
+                l.alege("nu are forma", "is not of the form")
+            ),
         ),
     }
 }
@@ -393,6 +457,28 @@ mod teste {
         }
     }
 
+    /// In engleza: aceleasi coduri si niveluri, alte cuvinte; in romana,
+    /// exact ce da `verifica`.
+    #[test]
+    fn verificarile_au_ambele_limbi() {
+        let mut s = buna();
+        s.colatie_baza = String::new();
+        s.licensing_server = Some("x:1".into());
+        s.triggere[0].activ = false;
+        let ro = verifica(&s);
+        assert_eq!(ro, verifica_in(&s, Limba::Romana));
+        let en = verifica_in(&s, Limba::Engleza);
+        assert_eq!(ro.len(), en.len());
+        for (a, b) in ro.iter().zip(&en) {
+            assert_eq!((&a.cod, a.nivel), (&b.cod, b.nivel));
+            assert_ne!(a.titlu, b.titlu, "{}", a.cod);
+        }
+        let t = |c: &str| en.iter().find(|x| x.cod == c).unwrap().detaliu.clone();
+        assert_eq!(t("colatie_baza"), format!("unknown; required {COLATIE}"));
+        assert!(t("triggere_document").starts_with("disabled: Document.trgAltul"));
+        assert!(t("licensing_server").contains("port 1, not 15151"));
+    }
+
     #[test]
     fn colatia_gresita_e_eroare() {
         let mut s = buna();
@@ -476,15 +562,25 @@ mod teste {
     #[test]
     fn listele_lungi_se_scurteaza() {
         let l: Vec<String> = (0..8).map(|i| format!("t{i}")).collect();
-        assert_eq!(scurt(&l[..2], 5), "t0, t1");
-        assert_eq!(scurt(&l, 5), "t0, t1, t2, t3, t4 si inca 3");
+        assert_eq!(scurt(Limba::Romana, &l[..2], 5), "t0, t1");
+        assert_eq!(scurt(Limba::Romana, &l, 5), "t0, t1, t2, t3, t4 si inca 3");
+        assert_eq!(scurt(Limba::Engleza, &l, 5), "t0, t1, t2, t3, t4 and 3");
     }
 
     #[test]
     fn licenta_pe_fiecare_forma() {
-        assert_eq!(licenta(Some("CHARISMAERP:15151")).nivel, Nivel::Ok);
-        assert_eq!(licenta(Some(" 10.0.0.5:15151 ")).nivel, Nivel::Ok);
-        assert_eq!(licenta(Some("CHARISMAERP:15000")).nivel, Nivel::Avertizare);
+        assert_eq!(
+            licenta(Limba::Romana, Some("CHARISMAERP:15151")).nivel,
+            Nivel::Ok
+        );
+        assert_eq!(
+            licenta(Limba::Romana, Some(" 10.0.0.5:15151 ")).nivel,
+            Nivel::Ok
+        );
+        assert_eq!(
+            licenta(Limba::Romana, Some("CHARISMAERP:15000")).nivel,
+            Nivel::Avertizare
+        );
         for rau in [
             None,
             Some(""),
@@ -492,7 +588,7 @@ mod teste {
             Some(":15151"),
             Some("h:abc"),
         ] {
-            assert_eq!(licenta(rau).nivel, Nivel::Eroare, "{rau:?}");
+            assert_eq!(licenta(Limba::Romana, rau).nivel, Nivel::Eroare, "{rau:?}");
         }
     }
 

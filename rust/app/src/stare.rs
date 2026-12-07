@@ -1239,7 +1239,7 @@ impl Stare {
             },
             0,
         )];
-        for x in u.verificari.iter().filter(|x| x.nivel == Nivel::Eroare) {
+        for x in u.verificari(l).iter().filter(|x| x.nivel == Nivel::Eroare) {
             v.push((format!("! {}: {} ({})", u.upgrade, x.titlu, x.detaliu), 1));
         }
         v.push((
@@ -2232,9 +2232,13 @@ mod teste {
             s.arata_formularul(),
             "in Comparare obiecte, formularul obisnuit"
         );
-        assert!(s.banda_upgrade(gmotion_core::Limba::Engleza)[0]
-            .0
-            .contains("custom overwritten 1"));
+        let en = s.banda_upgrade(gmotion_core::Limba::Engleza);
+        assert!(en[0].0.contains("custom overwritten 1"), "{en:?}");
+        assert!(
+            en.iter()
+                .any(|(t, f)| *f == 1 && t.contains("Database collation")),
+            "verificarile in engleza: {en:?}"
+        );
         // spre compararea obisnuita: lista Upgrade-ului nu ramane sub ea
         s.compara();
         assert!(s.app.is_none() && s.upgrade.is_none());

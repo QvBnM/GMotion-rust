@@ -420,13 +420,22 @@ pub struct Comparata {
 #[derive(Debug, Clone)]
 pub struct RezultatUpgrade {
     pub analiza: gmotion_modul_upgrade::Analiza,
-    /// Verificarile din ghid pe UPGRADE; goale cand sursa n-are starea
-    /// bazei (un instantaneu vechi).
-    pub verificari: Vec<gmotion_modul_upgrade::Verificare>,
+    /// Starea UPGRADE (colatii, triggere, licenta); `None` cand sursa n-o
+    /// are (un instantaneu vechi). Verificarile se fac din ea la afisare, in
+    /// limba de atunci.
+    pub stare: Option<gmotion_db::StareUpgrade>,
     pub upgrade: String,
 }
 
 impl RezultatUpgrade {
+    /// Verificarile din ghid pe UPGRADE, in limba data; goale fara stare.
+    pub fn verificari(&self, l: gmotion_core::Limba) -> Vec<gmotion_modul_upgrade::Verificare> {
+        self.stare
+            .as_ref()
+            .map(|st| gmotion_modul_upgrade::verifica_in(st, l))
+            .unwrap_or_default()
+    }
+
     /// Numele (`schema.nume`) care cer lucru: personalizari suprascrise,
     /// sterse sau pastrate. La ele se restrange lista.
     pub fn de_lucru(&self) -> Vec<String> {
@@ -704,10 +713,7 @@ fn compara_upgrade(
     let ev_u = db_u.evenimente_ddl(upgrade).map_err(|e| e.to_string())?;
     // fara starea bazei (instantaneu vechi) nu se verifica nimic, dar
     // analiza merge
-    let verificari = db_u
-        .stare_upgrade(upgrade)
-        .map(|st| gmotion_modul_upgrade::verifica(&st))
-        .unwrap_or_default();
+    let stare = db_u.stare_upgrade(upgrade).ok();
     pas(&mut progres, "", 2)?;
     let analiza = gmotion_modul_upgrade::analizeaza(
         &ob_m,
@@ -725,7 +731,7 @@ fn compara_upgrade(
         target: "gmotion::app",
         obiecte = analiza.randuri.len(),
         conflicte = analiza.conflicte().count(),
-        verificari = verificari.len(),
+        stare = stare.is_some(),
         "upgrade analizat"
     );
     Ok(Comparata {
@@ -738,7 +744,7 @@ fn compara_upgrade(
         script: None,
         upgrade: Some(RezultatUpgrade {
             analiza,
-            verificari,
+            stare,
             upgrade: upgrade.clone(),
         }),
     })

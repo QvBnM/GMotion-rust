@@ -49,4 +49,3 @@ cd ../cercetare/machete/etapa-40
   toata compararea, nu pe cele 8 obiecte), fara butonul „Pachet pentru
   productie": banda arata comanda `gmotion upgrade pachet`;
 - dialogul pachetului (`p3.png`) nu exista inca;
-- titlurile verificarilor vin din modul, doar in romana (si in engleza).
