@@ -103,6 +103,9 @@ jobs:
           NOTE="Ultima versiune GMotion: ${GITHUB_SHA:0:7} de pe $GITHUB_REF_NAME, $GMOTION_DATA.
 
           Descarca gmotion-ui.exe, pune-l intr-un folder al tau si porneste-l.
+          **gmotion-ui.exe e aplicatia cu fereastra.** gmotion.exe e aceeasi logica
+          pe linia de comanda: cu dublu-clic isi scrie ajutorul si se inchide pe loc
+          (nu are fereastra), si se foloseste dintr-un terminal: gmotion --help.
           De acolo inainte aplicatia se actualizeaza singura (butonul din bara laterala).
           Windows poate avertiza la prima pornire (exe nesemnat): More info -> Run anyway."
           if ! gh release view ultima >/dev/null 2>&1; then

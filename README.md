@@ -100,6 +100,14 @@ fiecare push, e mereu la acelasi link:
 https://github.com/QvBnM/GMotion-rust/releases/download/ultima/gmotion-ui.exe
 ```
 
+**Doua executabile, doua lucruri diferite** (Mihai, 2026-12-07):
+`gmotion-ui.exe` **e aplicatia** — are fereastra, se deschide cu dublu-clic.
+`gmotion.exe` e aceeasi logica, dar pe linia de comanda: pornit cu dublu-clic
+isi scrie ajutorul si se inchide pe loc, deci „nu se deschide". Se foloseste
+dintr-un terminal (`gmotion --help`, `gmotion diagnostic`,
+`gmotion instantaneu`), si exista pentru ca **tot** ce face aplicatia sa
+poata fi depanat fara interfata (`CLAUDE.md`, sectiunea 3).
+
 Se pune intr-un folder al tau si se porneste. De acolo inainte aplicatia
 verifica singura la pornire; cand exista o versiune noua, apare „Versiune
 noua" jos in bara laterala (si in Ajutor -> Despre): clic, si se
