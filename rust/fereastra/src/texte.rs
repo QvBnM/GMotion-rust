@@ -115,6 +115,15 @@ pub struct Texte {
     pub include_deployate: &'static str,
     pub intunecat: &'static str,
     pub jurnal: &'static str,
+    /// panoul de jurnal din bara laterala (etapa 41)
+    pub jurnal_tot: &'static str,
+    pub jurnal_atentionari: &'static str,
+    pub jurnal_erori: &'static str,
+    pub jurnal_exporta: &'static str,
+    pub jurnal_copiat: &'static str,
+    pub jurnal_scris: &'static str,
+    pub jurnal_nescris: &'static str,
+    pub jurnal_deschide: &'static str,
     pub linii: &'static str,
     pub lipeste_codul: &'static str,
     pub luminos: &'static str,
@@ -417,6 +426,14 @@ pub static RO: Texte = Texte {
     include_deployate: "Include si ce a fost deja trimis",
     intunecat: "Intunecat",
     jurnal: "Jurnal",
+    jurnal_tot: "Tot",
+    jurnal_atentionari: "Atentionari",
+    jurnal_erori: "Erori",
+    jurnal_exporta: "Exporta",
+    jurnal_copiat: "Copiat in clipboard",
+    jurnal_scris: "Scris in",
+    jurnal_nescris: "Nu s-a putut scrie fisierul",
+    jurnal_deschide: "Jurnalul aplicatiei",
     linii: "Linii",
     lipeste_codul: "Lipeste codul in cele doua panouri. Nu se citeste niciun server.",
     luminos: "Luminos",
@@ -722,6 +739,14 @@ pub static EN: Texte = Texte {
     include_deployate: "Include what was already sent",
     intunecat: "Dark",
     jurnal: "Log",
+    jurnal_tot: "All",
+    jurnal_atentionari: "Warnings",
+    jurnal_erori: "Errors",
+    jurnal_exporta: "Export",
+    jurnal_copiat: "Copied to clipboard",
+    jurnal_scris: "Written to",
+    jurnal_nescris: "Could not write the file",
+    jurnal_deschide: "Application log",
     linii: "Lines",
     lipeste_codul: "Paste the code in both panels. No server is read.",
     luminos: "Light",
@@ -1028,6 +1053,14 @@ macro_rules! cu_textele {
         include_deployate set_include_deployate,
         intunecat set_intunecat,
         jurnal set_jurnal,
+        jurnal_tot set_jurnal_tot,
+        jurnal_atentionari set_jurnal_atentionari,
+        jurnal_erori set_jurnal_erori,
+        jurnal_exporta set_jurnal_exporta,
+        jurnal_copiat set_jurnal_copiat,
+        jurnal_scris set_jurnal_scris,
+        jurnal_nescris set_jurnal_nescris,
+        jurnal_deschide set_jurnal_deschide,
         linii set_linii,
         lipeste_codul set_lipeste_codul,
         luminos set_luminos,
@@ -1366,6 +1399,20 @@ conectare, unde se scrie jurnalul si cat se pastreaza.",
             explicatie: "Remembered connections, theme and language, how long to wait when \
 connecting, where the log is written and how long it is kept.",
         },
+        ("jurnal", true) => TexteCategorie {
+            titlu: "Jurnal",
+            descriere: "ce face aplicatia, pas cu pas",
+            explicatie: "Tot ce face aplicatia si tot ce merge prost, pe masura ce se \
+intampla: ora, de unde vine, si mesajul. Se filtreaza dupa nivel, se copiaza si se \
+scrie intr-un fisier, ca sa poata fi trimis la raportarea unei probleme.",
+        },
+        ("jurnal", false) => TexteCategorie {
+            titlu: "Log",
+            descriere: "what the app does, step by step",
+            explicatie: "Everything the app does and everything that goes wrong, as it \
+happens: the time, where it came from, and the message. Filter by level, copy it, or \
+write it to a file so it can be attached to a problem report.",
+        },
         _ => return None,
     })
 }
@@ -1448,6 +1495,7 @@ mod teste_categorii {
             "upgrade",
             "analiza-initiala",
             "configurare",
+            "jurnal",
         ] {
             for l in [Limba::Romana, Limba::Engleza] {
                 let c = categorie(id, l).unwrap_or_else(|| panic!("{id} in {l:?}"));

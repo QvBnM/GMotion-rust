@@ -1,17 +1,19 @@
 // Ecranul de conectare: ce se compara cu ce. Dupa macheta
 // `cercetare/machete/conectare-noua/` (etapa 17): martorul si modificata
 // alaturi, simetrice, fiecare cu conexiunea lui sus si lista bazelor
-// dedesubt; Compara la mijloc; comparatiile recente si jurnalul jos.
+// dedesubt; Compara la mijloc; comparatiile recente jos. Jurnalul nu mai e
+// aici: sta in panoul din bara laterala, de unde se vede de pe orice ecran
+// (etapa 41).
 //
 // Se strica astfel: butonul „Compara" pare apasabil cand lipseste ceva (si
 // omul afla abia dupa ce asteapta conectarea), sau parola ajunge unde nu
 // trebuie. Primul se decide in `src/model_conectare.rs` (testat fara
 // fereastra); al doilea tine de tipul care o pastreaza, fara `Debug` derivat.
-// Proportiile (cardurile 3/4, jurnalul 1/4) se decid aici; scara intregului
+// Proportiile coloanelor se decid aici; scara intregului
 // ecran, in `src/scara.rs`.
 
 import { ListView } from "std-widgets.slint";
-import { Texte, Tema, Buton, ButonPrincipal, Antet, Card, Zona, Ajutor, Despre, Rotitor, BaraDerulare, ZonaSfat } from "comune.slint";
+import { Texte, Tema, Buton, ButonPrincipal, Antet, Card, Zona, Ajutor, Despre, PanouSetari, Rotitor, BaraDerulare, ZonaSfat } from "comune.slint";
 
 // Un server gasit in retea, cu etichetele din raspunsul SSRP.
 export struct ServerGasitUi {
@@ -69,12 +71,6 @@ export struct RecentaUi {
     server: string,
     cand: string,
     progres: string,
-}
-
-// o linie din jurnalul aplicatiei; nivel: 0 info, 2 atentie, 3 eroare
-export struct LinieJurnalUi {
-    nivel: int,
-    text: string,
 }
 
 // Eticheta mica de langa un server gasit (IMPLICITA / CLUSTER).
@@ -864,8 +860,6 @@ export component FereastraConectare inherits Rectangle {
     in property <bool> recenta-potrivita;
     /// Ce lipseste ca sa se poata compara; gol = se poate.
     in property <string> ce-lipseste;
-    /// Ultimele linii din jurnalul aplicatiei, cea mai noua la sfarsit.
-    in property <[LinieJurnalUi]> jurnal;
     /// Bifa „Aceeasi conexiune" de pe modificata.
     in property <bool> aceeasi-conexiune;
     /// Baza martorului, cum apare in lista modificatei, cand nu se poate
@@ -915,7 +909,6 @@ export component FereastraConectare inherits Rectangle {
     callback compara();
     callback anuleaza();
     callback testeaza(bool);
-    callback sterge-jurnalul();
     callback deschide-offline();
     callback compara-offline(string, string);
     // incarca un fisier .sql in panoul Before (false) sau After (true)
@@ -1017,7 +1010,9 @@ export component FereastraConectare inherits Rectangle {
             }
             // impinge restul la dreapta; spatiul din `Antet` ramane ~0
             Rectangle { horizontal-stretch: 1000; }
-            if !root.kit: VerticalLayout { alignment: center; Legatura { text: Texte.comparare-offline; apasat => { root.deschide-offline(); } } }
+            // „Comparare offline", „Setari" si „Ajutor" au fost scoase de
+            // aici pe 2026-12-07: existau si in bara laterala, deci in doua
+            // locuri (Mihai). Ramane doar instantaneul, care nu e o zona.
             if !root.kit: VerticalLayout {
                 alignment: center;
                 Legatura {
@@ -1025,8 +1020,6 @@ export component FereastraConectare inherits Rectangle {
                     apasat => { root.deschide-instantaneu(); }
                 }
             }
-            if !root.kit: VerticalLayout { alignment: center; Legatura { text: Texte.setari; apasat => { root.arata-setarile = true; } } }
-            VerticalLayout { alignment: center; Legatura { text: Texte.ajutor-tasta; apasat => { root.arata-ajutorul = true; root.ajutor(); } } }
         }
 
         // corpul, cel mult 1760 px, centrat: pe un monitor lat nu se intinde
@@ -1210,45 +1203,8 @@ export component FereastraConectare inherits Rectangle {
                         }
                     }
                 }
-
-                // jurnalul: 1/4 din inaltime, cel putin cat patru randuri
-                // (`LINII_JURNAL`), ca cel mai nou sa nu fie taiat
-                VerticalLayout {
-                    vertical-stretch: 1;
-                    min-height: 130px;
-                    spacing: 8px;
-                    HorizontalLayout {
-                        height: 22px;
-                        spacing: 10px;
-                        Text { text: Texte.jurnal; font-family: Tema.font-ui; font-size: 13px; font-weight: 600; color: Tema.text; vertical-alignment: center; }
-                        Text { text: Texte.ce-face-aplicatia; font-family: Tema.font-ui; font-size: 12px; color: Tema.text-tert; vertical-alignment: center; horizontal-stretch: 1; }
-                        Legatura { height: 22px; text: Texte.sterge-log; marime: 12.5px; apasat => { root.sterge-jurnalul(); } }
-                    }
-                    // jurnalul, sapat ca celelalte zone (Mihai, 2026-11-27)
-                    Zona {
-                        vertical-stretch: 1;
-                        raza: 8px;
-                        VerticalLayout {
-                            padding-left: 16px;
-                            padding-right: 16px;
-                            padding-top: 8px;
-                            padding-bottom: 8px;
-                            spacing: 0px;
-                            alignment: start;
-                            if root.jurnal.length == 0: Text { text: Texte.inca-nimic; font-family: Tema.font-ui; font-size: 12px; color: Tema.text-tert; }
-                            for l in root.jurnal: Text {
-                                height: 21px;
-                                text: l.text;
-                                font-family: Tema.font-mono;
-                                font-size: 12px;
-                                color: l.nivel == 3 ? Tema.del-text : l.nivel == 2 ? Tema.mod-text : Tema.text-secundar;
-                                vertical-alignment: center;
-                                overflow: elide;
-                            }
-                        }
-                    }
-                }
             }
+
             Rectangle { horizontal-stretch: 1; }
         }
     }
@@ -1431,40 +1387,10 @@ export component FereastraConectare inherits Rectangle {
 
     // ---- Setari: deocamdata doar certificatul serverului (Mihai, 2026-11-19:
     // nu mai sta pe ecranul de conectare)
-    if root.arata-setarile: Rectangle {
-        background: Tema.intunecat ? #00000099 : #0f111566;
-        TouchArea { clicked => { root.arata-setarile = false; } }
-        Rectangle {
-            width: Math.min(root.width - 80px, 560px);
-            height: setari.preferred-height;
-            border-radius: 14px;
-            border-width: 1px;
-            border-color: Tema.linie;
-            background: Tema.suprafata;
-            TouchArea { }
-            setari := VerticalLayout {
-                padding: 18px;
-                spacing: 14px;
-                HorizontalLayout {
-                    Text { text: Texte.setari; font-family: Tema.font-ui; font-size: 16px; font-weight: 600; color: Tema.text; horizontal-stretch: 1; vertical-alignment: center; }
-                    Buton { text: Texte.inchide-esc; apasat => { root.arata-setarile = false; } }
-                }
-                Rectangle { height: 1px; background: Tema.linie; }
-                HorizontalLayout {
-                    spacing: 12px;
-                    VerticalLayout {
-                        horizontal-stretch: 1;
-                        spacing: 4px;
-                        Text { text: Texte.certificatul-serverului; font-family: Tema.font-ui; font-size: 13px; font-weight: 600; color: Tema.text; }
-                        Text { text: root.certificat; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; wrap: word-wrap; }
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        Buton { text: Texte.schimba; apasat => { root.schimba-certificatul(); } }
-                    }
-                }
-            }
-        }
+    if root.arata-setarile: PanouSetari {
+        certificat: root.certificat;
+        schimba-certificatul => { root.schimba-certificatul(); }
+        inchide => { root.arata-setarile = false; }
     }
 
     if root.arata-ajutorul: Ajutor {

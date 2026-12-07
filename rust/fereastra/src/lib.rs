@@ -2385,26 +2385,81 @@ pub fn incarca_deploy(ui: &FereastraDeploy, e: &model_deploy::EcranDeploy) {
     ui.set_text_rezultat(model_deploy::text_rezultat(&e.rezultat, limba_curenta(ui)).into());
 }
 
-/// Cate linii de jurnal arata banda de jos a ecranului de conectare.
-pub const LINII_JURNAL: usize = 4;
+/// Cate linii de jurnal tine panoul din bara laterala. Panoul se deruleaza,
+/// deci numarul e cat istoric vrem la indemana, nu cat incape pe ecran.
+pub const LINII_JURNAL: usize = 400;
 
-/// O linie din jurnalul aplicatiei (`[NIVEL] mesaj camp=valoare`), pentru
-/// banda de jos: nivelul devine culoare (0 info, 2 atentie, 3 eroare), iar
-/// prefixul dispare din text.
-pub fn linie_jurnal(linie: &str) -> (i32, String) {
+/// O linie din jurnalul aplicatiei, despicata pe coloane.
+///
+/// Forma pe fir e `[NIVEL] ora tinta mesaj camp=valoare`
+/// (`gmotion_platforma::jurnal`). Ora si tinta pot lipsi — liniile puse de
+/// mana cu `adauga_linie` n-au trecut prin stratul de `tracing` — si atunci
+/// coloanele raman goale, nu se inventeaza.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct LinieJurnal {
+    /// 0 info, 2 atentie, 3 eroare
+    pub nivel: i32,
+    /// `10:30:45`, sau gol
+    pub cand: String,
+    /// de unde vine: `db`, `core`, `app` (fara prefixul `gmotion::`)
+    pub sursa: String,
+    pub text: String,
+}
+
+/// E `10:30:45`?
+fn e_ora(t: &str) -> bool {
+    t.len() == 8
+        && t.as_bytes().iter().enumerate().all(|(i, b)| {
+            if i == 2 || i == 5 {
+                *b == b':'
+            } else {
+                b.is_ascii_digit()
+            }
+        })
+}
+
+/// Despica o linie de jurnal in coloane. Nivelul devine culoare (0 info, 2
+/// atentie, 3 eroare), iar prefixul dispare din text.
+pub fn linie_jurnal(linie: &str) -> LinieJurnal {
     // doar nivelurile lui `tracing` sunt prefix; `[GM-DB-001]` e parte din mesaj
-    for (prefix, nivel) in [
+    let mut nivel = 0;
+    let mut rest = linie;
+    for (prefix, n) in [
         ("[ERROR] ", 3),
         ("[WARN] ", 2),
         ("[INFO] ", 0),
         ("[DEBUG] ", 0),
         ("[TRACE] ", 0),
     ] {
-        if let Some(rest) = linie.strip_prefix(prefix) {
-            return (nivel, rest.to_string());
+        if let Some(r) = linie.strip_prefix(prefix) {
+            nivel = n;
+            rest = r;
+            break;
         }
     }
-    (0, linie.to_string())
+    let mut cand = String::new();
+    if let Some((cap, r)) = rest.split_once(' ') {
+        if e_ora(cap) {
+            cand = cap.to_string();
+            rest = r;
+        }
+    }
+    let mut sursa = String::new();
+    if let Some((cap, r)) = rest.split_once(' ') {
+        if let Some(t) = cap.strip_prefix("gmotion::") {
+            sursa = t.to_string();
+            rest = r;
+        } else if cap == "gmotion" {
+            sursa = cap.to_string();
+            rest = r;
+        }
+    }
+    LinieJurnal {
+        nivel,
+        cand,
+        sursa,
+        text: rest.to_string(),
+    }
 }
 
 /// Campurile care nu ajung in jurnalul din fereastra: numele serverului, al
@@ -2443,8 +2498,9 @@ const MESAJE_ASCUNSE: &[&str] = &[
 
 /// O linie din jurnal, cum se arata in fereastra: fara zgomot si fara
 /// campurile din [`CAMPURI_ASCUNSE`]. `None` = nu se arata.
-pub fn linie_jurnal_vizibila(linie: &str) -> Option<(i32, String)> {
-    let (nivel, text) = linie_jurnal(linie);
+pub fn linie_jurnal_vizibila(linie: &str) -> Option<LinieJurnal> {
+    let l = linie_jurnal(linie);
+    let (nivel, text) = (l.nivel, l.text.clone());
     let e_camp = |t: &str| {
         t.split_once('=').is_some_and(|(k, _)| {
             !k.is_empty() && k.chars().all(|c| c.is_ascii_lowercase() || c == '_')
@@ -2471,32 +2527,69 @@ pub fn linie_jurnal_vizibila(linie: &str) -> Option<(i32, String)> {
             iesire.push_str(t);
         }
     }
-    Some((nivel, iesire.trim().to_string()))
+    Some(LinieJurnal {
+        nivel,
+        text: iesire.trim().to_string(),
+        ..l
+    })
 }
 
-/// Pune ultimele [`LINII_JURNAL`] linii din jurnal in banda de jos, dupa
-/// [`linie_jurnal_vizibila`].
-pub fn incarca_jurnal(ui: &FereastraConectare, linii: &[String]) {
-    let vizibile: Vec<(i32, String)> = linii
+/// Pune ultimele [`LINII_JURNAL`] linii in panoul de jurnal din bara
+/// laterala, dupa [`linie_jurnal_vizibila`] si dupa pragul de nivel ales in
+/// panou (0 tot, 2 atentionari si erori, 3 doar erori).
+///
+/// Filtrarea se face **aici**, nu in Slint: o a doua regula de filtrare,
+/// scrisa in `.slint`, ar fi divergat de asta.
+pub fn incarca_jurnal(j: &Jurnal<'_>, linii: &[String]) {
+    let vizibile: Vec<LinieJurnal> = linii
         .iter()
         .filter_map(|l| linie_jurnal_vizibila(l))
         .collect();
-    let de_la = vizibile.len().saturating_sub(LINII_JURNAL);
-    let v: Vec<LinieJurnalUi> = vizibile[de_la..]
+    let prag = j.get_prag();
+    let (peste_prag, sub_prag): (Vec<&LinieJurnal>, Vec<&LinieJurnal>) =
+        vizibile.iter().partition(|l| l.nivel >= prag);
+    let de_la = peste_prag.len().saturating_sub(LINII_JURNAL);
+    let v: Vec<LinieJurnalUi> = peste_prag[de_la..]
         .iter()
-        .map(|(nivel, text)| {
-            let (nivel, text) = (*nivel, text.clone());
-            LinieJurnalUi {
-                nivel,
-                text: text.into(),
-            }
+        .map(|l| LinieJurnalUi {
+            nivel: l.nivel,
+            cand: l.cand.clone().into(),
+            sursa: l.sursa.clone().into(),
+            text: l.text.clone().into(),
         })
         .collect();
     // pe loc: un model nou la fiecare redesenare refacea si repicta tot
     // jurnalul, de 8 ori pe secunda cat ruleaza compararea (etapa 33)
-    if let Some(m) = pe_loc(ui.get_jurnal(), v) {
-        ui.set_jurnal(m);
+    if let Some(m) = pe_loc(j.get_linii(), v) {
+        j.set_linii(m);
     }
+    let ascunse = sub_prag.len() as i32;
+    if j.get_ascunse() != ascunse {
+        j.set_ascunse(ascunse);
+    }
+    let brut = text_jurnal(&peste_prag[de_la..]);
+    if j.get_text_brut() != brut.as_str() {
+        j.set_text_brut(brut.into());
+    }
+}
+
+/// Liniile aratate, ca text: ce ia „Copiaza" si ce se scrie in fisierul de
+/// la „Exporta". Un singur loc, ca sa nu difere de ce se vede.
+pub fn text_jurnal(linii: &[&LinieJurnal]) -> String {
+    linii
+        .iter()
+        .map(|l| {
+            let nivel = match l.nivel {
+                3 => "EROARE",
+                2 => "ATENTIE",
+                _ => "INFO",
+            };
+            format!("{} {nivel:7} {} {}", l.cand, l.sursa, l.text)
+                .trim()
+                .to_string()
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// Etapele compararii, in panoul de progres; pe loc, ca `incarca_jurnal`:
@@ -5044,37 +5137,77 @@ mod teste {
 
     #[test]
     fn linia_de_jurnal_isi_pierde_prefixul_si_da_nivelul() {
-        assert_eq!(
-            linie_jurnal("[INFO] deschid conexiunea server=X"),
-            (0, "deschid conexiunea server=X".into())
-        );
-        assert_eq!(
-            linie_jurnal("[WARN] certificat neverificat"),
-            (2, "certificat neverificat".into())
-        );
-        assert_eq!(
-            linie_jurnal("[ERROR] [GM-DB-001] nu raspunde"),
-            (3, "[GM-DB-001] nu raspunde".into())
-        );
-        // fara prefix: ramane cum e, ca informatie
-        assert_eq!(linie_jurnal("fara nivel"), (0, "fara nivel".into()));
-        assert_eq!(
-            linie_jurnal("[GM-DB-001] cod, nu nivel"),
-            (0, "[GM-DB-001] cod, nu nivel".into())
-        );
+        let l = linie_jurnal("[INFO] 10:30:45 gmotion::db deschid conexiunea server=X");
+        assert_eq!(l.nivel, 0);
+        assert_eq!(l.cand, "10:30:45");
+        assert_eq!(l.sursa, "db");
+        assert_eq!(l.text, "deschid conexiunea server=X");
+        assert_eq!(linie_jurnal("[WARN] certificat neverificat").nivel, 2);
+        let e = linie_jurnal("[ERROR] 00:00:01 gmotion::core [GM-DB-001] nu raspunde");
+        assert_eq!((e.nivel, e.text.as_str()), (3, "[GM-DB-001] nu raspunde"));
+        // fara prefix, fara ora, fara tinta: ramane cum e, ca informatie
+        let f = linie_jurnal("fara nivel");
+        assert_eq!(f.nivel, 0);
+        assert_eq!((f.cand.as_str(), f.sursa.as_str()), ("", ""));
+        assert_eq!(f.text, "fara nivel");
+        // `[GM-DB-001]` e cod de eroare, nu nivel
+        assert_eq!(linie_jurnal("[GM-DB-001] cod, nu nivel").nivel, 0);
+        // un cuvant care seamana a ora, dar nu e, ramane in mesaj
+        assert_eq!(linie_jurnal("[INFO] 10:3a:45 ceva").text, "10:3a:45 ceva");
     }
 
     #[test]
-    fn banda_de_jurnal_arata_doar_ultimele_linii() {
+    fn panoul_de_jurnal_arata_doar_ultimele_linii() {
         let ui = fereastra_conectare();
-        let linii: Vec<String> = (1..=8).map(|i| format!("[INFO] pasul {i}")).collect();
-        incarca_jurnal(&ui, &linii);
-        let j = ui.get_jurnal();
-        assert_eq!(j.row_count(), LINII_JURNAL);
-        assert_eq!(j.row_data(0).unwrap().text, "pasul 5");
-        assert_eq!(j.row_data(LINII_JURNAL - 1).unwrap().text, "pasul 8");
-        incarca_jurnal(&ui, &[]);
-        assert_eq!(ui.get_jurnal().row_count(), 0);
+        let j = ui.aplicatie().global::<Jurnal>();
+        let linii: Vec<String> = (1..=LINII_JURNAL + 4)
+            .map(|i| format!("[INFO] 10:00:01 gmotion::app pasul {i}"))
+            .collect();
+        incarca_jurnal(&j, &linii);
+        let m = j.get_linii();
+        assert_eq!(m.row_count(), LINII_JURNAL);
+        assert_eq!(m.row_data(0).unwrap().text, "pasul 5");
+        assert_eq!(
+            m.row_data(LINII_JURNAL - 1).unwrap().text,
+            format!("pasul {}", LINII_JURNAL + 4)
+        );
+        assert_eq!(m.row_data(0).unwrap().cand, "10:00:01");
+        assert_eq!(m.row_data(0).unwrap().sursa, "app");
+        incarca_jurnal(&j, &[]);
+        assert_eq!(j.get_linii().row_count(), 0);
+    }
+
+    #[test]
+    fn pragul_de_nivel_lasa_doar_ce_e_cerut_si_spune_cat_a_ascuns() {
+        let ui = fereastra_conectare();
+        let j = ui.aplicatie().global::<Jurnal>();
+        let linii = [
+            "[INFO] 10:00:01 gmotion::app merge".to_string(),
+            "[WARN] 10:00:02 gmotion::db incet".to_string(),
+            "[ERROR] 10:00:03 gmotion::db a cazut".to_string(),
+        ];
+        incarca_jurnal(&j, &linii);
+        assert_eq!(j.get_linii().row_count(), 3);
+        assert_eq!(j.get_ascunse(), 0);
+
+        j.set_prag(2);
+        incarca_jurnal(&j, &linii);
+        assert_eq!(j.get_linii().row_count(), 2);
+        assert_eq!(j.get_ascunse(), 1);
+
+        j.set_prag(3);
+        incarca_jurnal(&j, &linii);
+        assert_eq!(j.get_linii().row_count(), 1);
+        assert_eq!(j.get_linii().row_data(0).unwrap().text, "a cazut");
+        assert_eq!(j.get_ascunse(), 2);
+    }
+
+    #[test]
+    fn textul_de_copiat_e_exact_ce_se_vede() {
+        let ui = fereastra_conectare();
+        let j = ui.aplicatie().global::<Jurnal>();
+        incarca_jurnal(&j, &["[ERROR] 10:00:03 gmotion::db a cazut".to_string()]);
+        assert_eq!(j.get_text_brut(), "10:00:03 EROARE  db a cazut");
     }
 
     /// Butoanele noi din conectare cheama fiecare actiunea lui. Ce se
@@ -5087,8 +5220,6 @@ mod teste {
         let apeluri: Rc<RefCell<Vec<String>>> = Rc::default();
         let a = apeluri.clone();
         ui.on_testeaza(move |sursa| a.borrow_mut().push(format!("testeaza{sursa}")));
-        let a = apeluri.clone();
-        ui.on_sterge_jurnalul(move || a.borrow_mut().push("sterge".into()));
         let a = apeluri.clone();
         ui.on_deschide_offline(move || a.borrow_mut().push("offline".into()));
         let a = apeluri.clone();
@@ -5107,7 +5238,6 @@ mod teste {
         ui.on_alege_instantaneul(move |c| a.borrow_mut().push(format!("ales{c}")));
 
         ui.invoke_testeaza(true);
-        ui.invoke_sterge_jurnalul();
         ui.invoke_deschide_offline();
         ui.invoke_compara_offline("A".into(), "B".into());
         ui.invoke_inchide_offline();
@@ -5120,7 +5250,6 @@ mod teste {
             *apeluri.borrow(),
             [
                 "testeazatrue",
-                "sterge",
                 "offline",
                 "cmpA|B",
                 "inchide",
@@ -5194,15 +5323,21 @@ mod teste {
             ["baza true Prod", "baza false Test", "bifa"]
         );
 
-        // Setari din antet, apoi „Schimba" din fereastra lui. Locul lui nu
-        // se scrie de mana: legaturile din antet se muta ori de cate ori
-        // intra sau iese ceva din banda de sus.
+        // Setarile nu se mai deschid din antet (2026-12-07: existau si in
+        // bara laterala, deci in doua locuri). Antetul nu mai are nicio
+        // legatura in afara instantaneului: niciun clic pe banda de sus nu
+        // mai deschide panoul.
         assert!(!ui.get_arata_setarile());
-        (900..1440).step_by(4).any(|x| {
-            clic(x as f32, 30.0);
-            ui.get_arata_setarile()
-        });
-        assert!(ui.get_arata_setarile(), "Setari se deschide din antet");
+        assert!(
+            !(900..1440).step_by(4).any(|x| {
+                clic(x as f32, 30.0);
+                ui.get_arata_setarile()
+            }),
+            "nicio legatura „Setari” in antet: randul din bara o deschide"
+        );
+        // panoul se deschide de unde il deschide bara laterala, adica din
+        // Rust; de acolo incolo „Schimba" lui trebuie sa mearga
+        ui.set_arata_setarile(true);
         // de la mijloc in jos: un clic in afara ferestrei mici o inchide
         let apasat = (440..520).step_by(4).any(|y| {
             clic(945.0, y as f32);
@@ -6509,27 +6644,38 @@ export component Ecran inherits Rectangle {
             None,
             "monitorul de cadre nu umple jurnalul din fereastra"
         );
-        let (n, t) = linie_jurnal_vizibila(
+        let l = linie_jurnal_vizibila(
             r#"[WARN] certificatul serverului NU se verifica server=TS2409\MIHAIG"#,
         )
         .expect("se arata");
         assert_eq!(
-            (n, t.as_str()),
+            (l.nivel, l.text.as_str()),
             (2, "certificatul serverului NU se verifica")
         );
-        let (_, t) = linie_jurnal_vizibila(
+        let t = linie_jurnal_vizibila(
             r#"[INFO] deschid conexiunea server=SRV baza=CharismaERP_GetsBet auth="Windows""#,
         )
-        .expect("se arata");
+        .expect("se arata")
+        .text;
         assert_eq!(t, r#"deschid conexiunea auth="Windows""#);
-        let (_, t) = linie_jurnal_vizibila(
+        let t = linie_jurnal_vizibila(
             r#"[INFO] baze citite sursa=true baze=7 stare=Conectat("connected · 7 databases")"#,
         )
-        .expect("se arata");
+        .expect("se arata")
+        .text;
         assert_eq!(t, "baze citite sursa=true baze=7");
         assert!(!t.contains("connected"));
-        let (_, t) = linie_jurnal_vizibila("[INFO] Citesc Before: 4,8 s").expect("se arata");
+        let t = linie_jurnal_vizibila("[INFO] Citesc Before: 4,8 s")
+            .expect("se arata")
+            .text;
         assert_eq!(t, "Citesc Before: 4,8 s");
+        // ora si tinta trec prin filtrul de campuri neatinse
+        let l = linie_jurnal_vizibila("[ERROR] 10:00:03 gmotion::db a cazut server=X")
+            .expect("se arata");
+        assert_eq!(
+            (l.cand.as_str(), l.sursa.as_str(), l.text.as_str()),
+            ("10:00:03", "db", "a cazut")
+        );
     }
 
     /// Un clic pe rand nu reface randurile listei (erau refacute toate, la

@@ -23,7 +23,7 @@ use std::time::Instant;
 
 use gmotion_app::pornire;
 use gmotion_app::rutare::{Comanda, Ecran};
-use gmotion_app::stare::{self, Progres, Stare};
+use gmotion_app::stare::{self, EcranAplicatie, Progres, Stare};
 use gmotion_fereastra::dublu_clic::DubluClic;
 use gmotion_fereastra::model_conectare::Conectare;
 use gmotion_fereastra::model_lista::{FiltruRevizuire, Stare as StareObiect};
@@ -302,6 +302,109 @@ fn pune_geometria(a: &Aplicatie, cfg: &gmotion_platforma::Configurare) {
 /// ecranul se schimba pe loc, nu atat cat sa astepti dupa el.
 const DURATA_TRANZITIE_MS: i64 = 180;
 
+/// Numarul ecranului din shell pentru decizia luata in `Stare::ecran_tinta`.
+/// Singurul loc unde cele doua numerotari se intalnesc.
+/// Butoanele panoului de jurnal: pragul de nivel, exportul intr-un fisier,
+/// golirea si inchiderea. „Copiaza" se face in `.slint`, cu un `TextInput`
+/// ascuns, ca in editor: clipboard-ul nu trece prin Rust.
+fn leaga_jurnalul(a: &Aplicatie, deseneaza: impl Fn() + Clone + 'static) {
+    let j = a.global::<gmotion_fereastra::Jurnal>();
+    {
+        let a = a.as_weak();
+        let d = deseneaza.clone();
+        j.on_schimba_pragul(move |prag| {
+            actiune("jurnal", "prag", &format!("{prag}"), false);
+            if let Some(a) = a.upgrade() {
+                a.global::<gmotion_fereastra::Jurnal>().set_prag(prag);
+            }
+            d();
+        });
+    }
+    {
+        let a = a.as_weak();
+        let d = deseneaza.clone();
+        j.on_sterge(move || {
+            actiune("jurnal", "sterge", "", false);
+            gmotion_platforma::jurnal::goleste();
+            if let Some(a) = a.upgrade() {
+                a.global::<gmotion_fereastra::Jurnal>()
+                    .set_raspuns(Default::default());
+            }
+            d();
+        });
+    }
+    {
+        let a = a.as_weak();
+        let d = deseneaza.clone();
+        j.on_inchide(move || {
+            actiune("jurnal", "inchide", "", false);
+            if let Some(a) = a.upgrade() {
+                a.global::<gmotion_fereastra::Jurnal>().set_deschis(false);
+            }
+            d();
+        });
+    }
+    {
+        let a = a.as_weak();
+        let d = deseneaza.clone();
+        j.on_exporta(move || {
+            actiune("jurnal", "exporta", "", false);
+            let Some(a) = a.upgrade() else { return };
+            let g = a.global::<gmotion_fereastra::Jurnal>();
+            let limba = gmotion_fereastra::texte::Limba::Romana;
+            let t = gmotion_fereastra::texte::texte(limba);
+            match scrie_jurnalul(&g.get_text_brut()) {
+                Ok(cale) => {
+                    tracing::info!(target: "gmotion::app", "jurnalul s-a scris");
+                    g.set_raspuns(format!("{} {}", t.jurnal_scris, cale.display()).into());
+                }
+                Err(e) => {
+                    tracing::warn!(target: "gmotion::app", eroare = %e, "jurnalul nu s-a scris");
+                    g.set_raspuns(t.jurnal_nescris.into());
+                }
+            }
+            d();
+        });
+    }
+}
+
+/// Scrie liniile aratate intr-un fisier din folderul de date, cu ora in
+/// nume: doua exporturi la rand nu se suprascriu.
+fn scrie_jurnalul(text: &str) -> Result<std::path::PathBuf, String> {
+    let d = gmotion_platforma::cai::director_date().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
+    let cale = d.join(format!(
+        "jurnal-{}.txt",
+        gmotion_platforma::timp::acum_compact()
+    ));
+    std::fs::write(&cale, text).map_err(|e| e.to_string())?;
+    Ok(cale)
+}
+
+/// Cat tine un pas al intrarii. Pasii de pornire sunt masurati adevarat si
+/// sunt putini (sub 10 ms cu totii), deci intrarea ar trece inainte sa apuce
+/// cineva sa o vada. Nu umflam pasii — ei raman cat au tinut — ci lasam
+/// intrarea pe ecran cel putin [`MINIM_INTRARE_MS`], impartit la cati pasi
+/// sunt. Oricum se sare cu orice tasta sau clic.
+fn pas_intrare_ms(pasi: usize) -> u64 {
+    MINIM_INTRARE_MS.div_ceil(pasi.max(1) as u64).max(190)
+}
+
+/// Cat sta intrarea pe ecran, cel putin. Sub o secunda logo-ul apare si
+/// dispare, si pornirea pare o clipire (Mihai, 2026-12-07).
+const MINIM_INTRARE_MS: u64 = 1100;
+
+fn numarul_ecranului(e: EcranAplicatie) -> i32 {
+    match e {
+        EcranAplicatie::Intrare => FereastraIntrare::ECRAN,
+        EcranAplicatie::Curand => FereastraCurand::ECRAN,
+        EcranAplicatie::Conectare => FereastraConectare::ECRAN,
+        EcranAplicatie::Lista => FereastraLista::ECRAN,
+        EcranAplicatie::Editor => EditorDiferente::ECRAN,
+        EcranAplicatie::Deploy => FereastraDeploy::ECRAN,
+    }
+}
+
 /// Face vizibil ecranul `ecran` din fereastra unica. Fereastra nu se mai
 /// inchide si nu se mai redeschide: ramane pe acelasi monitor, in aceeasi
 /// pozitie, iar ecranele trec unul in altul (opacitate, `durata-tranzitie`).
@@ -568,6 +671,9 @@ fn ruleaza() -> Result<(), String> {
     let deseneaza_brut = {
         let limba_textelor = std::cell::Cell::new(None::<gmotion_core::Limba>);
         let progres_aratat = std::cell::Cell::new(false);
+        // ecranul aratat la redesenarea trecuta: la schimbare, bara laterala
+        // se aseaza din nou dupa regula (`Meniu::aseaza_bara_pentru`)
+        let ecran_aratat = std::cell::Cell::new(None::<EcranAplicatie>);
         let banda_vazuta = std::cell::Cell::new(0u64);
         let stare = stare.clone();
         let cate_per_fisier = cate_per_fisier.clone();
@@ -605,6 +711,35 @@ fn ruleaza() -> Result<(), String> {
             ) else {
                 return;
             };
+            // Jurnalul, cat panoul e deschis: el sta peste orice ecran, deci
+            // se incarca inainte de ramurile pe ecrane (care ies cu `return`).
+            // Inchis, nu costa nimic.
+            {
+                let j = c_ui.aplicatie().global::<gmotion_fereastra::Jurnal>();
+                if j.get_deschis() {
+                    incarca_jurnal(&j, &gmotion_platforma::jurnal::linii(0).0);
+                }
+            }
+            // Felul compararii cerut de zona aleasa se pune **inainte** de
+            // orice ramura: `Stare::ecran_tinta` il citeste, si tot el decide
+            // ce ecran se arata mai jos.
+            // Kit SQL e un mod al formularului de conectare; Upgrade CORE
+            // (etapa 40) e zona modulului `upgrade`.
+            s.conectare.kit = s.meniu.zona().id == gmotion_app::meniu::ID_KIT;
+            s.conectare.upgrade = s.meniu.zona().id == gmotion_modul_upgrade::NUME;
+            let tinta = s.ecran_tinta(c_ui.get_offline());
+            // Bara laterala se aseaza dupa ecran: stransa in Editor si
+            // Deploy, lata in rest, pana cand omul apasa butonul de latime
+            // (atunci alegerea lui tine pana la urmatoarea schimbare de
+            // ecran). Vezi `Meniu::aseaza_bara_pentru`.
+            if ecran_aratat.get() != Some(tinta) {
+                ecran_aratat.set(Some(tinta));
+                s.meniu.ecran_schimbat();
+            }
+            s.meniu.aseaza_bara_pentru(matches!(
+                tinta,
+                EcranAplicatie::Editor | EcranAplicatie::Deploy
+            ));
             // limba aleasa ajunge si in textele facute in Rust (conectare,
             // ajutor); comutatorul cheama redesenarea dupa ce o schimba
             let limba = gmotion_fereastra::limba_curenta(&c_ui);
@@ -635,7 +770,7 @@ fn ruleaza() -> Result<(), String> {
             // intrarea, o data pe sesiune, si ecranele „in curand" ale
             // zonelor care nu exista inca. Conectarea ramane exact ce era,
             // mai jos.
-            if s.app.is_none() && s.meniu.unde == gmotion_app::meniu::Pornire::Intrare {
+            if tinta == EcranAplicatie::Intrare {
                 asigura_cerul(&m_ui, &cu_ui, &cer_facut);
                 let n = pasi_pornire.len().max(1);
                 let facuti = s.meniu.pas().min(pasi_pornire.len());
@@ -701,7 +836,7 @@ fn ruleaza() -> Result<(), String> {
                 a.set_after_ok(t_ok);
                 asigura_sfera_barii(a, b_ok, t_ok, &sfera_barii);
             }
-            if s.app.is_none() && s.meniu.in_curand().is_some() {
+            if tinta == EcranAplicatie::Curand {
                 asigura_cerul(&m_ui, &cu_ui, &cer_facut);
                 if let Some(z) = s.meniu.in_curand() {
                     let t = z.texte(limba);
@@ -717,12 +852,7 @@ fn ruleaza() -> Result<(), String> {
             // panoul de comparare offline sta peste ecranul de conectare, deci
             // cat e deschis se arata conectarea, chiar daca o comparare e deja
             // incarcata: altfel randul din bara s-ar aprinde degeaba
-            // Kit SQL e un mod al formularului de conectare: zona aleasa
-            // spune care formular, si care comparare se arata (`arata_formularul`)
-            s.conectare.kit = s.meniu.zona().id == gmotion_app::meniu::ID_KIT;
-            // Upgrade CORE (etapa 40): zona modulului `upgrade`
-            s.conectare.upgrade = s.meniu.zona().id == gmotion_modul_upgrade::NUME;
-            if s.arata_formularul() || c_ui.get_offline() {
+            if tinta == EcranAplicatie::Conectare {
                 // Cat ruleaza compararea, formularul e blocat si nu se schimba:
                 // bataia ceasului (8 pe secunda) pune doar progresul. Pana pe
                 // 2026-11-25 refacea tot formularul (listele de baze, jurnalul)
@@ -758,7 +888,6 @@ fn ruleaza() -> Result<(), String> {
                     }
                     None => c_ui.set_ruleaza(false),
                 }
-                incarca_jurnal(&c_ui, &gmotion_platforma::jurnal::linii(0).0);
                 return;
             }
             // planul de deploy: se reface cand nu mai e al starii de acum
@@ -835,7 +964,7 @@ fn ruleaza() -> Result<(), String> {
                 gmotion_fereastra::incarca_detalii(&l_ui, &panou.pentru_fereastra(limba));
             }
             bucati.marcheaza("previzualizare_si_panou");
-            if app.ecran() == Ecran::Editor {
+            if tinta == EcranAplicatie::Editor {
                 let pozitie = s.text_pozitie(limba);
                 let salvat = s.text_salvat(limba);
                 let app = s.app.as_mut().expect("verificat mai sus");
@@ -906,7 +1035,7 @@ fn ruleaza() -> Result<(), String> {
                 }
                 arata(e_ui.aplicatie(), EditorDiferente::ECRAN);
                 bucati.scrie();
-            } else if app.ecran() == Ecran::Deploy {
+            } else if tinta == EcranAplicatie::Deploy {
                 let sursa = app.sursa().clone();
                 // dupa o scriere reusita, directorul scris; inainte, cel in
                 // care se va scrie. Pana la audit se arata mereu al doilea,
@@ -943,6 +1072,7 @@ fn ruleaza() -> Result<(), String> {
             tracing::trace!(target: "gmotion::app", ms, "redesenare");
         }
     };
+    leaga_jurnalul(&aplicatie, deseneaza.clone());
 
     let salveaza = {
         let stare = stare.clone();
@@ -1131,6 +1261,8 @@ fn ruleaza() -> Result<(), String> {
         pe_stare!(conectare_ui.on_server_ales(|st, sursa, server| st.server_ales(sursa, &server)));
         pe_stare!(conectare_ui.on_aceeasi_conexiune_comutata(|st| st.comuta_aceeasi_conexiune()));
         pe_stare!(conectare_ui.on_schimba_certificatul(|st| st.comuta_certificatul()));
+        // acelasi panou de setari e si pe lista (randul „Configurare" din bara)
+        pe_stare!(lista_ui.on_schimba_certificatul(|st| st.comuta_certificatul()));
         let d = deseneaza.clone();
         let c_ui = conectare_ui.as_weak();
         conectare_ui.on_deschide_instantaneu(move || {
@@ -1178,12 +1310,6 @@ fn ruleaza() -> Result<(), String> {
             }
         }));
         pe_stare!(conectare_ui.on_testeaza(|st, sursa| st.testeaza(sursa)));
-        let d = deseneaza.clone();
-        conectare_ui.on_sterge_jurnalul(move || {
-            actiune("conectare", "sterge_jurnalul", "", false);
-            gmotion_platforma::jurnal::goleste();
-            d();
-        });
         let c_ui = conectare_ui.as_weak();
         let d = deseneaza.clone();
         conectare_ui.on_deschide_offline(move || {
@@ -1912,6 +2038,7 @@ fn ruleaza() -> Result<(), String> {
     {
         let s = stare.clone();
         let d = deseneaza.clone();
+        let c_ceas = conectare_ui.as_weak();
         ceas.start(
             slint::TimerMode::Repeated,
             std::time::Duration::from_millis(120),
@@ -1933,6 +2060,21 @@ fn ruleaza() -> Result<(), String> {
                     // inca ruleaza: bara si ceasul; s-a terminat: tot ecranul
                     Progres::InCurs | Progres::Terminata => d(),
                 }
+                // Plasa de siguranta: ecranul aratat trebuie sa fie cel pe
+                // care-l cere starea. Daca nu e, o redesenare s-a pierdut pe
+                // drum si aplicatia ar ramane pe formular dupa o comparare
+                // reusita (Mihai, 2026-12-07: „prima oara nu ma baga in
+                // ecran, trebuie sa mai dau odata"). Costa o comparatie de
+                // numere pe bataie; se repara in cel mult 120 ms, si se
+                // scrie in jurnal, ca sa se vada daca se mai intampla.
+                if let Some(c) = c_ceas.upgrade() {
+                    let tinta = numarul_ecranului(s.borrow().ecran_tinta(c.get_offline()));
+                    let a = c.aplicatie();
+                    if a.get_ecran() != tinta {
+                        tracing::warn!(target: "gmotion::app", aratat = a.get_ecran(), tinta, "ecranul aratat nu e cel cerut de stare; il reasez");
+                        d();
+                    }
+                }
             },
         );
     }
@@ -1953,23 +2095,20 @@ fn ruleaza() -> Result<(), String> {
     // intrarea: un pas la fiecare bataie, apoi meniul. Ceasul se opreste
     // singur; `sari` il scurtcircuiteaza.
     let ceas_intrare = Rc::new(slint::Timer::default());
+    let pas_intrare = std::time::Duration::from_millis(pas_intrare_ms(pasi_pornire.len()));
     {
         let s = stare.clone();
         let d = deseneaza.clone();
         let n = pasi_pornire.len();
         let ceas = ceas_intrare.clone();
         let c = ceas_intrare.clone();
-        c.start(
-            slint::TimerMode::Repeated,
-            std::time::Duration::from_millis(190),
-            move || {
-                let mai_sunt = s.borrow_mut().meniu.bate(n);
-                if !mai_sunt {
-                    ceas.stop();
-                }
-                d();
-            },
-        );
+        c.start(slint::TimerMode::Repeated, pas_intrare, move || {
+            let mai_sunt = s.borrow_mut().meniu.bate(n);
+            if !mai_sunt {
+                ceas.stop();
+            }
+            d();
+        });
     }
     // Asamblarea marcii, in trei timpi, cat tin pasii de pornire: nucleul se
     // aprinde, celulele vin din departare, carcasa se inchide peste ele
@@ -1982,8 +2121,13 @@ fn ruleaza() -> Result<(), String> {
         let m = meniu_ui.as_weak();
         let ceas = ceas_marca.clone();
         let c = ceas_marca.clone();
-        let inceput = std::time::Instant::now();
-        let durata = 0.190 * pasi_pornire.len().max(1) as f32;
+        // Ceasul porneste la **prima bataie**, nu aici: intre `start` si
+        // primul cadru trece crearea ferestrei, care pe Windows poate tine
+        // cateva sute de milisecunde. Masurata de aici, asamblarea era deja
+        // pe la jumatate cand aparea fereastra, si intrarea „trecea
+        // instant" (Mihai, 2026-12-07).
+        let inceput: std::cell::Cell<Option<std::time::Instant>> = std::cell::Cell::new(None);
+        let durata = pas_intrare.as_secs_f32() * pasi_pornire.len().max(1) as f32;
         c.start(
             slint::TimerMode::Repeated,
             std::time::Duration::from_millis(40),
@@ -1992,7 +2136,15 @@ fn ruleaza() -> Result<(), String> {
                     ceas.stop();
                     return;
                 };
-                let asamblare = (inceput.elapsed().as_secs_f32() / durata).min(1.0);
+                let t0 = match inceput.get() {
+                    Some(t) => t,
+                    None => {
+                        let t = std::time::Instant::now();
+                        inceput.set(Some(t));
+                        t
+                    }
+                };
+                let asamblare = (t0.elapsed().as_secs_f32() / durata).min(1.0);
                 m.set_aparitie(asamblare);
                 m.set_sfera(gmotion_fereastra::cer::sfera_asamblare(
                     160, 0.09, true, true, asamblare,
@@ -2054,10 +2206,36 @@ fn ruleaza() -> Result<(), String> {
                 // compararea offline: panoul peste ecranul de conectare. Se
                 // deschide si cand o comparare e deja incarcata — atunci
                 // `deseneaza` arata conectarea cat panoul e deschis.
+                // jurnalul: panoul se trage de langa bara, peste ecranul de
+                // acum. Al doilea clic pe rand il inchide.
+                if id == gmotion_app::meniu::ID_JURNAL {
+                    if let Some(u) = c_ui.upgrade() {
+                        let j = u.aplicatie().global::<gmotion_fereastra::Jurnal>();
+                        j.set_deschis(!j.get_deschis());
+                    }
+                }
                 if id == gmotion_app::meniu::ID_OFFLINE {
                     if let Some(u) = c_ui.upgrade() {
                         u.set_offline(true);
                         u.set_offline_eroare(Default::default());
+                    }
+                }
+                // setarile: tot peste ecranul de acum, ca ajutorul. Textul
+                // certificatului se pune la deschidere, nu la fiecare
+                // redesenare: panoul il arata doar cat e deschis.
+                if id == gmotion_app::meniu::ID_CONFIGURARE {
+                    let cert = {
+                        let st = s.borrow();
+                        st.conectare.text_certificat_in(st.conectare.limba)
+                    };
+                    if pe_lista {
+                        if let Some(u) = l_ui.upgrade() {
+                            u.set_certificat(cert.into());
+                            u.set_arata_setarile(true);
+                        }
+                    } else if let Some(u) = c_ui.upgrade() {
+                        u.set_certificat(cert.into());
+                        u.set_arata_setarile(true);
                     }
                 }
                 d();
@@ -2306,4 +2484,26 @@ fn asigura_cerul(m: &FereastraIntrare, c: &FereastraCurand, facut: &std::cell::C
     }
     facut.set((w, h));
     tracing::debug!(target: "gmotion::app", latime = w, inaltime = h, ms = t.elapsed().as_millis(), "cerul facut");
+}
+
+#[cfg(test)]
+mod teste {
+    use super::*;
+
+    #[test]
+    fn intrarea_sta_pe_ecran_cel_putin_o_secunda() {
+        for pasi in 1..12usize {
+            let total = pas_intrare_ms(pasi) * pasi as u64;
+            assert!(
+                total >= MINIM_INTRARE_MS,
+                "cu {pasi} pasi intrarea tine {total} ms, sub minimul {MINIM_INTRARE_MS}"
+            );
+        }
+    }
+
+    #[test]
+    fn un_pas_al_intrarii_nu_coboara_sub_ritmul_de_baza() {
+        // multi pasi: ritmul ramane cel din macheta, intrarea e doar mai lunga
+        assert_eq!(pas_intrare_ms(40), 190);
+    }
 }

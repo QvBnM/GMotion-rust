@@ -9,7 +9,7 @@
 
 // Fonturile, incorporate in binar: Geist si Geist Mono (SIL OFL 1.1 — vezi
 // `fonturi/LICENSE-OFL-1.1-Geist.txt`). Rezerva, daca lipsesc: Segoe UI / Consolas.
-import { AboutSlint } from "std-widgets.slint";
+import { AboutSlint, ListView } from "std-widgets.slint";
 import "../fonturi/Geist-300.ttf";
 import "../fonturi/Geist-400.ttf";
 import "../fonturi/Geist-500.ttf";
@@ -104,6 +104,14 @@ export global Texte {
     in-out property <string> include-deployate;
     in-out property <string> intunecat;
     in-out property <string> jurnal;
+    in-out property <string> jurnal-tot;
+    in-out property <string> jurnal-atentionari;
+    in-out property <string> jurnal-erori;
+    in-out property <string> jurnal-exporta;
+    in-out property <string> jurnal-copiat;
+    in-out property <string> jurnal-scris;
+    in-out property <string> jurnal-nescris;
+    in-out property <string> jurnal-deschide;
     in-out property <string> linii;
     in-out property <string> lipeste-codul;
     in-out property <string> luminos;
@@ -963,6 +971,14 @@ export component Pictograma inherits Rectangle {
         Rectangle { x: 5.2px; y: 11.4px; width: 4px; height: 4px; border-radius: 2px; border-width: root.gr; border-color: root.culoare; }
     }
 
+    // jurnalul: trei randuri de text intr-o foaie
+    if root.nume == "jrn": Rectangle {
+        Rectangle { x: 2.6px; y: 2.2px; width: 13.8px; height: 14.6px; border-radius: 2px; border-width: root.gr; border-color: root.culoare; }
+        Rectangle { x: 5.4px; y: 6.1px; width: 8.2px; height: root.gr; background: root.culoare; }
+        Rectangle { x: 5.4px; y: 9.2px; width: 8.2px; height: root.gr; background: root.culoare; }
+        Rectangle { x: 5.4px; y: 12.3px; width: 5px; height: root.gr; background: root.culoare; }
+    }
+
     if root.nume == "ajt": Rectangle {
         Rectangle { x: 2.4px; y: 2.4px; width: 14.2px; height: 14.2px; border-radius: 7.1px; border-width: root.gr; border-color: root.culoare; }
         Text {
@@ -1272,6 +1288,63 @@ component ButonActualizare inherits Rectangle {
             if (!Actualizare.lucreaza) { Actualizare.aplica(); }
         }
     }
+}
+
+// o linie din jurnalul aplicatiei, pe coloane; nivel: 0 info, 2 atentie,
+// 3 eroare. Vine din `fereastra::LinieJurnal`.
+export struct LinieJurnalUi {
+    nivel: int,
+    cand: string,
+    sursa: string,
+    text: string,
+}
+
+// ---- Jurnalul (etapa 41): un panou care se trage de langa bara laterala,
+// nu o banda in josul ecranului de conectare. Motivul: problemele apar si in
+// editor si la deploy, iar acolo banda nu exista — omul vedea defectele doar
+// pe primul ecran (Mihai, 2026-12-07).
+//
+// Liniile vin gata filtrate din Rust (`incarca_jurnal`): filtrarea in Slint
+// ar fi a doua implementare a aceleiasi reguli.
+export global Jurnal {
+    in-out property <[LinieJurnalUi]> linii;
+    // panoul e tras afara
+    in-out property <bool> deschis;
+    // ce se arata: 0 tot, 2 atentionari si erori, 3 doar erori
+    in-out property <int> prag;
+    // cate linii s-au ascuns din pricina pragului
+    in-out property <int> ascunse;
+    // ultimul raspuns la Copiaza / Exporta, sub lista
+    in-out property <string> raspuns;
+    // textul intreg al liniilor aratate, pentru „Copiaza"; vine din Rust
+    in-out property <string> text-brut;
+    callback schimba-pragul(int);
+    callback exporta();
+    callback sterge();
+    callback inchide();
+}
+
+// pastila de filtru din capul panoului de jurnal
+component PastilaNivel inherits Rectangle {
+    in property <string> text;
+    in property <bool> ales;
+    callback apasat();
+    height: 24px;
+    width: et.preferred-width + 20px;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: root.ales ? Tema.accent : Tema.linie;
+    background: root.ales ? Tema.accent : z.pressed ? Tema.apasat : z.has-hover ? Tema.strat : transparent;
+    animate background { duration: 80ms; }
+    et := Text {
+        text: root.text;
+        font-family: Tema.font-ui;
+        font-size: 12px;
+        color: root.ales ? Tema.pe-accent : Tema.text-secundar;
+        vertical-alignment: center;
+        horizontal-alignment: center;
+    }
+    z := TouchArea { mouse-cursor: pointer; clicked => { root.apasat(); } }
 }
 
 export component BaraLaterala inherits Rectangle {
@@ -1948,6 +2021,51 @@ export component PastilaBloc inherits Rectangle {
 
 // Fereastra de ajutor (F1). Textul vine din Rust (`gmotion_fereastra::AJUTOR`),
 // ca sa fie acelasi pe toate ecranele.
+// Setarile aplicatiei, ca panou peste ecranul de acum (ca `Ajutor`). Pana pe
+// 2026-12-07 statea scris in `conectare.slint` si se deschidea dintr-o
+// legatura din antet, care dubla randul „Configurare" din bara laterala.
+//
+// Se strica astfel: o setare noua pusa direct intr-un ecran, nu aici — si
+// atunci exista in doua locuri, cu valori care diverg.
+export component PanouSetari inherits Rectangle {
+    in property <string> certificat;
+    callback schimba-certificatul();
+    callback inchide();
+    background: Tema.intunecat ? #00000099 : #0f111566;
+    TouchArea { clicked => { root.inchide(); } }
+    Rectangle {
+        width: Math.min(root.width - 80px, 560px);
+        height: setari.preferred-height;
+        border-radius: 14px;
+        border-width: 1px;
+        border-color: Tema.linie;
+        background: Tema.suprafata;
+        TouchArea { }
+        setari := VerticalLayout {
+            padding: 18px;
+            spacing: 14px;
+            HorizontalLayout {
+                Text { text: Texte.setari; font-family: Tema.font-ui; font-size: 16px; font-weight: 600; color: Tema.text; horizontal-stretch: 1; vertical-alignment: center; }
+                Buton { text: Texte.inchide-esc; apasat => { root.inchide(); } }
+            }
+            Rectangle { height: 1px; background: Tema.linie; }
+            HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px;
+                    Text { text: Texte.certificatul-serverului; font-family: Tema.font-ui; font-size: 13px; font-weight: 600; color: Tema.text; }
+                    Text { text: root.certificat; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; wrap: word-wrap; }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Buton { text: Texte.schimba; apasat => { root.schimba-certificatul(); } }
+                }
+            }
+        }
+    }
+}
+
 export component Ajutor inherits Rectangle {
     in property <string> text;
     callback inchide();
@@ -2198,3 +2316,135 @@ export component Rotitor inherits HorizontalLayout {
 // O zona care, sub mouse, arata un sfat (vezi `Sfat`). E un `TouchArea`:
 // cine o foloseste peste un rand isi leaga si `clicked`, altfel clicul nu
 // mai ajunge la rand.
+
+export component PanouJurnal inherits Rectangle {
+    background: Tema.suprafata;
+    border-width: 1px;
+    border-color: Tema.linie;
+    drop-shadow-blur: 48px;
+    drop-shadow-offset-x: 18px;
+    drop-shadow-color: Tema.intunecat ? #00000088 : #0f111533;
+    // panoul inghite clicurile: altfel ajung la ecranul de dedesubt
+    TouchArea { }
+    forward-focus: taste;
+    taste := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape) { Jurnal.inchide(); return accept; }
+            return reject;
+        }
+    }
+    // ce ia „Copiaza": acelasi text care se vede, nu o a doua formatare
+    clip := TextInput { x: 0; y: 0; width: 0px; height: 0px; opacity: 0; read-only: true; text: Jurnal.text-brut; }
+    VerticalLayout {
+        padding: 14px;
+        spacing: 10px;
+        // capul: titlu, filtre, actiuni
+        HorizontalLayout {
+            height: 24px;
+            spacing: 8px;
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                Text {
+                    text: Texte.jurnal;
+                    font-family: Tema.font-ui;
+                    font-size: 14px;
+                    font-weight: 700;
+                    color: Tema.text;
+                }
+            }
+            ButonInchide { apasat => { Jurnal.inchide(); } }
+        }
+        HorizontalLayout {
+            height: 24px;
+            spacing: 6px;
+            alignment: start;
+            PastilaNivel { text: Texte.jurnal-tot; ales: Jurnal.prag == 0; apasat => { Jurnal.schimba-pragul(0); } }
+            PastilaNivel { text: Texte.jurnal-atentionari; ales: Jurnal.prag == 2; apasat => { Jurnal.schimba-pragul(2); } }
+            PastilaNivel { text: Texte.jurnal-erori; ales: Jurnal.prag == 3; apasat => { Jurnal.schimba-pragul(3); } }
+        }
+        // liniile, sapate ca celelalte zone
+        Zona {
+            vertical-stretch: 1;
+            raza: 8px;
+            clip: true;
+            if Jurnal.linii.length == 0: Text {
+                x: 14px;
+                y: 10px;
+                text: Texte.inca-nimic;
+                font-family: Tema.font-ui;
+                font-size: 12px;
+                color: Tema.text-tert;
+            }
+            ListView {
+                x: 8px;
+                y: 6px;
+                width: parent.width - 16px;
+                height: parent.height - 12px;
+                for l in Jurnal.linii: Rectangle {
+                    height: Math.max(20px, m.preferred-height + 4px);
+                    background: l.nivel == 3
+                        ? (Tema.intunecat ? #ff6b6b16 : #d32f2f10)
+                        : l.nivel == 2 ? (Tema.intunecat ? #ffb54716 : #b2740010) : transparent;
+                    HorizontalLayout {
+                        padding-left: 6px;
+                        padding-right: 6px;
+                        spacing: 8px;
+                        Text {
+                            text: l.cand;
+                            width: 54px;
+                            font-family: Tema.font-mono;
+                            font-size: 11px;
+                            color: Tema.text-tert;
+                            vertical-alignment: top;
+                        }
+                        Text {
+                            text: l.sursa;
+                            width: 62px;
+                            font-family: Tema.font-mono;
+                            font-size: 11px;
+                            color: Tema.text-tert;
+                            overflow: elide;
+                            vertical-alignment: top;
+                        }
+                        m := Text {
+                            text: l.text;
+                            horizontal-stretch: 1;
+                            font-family: Tema.font-mono;
+                            font-size: 12px;
+                            color: l.nivel == 3 ? Tema.del-text : l.nivel == 2 ? Tema.mod-text : Tema.text-secundar;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+        }
+        // josul: raspunsul la Copiaza / Exporta, si actiunile
+        HorizontalLayout {
+            height: 30px;
+            spacing: 8px;
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                Text {
+                    text: Jurnal.raspuns;
+                    font-family: Tema.font-ui;
+                    font-size: 11.5px;
+                    color: Tema.text-tert;
+                    overflow: elide;
+                }
+            }
+            Buton {
+                inalt: 30px;
+                text: Texte.copiaza;
+                apasat => {
+                    clip.select-all();
+                    clip.copy();
+                    Jurnal.raspuns = Texte.jurnal-copiat;
+                }
+            }
+            Buton { inalt: 30px; text: Texte.jurnal-exporta; apasat => { Jurnal.exporta(); } }
+            Buton { inalt: 30px; text: Texte.sterge-log; apasat => { Jurnal.sterge(); } }
+        }
+    }
+}

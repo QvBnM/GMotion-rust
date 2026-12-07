@@ -169,12 +169,15 @@ fn main() {
     }
     incarca_conectare(&ui, &c);
     incarca_jurnal(
-        &ui,
+        &slint::ComponentHandle::global::<gmotion_fereastra::Jurnal>(
+            gmotion_fereastra::AreAplicatie::aplicatie(&ui),
+        ),
         &[
-            "[INFO] deschid conexiunea server=SRV-DEV\\SQL2019 baza=master".into(),
-            "[WARN] certificatul serverului nu se verifica".into(),
-            "[INFO] baze citite sursa=true baze=14".into(),
-            "[INFO] actiune ecran=conectare nume=baza_schimbata".into(),
+            "[INFO] 10:30:45 gmotion::db deschid conexiunea server=SRV-DEV\\SQL2019 baza=master"
+                .into(),
+            "[WARN] 10:30:45 gmotion::db certificatul serverului nu se verifica".into(),
+            "[INFO] 10:30:46 gmotion::db baze citite sursa=true baze=14".into(),
+            "[INFO] 10:30:47 gmotion::app actiune ecran=conectare nume=baza_schimbata".into(),
         ],
     );
     ui.show().expect("fereastra nu se arata");

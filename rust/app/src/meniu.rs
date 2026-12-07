@@ -26,7 +26,7 @@ pub enum Grup {
 /// Zonele care nu vin de la module: conexiunile si compararea offline exista
 /// azi, restul sunt directii. Ordinea de aici e ordinea din bara, cu
 /// modulele inregistrate intercalate in grupul `Lucru`.
-const ZONE_FIXE: [(&str, Grup, bool, &str, &str); 5] = [
+const ZONE_FIXE: [(&str, Grup, bool, &str, &str); 6] = [
     ("conexiuni", Grup::Lucru, true, "conn", ""),
     // Compararea offline exista (panoul cu doua texte lipite, peste ecranul
     // de conectare), deci sta in grupul de lucru, nu in „In curand".
@@ -35,7 +35,14 @@ const ZONE_FIXE: [(&str, Grup, bool, &str, &str); 5] = [
     // sta in grupul de lucru, dupa compararea offline.
     (ID_KIT, Grup::Lucru, true, "kit", ""),
     ("analiza-initiala", Grup::InCurand, false, "anz", ""),
-    ("configurare", Grup::Jos, false, "cfg", ""),
+    // Setarile exista (certificatul serverului) si se deschid peste ecranul
+    // de acum, ca ajutorul. Pana pe 2026-12-07 randul asta era „in curand",
+    // iar setarile se deschideau dintr-o legatura din antetul conectarii:
+    // acelasi lucru in doua locuri (Mihai).
+    (ID_CONFIGURARE, Grup::Jos, true, "cfg", ""),
+    // Jurnalul (etapa 41): panoul cu ce face aplicatia si ce a mers prost.
+    // Ca si setarile, se trage peste ecranul de acum, deci nu e zona aleasa.
+    (ID_JURNAL, Grup::Jos, true, "jrn", ""),
 ];
 
 /// Compararea offline: doua texte lipite, fara conexiune. **Nu e un ecran**:
@@ -47,9 +54,17 @@ pub const ID_OFFLINE: &str = "comparare-offline";
 /// (`Conectare::kit`).
 pub const ID_KIT: &str = "kit-sql";
 
+/// Setarile. **Nu e un ecran**: panoul se deschide peste cel de acum, deci
+/// nu devine zona aleasa (vezi `deschide_id`).
+pub const ID_CONFIGURARE: &str = "configurare";
+
 /// Ajutorul, ultimul, cu tasta lui. **Nu e un ecran**: se deschide peste cel
 /// de acum, deci nu poarta pastila „in curand" si nu devine zona aleasa
 /// (vezi `deschide_id`).
+/// Jurnalul. **Nu e un ecran**: panoul se trage de langa bara, peste ecranul
+/// de acum, deci nu devine zona aleasa (vezi `deschide_id`).
+pub const ID_JURNAL: &str = "jurnal";
+
 pub const ID_AJUTOR: &str = "ajutor";
 const AJUTOR: (&str, Grup, bool, &str, &str) = (ID_AJUTOR, Grup::Jos, true, "ajt", "F1");
 
@@ -96,6 +111,10 @@ pub struct Bara {
     pub lata: bool,
     /// stransa, dar deschisa peste continut
     pub deschisa: bool,
+    /// Omul a apasat butonul de latime pe ecranul de acum. Cat e adevarat,
+    /// bara nu se mai strange singura la intrarea in Editor sau Deploy:
+    /// alegerea lui bate regula. Se uita la schimbarea ecranului.
+    pub aleasa_de_om: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -153,6 +172,7 @@ impl Meniu {
             bara: Bara {
                 lata: true,
                 deschisa: false,
+                aleasa_de_om: false,
             },
             pas: 0,
             zone,
@@ -217,10 +237,10 @@ impl Meniu {
 
     /// Deschide zona cu id-ul dat. Intoarce `true` daca exista.
     pub fn deschide_id(&mut self, id: &str) -> bool {
-        // ajutorul si compararea offline se arata peste ecranul de acum, nu in
-        // locul lui: daca ar deveni zona aleasa, randul lor ar ramane aprins
-        // peste ecranul celeilalte zone
-        if id == ID_AJUTOR || id == ID_OFFLINE {
+        // ajutorul, compararea offline si setarile se arata peste ecranul de
+        // acum, nu in locul lui: daca ar deveni zona aleasa, randul lor ar
+        // ramane aprins peste ecranul celeilalte zone
+        if id == ID_AJUTOR || id == ID_OFFLINE || id == ID_CONFIGURARE || id == ID_JURNAL {
             self.bara.deschisa = false;
             return false;
         }
@@ -242,10 +262,41 @@ impl Meniu {
         (!z.disponibila && self.unde == Pornire::InZona).then_some(z)
     }
 
-    /// Butonul care ingusteaza sau lateste bara.
+    /// Butonul care ingusteaza sau lateste bara. De aici incolo, pe ecranul
+    /// de acum, regula automata tace: omul a spus ce vrea.
     pub fn comuta_latimea(&mut self) {
         self.bara.lata = !self.bara.lata;
         self.bara.deschisa = false;
+        self.bara.aleasa_de_om = true;
+    }
+
+    /// Latimea barii la trecerea pe alt ecran (Mihai, 2026-12-07: „ecranul
+    /// lateral ramane permanent deschis pana nu dau pe hide, trebuia sa faca
+    /// asta by default cand intru intr-un anumit ecran").
+    ///
+    /// Regula: bara se strange singura in **Editor** si **Deploy** — acolo
+    /// latimea e tot ce conteaza (doua panouri de cod alaturi, respectiv
+    /// planul) — si se lateste la loc in rest. Un singur buton apasat de om
+    /// opreste regula cat sta pe ecranul acela; la urmatoarea schimbare de
+    /// ecran regula revine.
+    ///
+    /// Intoarce `true` daca s-a schimbat ceva (deci trebuie redesenat).
+    pub fn aseaza_bara_pentru(&mut self, ecran_stramt: bool) -> bool {
+        if self.bara.aleasa_de_om {
+            return false;
+        }
+        let lata = !ecran_stramt;
+        if self.bara.lata == lata {
+            return false;
+        }
+        self.bara.lata = lata;
+        self.bara.deschisa = false;
+        true
+    }
+
+    /// S-a schimbat ecranul: regula automata are din nou cuvantul.
+    pub fn ecran_schimbat(&mut self) {
+        self.bara.aleasa_de_om = false;
     }
 
     /// Apasare pe bara stransa: o deschide peste continut.

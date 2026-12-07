@@ -10,7 +10,7 @@
 // clicul pe harta, din `src/harta.rs`.
 
 import { ListView } from "std-widgets.slint";
-import { Texte, Tema, Buton, ButonPrincipal, Bifa, Card, Zona, Sapat, Chevron, Jumatate, RandUi, Ajutor, Despre, CampText, ZonaSfat, Sfat, BaraDerulare } from "comune.slint";
+import { Texte, Tema, Buton, ButonPrincipal, Bifa, Card, Zona, Sapat, Chevron, Jumatate, RandUi, Ajutor, Despre, PanouSetari, CampText, ZonaSfat, Sfat, BaraDerulare } from "comune.slint";
 
 export struct RandListaUi {
     // coloana din editor (etapa 16): un rand cu `antet` nevid e capul unui
@@ -914,6 +914,10 @@ export component FereastraLista inherits Rectangle {
     // „Despre" (etapa 25): textul vine din Rust, in limba aleasa
     in property <string> text-despre;
     in-out property <bool> arata-despre;
+    // Setarile (randul „Configurare" din bara): aceleasi ca pe conectare
+    in-out property <bool> arata-setarile;
+    in property <string> certificat;
+    callback schimba-certificatul();
     /// „Deconecteaza": intai se cere confirmarea, apoi se face.
     callback cere-deconectarea();
     callback deconecteaza();
@@ -1136,6 +1140,7 @@ export component FereastraLista inherits Rectangle {
             if (e.text == Key.F1) { root.arata-ajutorul = !root.arata-ajutorul; root.ajutor(); return accept; }
             if (e.text == Key.Escape && root.arata-ajutorul) { root.arata-ajutorul = false; return accept; }
             if (e.text == Key.Escape && root.arata-despre) { root.arata-despre = false; return accept; }
+            if (e.text == Key.Escape && root.arata-setarile) { root.arata-setarile = false; return accept; }
             if (e.text == Key.Escape && root.intreaba-deconectarea) { root.renunta-la-deconectare(); return accept; }
             return reject;
         }
@@ -1156,11 +1161,24 @@ export component FereastraLista inherits Rectangle {
                 property <int> randuri-a: self.a-alaturi ? 1 : 2;
                 // randul cautarii: cautarea, filtrele si planul pe un rand; daca nu
                 // incap, cautarea si planul raman sus si filtrele trec dedesubt;
-                // altfel cate unul pe rand
-                property <bool> b-toate: g-cautare.preferred-width + self.gol + g-filtre.preferred-width + self.gol + g-plan.preferred-width <= self.util;
+                // altfel cate unul pe rand.
+                // Filtrele sunt doua grupuri (`g-fa` tipul si starile, `g-fb`
+                // datele, intervalul si resetarea): cand nu incap pe un rand,
+                // al doilea trece pe randul urmator. Pana pe 2026-12-07 erau
+                // un singur rand intr-un Flickable, deci la 1366x768
+                // „Similar" si „Reseteaza filtrele" ramaneau dincolo de
+                // marginea ferestrei si nu se putea da clic pe ele (Mihai:
+                // „butoanele nu sunt mereu accesibile").
+                property <length> l-filtre: g-fa.preferred-width + self.gol + g-fb.preferred-width;
+                property <bool> b-toate: g-cautare.preferred-width + self.gol + self.l-filtre + self.gol + g-plan.preferred-width <= self.util;
                 property <bool> b-cp: g-cautare.preferred-width + self.gol + g-plan.preferred-width <= self.util;
-                property <int> randuri-b: self.b-toate ? 1 : self.b-cp ? 2 : 3;
+                // filtrele incap pe un singur rand al lor
+                property <bool> f-un-rand: self.b-toate || self.l-filtre <= self.util;
+                property <int> randuri-filtre: self.b-toate ? 0 : self.f-un-rand ? 1 : 2;
+                property <int> randuri-b: (self.b-cp ? 1 : 2) + self.randuri-filtre;
                 property <length> y-b: self.randuri-a * self.rand;
+                // randul pe care incep filtrele, cand nu sunt pe randul cautarii
+                property <length> y-filtre: self.y-b + (self.b-cp ? self.rand : 2 * self.rand);
                 height: self.y-b + self.randuri-b * self.rand;
 
                 g-stari := HorizontalLayout {
@@ -1289,18 +1307,19 @@ export component FereastraLista inherits Rectangle {
                         }
                     }
                 }
-                // Randul de filtre se poate derula pe orizontala cand nu
-                // incape: la 1024x768 pastila „Similar 0 – 100 %" era taiata
-                // de marginea ferestrei, iar in engleza iesea de tot (K-1 din
-                // auditul 2026-11-23). Cat incape, Flickable-ul nu se vede.
-                filtre-vizibile := Flickable {
+                // Grupul 1 de filtre: tipul obiectului si starile. Sta pe
+                // randul cautarii cand incape tot, altfel pe primul rand al
+                // filtrelor. Flickable-ul ramane plasa de siguranta pentru
+                // ferestre foarte inguste (sub ~1000 px cu bara lata); cat
+                // incape, nu se vede.
+                fa-vizibil := Flickable {
                     x: bara.b-toate ? 24px + g-cautare.preferred-width + bara.gol : 24px;
-                    y: bara.b-toate ? bara.y-b : bara.y-b + bara.rand;
+                    y: bara.b-toate ? bara.y-b : bara.y-filtre;
                     height: bara.rand;
-                    width: Math.min(g-filtre.preferred-width, bara.width - self.x - 16px);
-                    content-width: g-filtre.preferred-width;
+                    width: Math.min(g-fa.preferred-width, bara.width - self.x - 16px);
+                    content-width: g-fa.preferred-width;
                     content-height: bara.rand;
-                g-filtre := HorizontalLayout {
+                g-fa := HorizontalLayout {
                     width: self.preferred-width;
                     height: bara.rand;
                     spacing: 8px;
@@ -1340,6 +1359,24 @@ export component FereastraLista inherits Rectangle {
                             alege(i) => { root.alege-operatia(i); }
                         }
                     }
+                }
+                }
+                // Grupul 2: datele, intervalul de similaritate si resetarea.
+                fb-vizibil := Flickable {
+                    x: bara.b-toate
+                        ? fa-vizibil.x + g-fa.preferred-width + bara.gol
+                        : bara.f-un-rand ? 24px + g-fa.preferred-width + bara.gol : 24px;
+                    y: bara.b-toate
+                        ? bara.y-b
+                        : bara.f-un-rand ? bara.y-filtre : bara.y-filtre + bara.rand;
+                    height: bara.rand;
+                    width: Math.min(g-fb.preferred-width, bara.width - self.x - 16px);
+                    content-width: g-fb.preferred-width;
+                    content-height: bara.rand;
+                g-fb := HorizontalLayout {
+                    width: self.preferred-width;
+                    height: bara.rand;
+                    spacing: 8px;
                     VerticalLayout {
                         alignment: center;
                         MeniuFiltru {
@@ -1416,7 +1453,9 @@ export component FereastraLista inherits Rectangle {
                 g-plan := HorizontalLayout {
                     width: self.preferred-width;
                     x: bara.width - 16px - self.preferred-width;
-                    y: bara.b-cp ? bara.y-b : bara.y-b + 2 * bara.rand;
+                    // langa cautare daca incape, altfel pe randul de sub ea;
+                    // filtrele vin dupa (`y-filtre`)
+                    y: bara.b-cp ? bara.y-b : bara.y-b + bara.rand;
                     height: bara.rand;
                     spacing: 8px;
                     VerticalLayout {
@@ -2091,6 +2130,13 @@ export component FereastraLista inherits Rectangle {
         text: root.text-ajutor;
         inchide => { root.arata-ajutorul = false; }
         despre => { root.arata-ajutorul = false; root.arata-despre = true; }
+    }
+    // Setarile se deschid din randul „Configurare" al barii laterale, pe
+    // orice ecran de lucru — nu dintr-o legatura proprie a ecranului.
+    if root.arata-setarile: PanouSetari {
+        certificat: root.certificat;
+        schimba-certificatul => { root.schimba-certificatul(); }
+        inchide => { root.arata-setarile = false; }
     }
     if root.arata-despre: Despre {
         text: root.text-despre;

@@ -316,6 +316,22 @@ fn scrie_sesiunea(d: DateSalvare) -> Result<SesiuneScrisa, String> {
 /// Ce s-a verificat pe server: obiectul (`baza`, `schema.nume`) si codul trimis.
 pub type CheieVerificare = ((String, String), String);
 
+/// Ecranul care i se cuvine starii. Mapat la numarul din shell in `main.rs`
+/// (`Aplicatie::set_ecran`); aici e fara nimic din Slint, ca decizia sa se
+/// poata testa fara fereastra.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EcranAplicatie {
+    /// marca si pasii de pornire, o data pe sesiune
+    Intrare,
+    /// o zona declarata, inca neimplementata
+    Curand,
+    /// formularul de conectare (sau al Kit SQL / Upgrade), si panoul offline
+    Conectare,
+    Lista,
+    Editor,
+    Deploy,
+}
+
 /// Ce s-a intamplat cu compararea care rula, la o bataie de ceas.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Progres {
@@ -1200,6 +1216,30 @@ impl Stare {
             && self.upgrade.is_some() == self.conectare.upgrade
     }
 
+    /// Ce ecran i se cuvine starii de acum. **Singurul loc unde se decide**:
+    /// desenarea il foloseste ca sa arate ecranul, iar ceasul de 120 ms ca sa
+    /// verifice ca ecranul aratat chiar e asta. Pana pe 2026-12-07 decizia
+    /// traia doar in bucla de desenare, deci o redesenare pierduta lasa
+    /// aplicatia pe formular dupa o comparare reusita, si trebuia apasat
+    /// Compara a doua oara (raportat de Mihai; nereprodus pe instantaneu).
+    pub fn ecran_tinta(&self, panou_offline: bool) -> EcranAplicatie {
+        if self.app.is_none() && self.meniu.unde == crate::meniu::Pornire::Intrare {
+            return EcranAplicatie::Intrare;
+        }
+        if self.app.is_none() && self.meniu.in_curand().is_some() {
+            return EcranAplicatie::Curand;
+        }
+        if self.arata_formularul() || panou_offline {
+            return EcranAplicatie::Conectare;
+        }
+        match self.app.as_ref().map(|a| a.ecran()) {
+            Some(crate::rutare::Ecran::Editor) => EcranAplicatie::Editor,
+            Some(crate::rutare::Ecran::Deploy) => EcranAplicatie::Deploy,
+            // `app` e `Some` aici: `arata_formularul` a intors `false`
+            _ => EcranAplicatie::Lista,
+        }
+    }
+
     /// Banda de deasupra listei in Upgrade CORE: obiectele pe clase, cate
     /// conflicte au text final, verificarile cazute pe UPGRADE si cum se
     /// scrie pachetul. Goala in afara Upgrade-ului.
@@ -1876,6 +1916,60 @@ mod teste {
         assert_eq!(s.referinta, "Ref");
         assert!(s.detalii.is_some(), "detaliile pornesc pe alt fir");
         assert!(s.rulare.is_none());
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    /// Bug-ul lui Mihai, 2026-12-07: „cand dau prima oara comparatie, nu ma
+    /// baga in ecran". Decizia ecranului nu mai sta in bucla de desenare, ci
+    /// aici, deci se poate verifica tot drumul: formular -> rulare ->
+    /// lista, din prima, fara a doua apasare.
+    #[test]
+    fn dupa_prima_comparare_ecranul_cerut_e_lista() {
+        let (mut s, d) = stare("ecran-tinta");
+        // intrarea s-a terminat (ca dupa pasii de pornire)
+        s.meniu.sari_intrarea();
+        assert_eq!(s.ecran_tinta(false), EcranAplicatie::Conectare);
+        s.compara();
+        assert_eq!(
+            s.ecran_tinta(false),
+            EcranAplicatie::Conectare,
+            "cat ruleaza, formularul cu progresul"
+        );
+        asteapta(&mut s);
+        assert_eq!(
+            s.ecran_tinta(false),
+            EcranAplicatie::Lista,
+            "o singura apasare pe Compara duce in lista"
+        );
+        // panoul offline deschis peste conectare castiga, oricate comparari
+        // ar fi incarcate
+        assert_eq!(s.ecran_tinta(true), EcranAplicatie::Conectare);
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    /// Celelalte ecrane cerute de stare, ca mapa din `main.rs` sa aiba ce
+    /// acoperi: intrare, „in curand", editor, deploy.
+    #[test]
+    fn ecranul_cerut_urmeaza_starea() {
+        let (mut s, d) = stare("ecran-tinta-restul");
+        assert_eq!(
+            s.ecran_tinta(false),
+            EcranAplicatie::Intrare,
+            "pana nu se termina pasii de pornire"
+        );
+        s.meniu.sari_intrarea();
+        // o zona declarata, inca neimplementata
+        s.meniu.deschide_id("analiza-initiala");
+        assert_eq!(s.ecran_tinta(false), EcranAplicatie::Curand);
+        s.meniu.deschide_id("conexiuni");
+        assert_eq!(s.ecran_tinta(false), EcranAplicatie::Conectare);
+        let r = comparata(&s);
+        s.primeste_compararea(r);
+        assert_eq!(s.ecran_tinta(false), EcranAplicatie::Lista);
+        s.app.as_mut().unwrap().comanda(Comanda::Deschide);
+        assert_eq!(s.ecran_tinta(false), EcranAplicatie::Editor);
+        s.app.as_mut().unwrap().comanda(Comanda::InapoiLaLista);
+        assert_eq!(s.ecran_tinta(false), EcranAplicatie::Lista);
         std::fs::remove_dir_all(&d).ok();
     }
 

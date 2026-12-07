@@ -264,10 +264,10 @@ pub fn shell_slint(
         importate.push("Tema");
     }
     s.push_str(&format!(
-        "import {{ Sfat, SfatAfisat, Cadre, MonitorCadre, BaraLaterala, ZonaUi, Actualizare }} from \"{ui}/comune.slint\";\n"
+        "import {{ Sfat, SfatAfisat, Cadre, MonitorCadre, BaraLaterala, ZonaUi, Actualizare, Jurnal, PanouJurnal }} from \"{ui}/comune.slint\";\n"
     ));
     // si in Rust: testele il citesc
-    s.push_str("export { Sfat, Cadre, ZonaUi, Actualizare }\n");
+    s.push_str("export { Sfat, Cadre, ZonaUi, Actualizare, Jurnal }\n");
     s.push_str(&format!(
         "import {{ {} }} from \"{ui}/fereastra.slint\";\n",
         importate.join(", ")
@@ -344,6 +344,14 @@ pub fn shell_slint(
     // inchide, ca in macheta
     s.push_str("    if root.bara-deschisa && !root.bara-lata: Rectangle {\n        x: root.bara-lat; y: 0; width: root.width - root.bara-lat; height: root.height;\n        background: #0508119e;\n        TouchArea { clicked => { root.inchide-bara(); } }\n    }\n");
     s.push_str("    if root.bara-lat > 0px: BaraLaterala {\n        x: 0; y: 0; width: root.bara-desen; height: root.height;\n        zone: root.zone-bara;\n        jos: root.zone-bara-jos;\n        activa: root.zona-activa;\n        sfera: root.sfera-bara;\n        lata: root.bara-lata;\n        deschisa: root.bara-deschisa;\n        before-nume: root.before-nume;\n        after-nume: root.after-nume;\n        before-ok: root.before-ok;\n        after-ok: root.after-ok;\n        limbi: root.limbi;\n        limba-aleasa: root.limba-aleasa;\n        alege-tema(i) => { root.alege-tema(i); }\n        alege-limba(i) => { root.alege-limba(i); }\n        alege(id) => { root.alege-zona(id); }\n        deschide => { root.deschide-bara(); }\n        comuta-latimea => { root.comuta-latimea-barii(); }\n    }\n");
+    // Panoul de jurnal (etapa 41): se trage de langa bara laterala, peste
+    // ecranul de acum, de pe orice ecran. E in shell din acelasi motiv ca
+    // bara: patru copii s-ar lua la cearta pe cote.
+    s.push_str("    if Jurnal.deschis: Rectangle {\n        x: root.bara-lat + root.jurnal-lat; y: 0; width: root.width - root.bara-lat - root.jurnal-lat; height: root.height;\n        background: #0508119e;\n        TouchArea { clicked => { Jurnal.inchide(); } }\n    }\n");
+    s.push_str(
+        "    property <length> jurnal-lat: Math.min(560px, Math.max(380px, root.width * 0.34));\n",
+    );
+    s.push_str("    if Jurnal.deschis: PanouJurnal {\n        x: root.bara-desen; y: 0; width: root.jurnal-lat; height: root.height;\n    }\n");
     // sfatul la hover, unul pentru toata fereastra, deasupra ecranelor
     s.push_str("    SfatAfisat { x: 0; y: 0; width: root.width; height: root.height; }\n");
     // monitorul de cadre (`--fps`), deasupra a tot
