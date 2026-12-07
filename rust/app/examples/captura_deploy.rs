@@ -117,7 +117,7 @@ fn main() {
         ap.set_limba_aleasa(Limba::toate().iter().position(|x| *x == limba).unwrap_or(0) as i32);
         // bara laterala, ca in aplicatie: ecranul e unul de lucru
         let m = gmotion_app::meniu::Meniu::direct_in_conectare(&[gmotion_modul_diff_obiecte::NUME]);
-        let (lucru, jos) = gmotion_app::meniu::zone_ui(&m, limba);
+        let (lucru, jos) = gmotion_app::meniu::zone_ui(&m, limba, &[]);
         ap.set_zone_bara(lucru);
         ap.set_zone_bara_jos(jos);
         ap.set_zona_activa(gmotion_modul_diff_obiecte::NUME.into());

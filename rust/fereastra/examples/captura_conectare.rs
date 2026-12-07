@@ -116,6 +116,7 @@ fn main() {
             baza: "CharismaProd".into(),
             cand: "ieri, 17:40".into(),
             progres: "124 din 336 revizuite".into(),
+            ..Default::default()
         },
         Recenta {
             sursa: "CharismaDev".into(),
@@ -123,6 +124,7 @@ fn main() {
             baza: "CharismaTest".into(),
             cand: "luni, 10:12".into(),
             progres: "deploy facut".into(),
+            ..Default::default()
         },
     ];
 

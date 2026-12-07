@@ -834,8 +834,6 @@ export component FereastraConectare inherits Rectangle {
     /// Baza martorului, cum apare in lista modificatei, cand nu se poate
     /// alege acolo (conexiunea e aceeasi); altfel gol.
     in property <string> baza-blocata;
-    /// 0 Conectare, 1 Sesiuni (comparatiile recente, toate).
-    in-out property <int> tab;
     // Kit SQL (etapa 36): Before = baza aleasa aici, pe conexiunea de la
     // Conexiuni; After = scriptul de deploy (`CardScript`)
     in property <bool> kit;
@@ -930,33 +928,6 @@ export component FereastraConectare inherits Rectangle {
                 Text { text: root.upgrade ? Texte.upgrade-titlu : Texte.kit-titlu; font-family: Tema.font-ui; font-size: 15px; font-weight: 600; color: Tema.text; vertical-alignment: center; }
                 Text { text: root.upgrade ? Texte.upgrade-subtitlu : Texte.kit-subtitlu; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; vertical-alignment: center; overflow: elide; }
             }
-            // taburile Conectare / Sesiuni, in locul numelui ecranului
-            if !root.kit && !root.upgrade: HorizontalLayout {
-                spacing: 4px;
-                horizontal-stretch: 0;
-                for t[i] in [Texte.conectare, Texte.sesiuni]: Rectangle {
-                    width: tt.preferred-width + (i == 1 ? 40px : 20px);
-                    tt := Text {
-                        x: 10px;
-                        text: t;
-                        font-family: Tema.font-ui;
-                        font-size: 13px;
-                        color: root.tab == i ? Tema.text : Tema.text-secundar;
-                    }
-                    if i == 1: Rectangle {
-                        x: tt.preferred-width + 16px;
-                        y: (parent.height - 18px) / 2;
-                        width: nr.preferred-width + 10px;
-                        height: 18px;
-                        border-radius: 4px;
-                        border-width: 1px;
-                        border-color: Tema.linie;
-                        nr := Text { text: root.recente.length; font-family: Tema.font-mono; font-size: 11px; color: Tema.text-tert; }
-                    }
-                    if root.tab == i: Rectangle { y: parent.height - 2px; height: 2px; background: Tema.accent; }
-                    TouchArea { clicked => { root.tab = i; } }
-                }
-            }
             // impinge restul la dreapta; spatiul din `Antet` ramane ~0
             Rectangle { horizontal-stretch: 1000; }
             // „Comparare offline", „Setari" si „Ajutor" au fost scoase de
@@ -987,7 +958,7 @@ export component FereastraConectare inherits Rectangle {
                 // cele doua parti, jumatate fiecare: aceeasi latime preferata
                 // (1px) si acelasi stretch, deci spatiul se imparte egal oricat
                 // de lung e un mesaj (Mihai, 2026-11-19)
-                if root.tab == 0 || root.kit || root.upgrade: HorizontalLayout {
+                HorizontalLayout {
                     vertical-stretch: 3;
                     min-height: 300px;
                     max-height: 640px;
@@ -1047,97 +1018,20 @@ export component FereastraConectare inherits Rectangle {
                     }
                 }
 
-                // tabul Sesiuni: toate comparatiile recente, in locul cardurilor
-                if root.tab == 1 && !root.kit && !root.upgrade: Zona {
-                    vertical-stretch: 3;
-                    min-height: 300px;
-                    VerticalLayout {
-                        padding: 14px;
-                        spacing: 6px;
-                        Text { text: Texte.comparari-recente; font-family: Tema.font-ui; font-size: 15px; font-weight: 600; color: Tema.text; }
-                        if root.recente.length == 0: Text { text: Texte.nicio-comparare; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-tert; }
-                        Rectangle {
-                            vertical-stretch: 1;
-                            lista-sesiuni := ListView {
-                                for s[i] in root.recente: RandRecenta {
-                                    r: s;
-                                    reia => { root.tab = 0; root.reia(i); }
-                                    ignora => { root.ignora-recenta(i); }
-                                }
-                            }
-                            BaraDerulare {
-                                x: parent.width - self.width;
-                                height: parent.height;
-                                pozitie <=> lista-sesiuni.content-y;
-                                continut: lista-sesiuni.content-height;
-                                vizibil: lista-sesiuni.visible-height;
-                            }
-                        }
-                    }
-                }
-
-                // Compara la mijloc; cat ruleaza, progresul in locul lui
-                if !root.ruleaza: VerticalLayout {
-                    vertical-stretch: 0;
-                    spacing: 6px;
-                    HorizontalLayout {
-                        alignment: center;
-                        Rectangle {
-                            height: 42px;
-                            width: 300px;
-                            border-radius: 10px;
-                            background: root.ce-lipseste == "" ? Tema.accent : Tema.strat;
-                            opacity: root.ce-lipseste == "" && zp.has-hover ? 0.88 : 1;
-                            Text {
-                                text: root.kit && root.kit-buton != "" ? root.kit-buton : root.upgrade ? Texte.upgrade-compara : Texte.compara;
-                                font-family: Tema.font-ui;
-                                font-size: 15px;
-                                font-weight: 600;
-                                color: root.ce-lipseste == "" ? Tema.pe-accent : Tema.text-tert;
-                            }
-                            zp := TouchArea {
-                                enabled: root.ce-lipseste == "";
-                                clicked => { root.compara(); }
-                            }
-                        }
-                    }
-                    Text {
-                        text: root.ce-lipseste == "" ? Texte.doar-citire-mesaj : root.ce-lipseste;
-                        font-family: Tema.font-ui;
-                        font-size: 12px;
-                        color: root.ce-lipseste == "" ? Tema.text-secundar : Tema.mod-text;
-                        horizontal-alignment: center;
-                    }
-                    if root.eroare-comparare != "": Text {
-                        text: root.eroare-comparare;
-                        font-family: Tema.font-ui;
-                        font-size: 12px;
-                        color: Tema.del-text;
-                        horizontal-alignment: center;
-                        wrap: word-wrap;
-                    }
-                    if root.nota-instanta != "": Text {
-                        text: root.nota-instanta;
-                        font-family: Tema.font-ui;
-                        font-size: 12px;
-                        color: Tema.mod-text;
-                        horizontal-alignment: center;
-                    }
-                }
                 // ultima sesiune: cea potrivita cu ce e ales acum, altfel cea
                 // mai noua; toate sunt in tabul Sesiuni (Mihai, 2026-11-25)
-                if root.tab == 0 && !root.kit && !root.scund && root.recente.length > 0: VerticalLayout {
+                if !root.kit && !root.scund && root.recente.length > 0: VerticalLayout {
                     vertical-stretch: 0;
                     spacing: 8px;
                     HorizontalLayout {
                         height: 22px;
                         Text { text: root.recenta-potrivita ? Texte.sesiune-potrivita : Texte.ultima-sesiune; font-family: Tema.font-ui; font-size: 13px; font-weight: 600; color: Tema.text; vertical-alignment: center; horizontal-stretch: 1; }
-                        Legatura {
-                            height: 22px;
-                            text: Texte.toate-sesiunile + " (" + root.recente.length + ") →";
-                            culoare: Tema.accent-text;
-                            marime: 12.5px;
-                            apasat => { root.tab = 1; }
+                        Text {
+                            text: Texte.sesiunile-in-bara;
+                            font-family: Tema.font-ui;
+                            font-size: 12.5px;
+                            color: Tema.text-tert;
+                            vertical-alignment: center;
                         }
                     }
                     Card {

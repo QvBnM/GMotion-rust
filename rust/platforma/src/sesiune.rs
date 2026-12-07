@@ -39,6 +39,17 @@ pub struct Sesiune {
     #[serde(default)]
     pub utilizator: String,
     pub referinta: String,
+    /// Numele pe care l-a dat omul sesiunii, in bara laterala. Gol = se
+    /// arata referinta. Nu intra in cheia fisierului: redenumirea nu muta
+    /// sesiunea si nu pierde progresul (etapa 41).
+    #[serde(default)]
+    pub nume: String,
+    /// Calea instantaneului comparat, cand sursa a fost un fisier. Cheia
+    /// sesiunii ramane serverul **declarat in instantaneu** (acelasi server
+    /// exportat de doua ori e tot o sesiune, F-B4); calea e in plus, ca
+    /// bara laterala sa poata redeschide sesiunea fara dialog (etapa 41).
+    #[serde(default)]
+    pub instantaneu: String,
     pub baze: Vec<String>,
     /// ISO 8601.
     pub salvata: String,
@@ -60,9 +71,20 @@ impl Sesiune {
             auth: auth.into(),
             utilizator: String::new(),
             referinta: referinta.into(),
+            nume: String::new(),
+            instantaneu: String::new(),
             baze: Vec::new(),
             salvata: salvata.into(),
             date: BTreeMap::new(),
+        }
+    }
+
+    /// Cum se cheama sesiunea pentru om: numele dat de el, altfel referinta.
+    pub fn eticheta(&self) -> &str {
+        if self.nume.trim().is_empty() {
+            &self.referinta
+        } else {
+            &self.nume
         }
     }
 
@@ -256,6 +278,18 @@ impl Sesiuni {
         Ok(cale)
     }
 
+    /// Schimba numele unei sesiuni, pastrandu-i tot restul. Numele nu e in
+    /// cheia fisierului, deci redenumirea nu muta sesiunea si nu pierde
+    /// progresul. `Ok(false)` = nu exista sesiunea.
+    pub fn redenumeste(&self, server: &str, referinta: &str, nume: &str) -> Rezultat<bool> {
+        let Some(mut s) = self.incarca(server, referinta)? else {
+            return Ok(false);
+        };
+        s.nume = nume.trim().to_string();
+        self.salveaza(&s)?;
+        Ok(true)
+    }
+
     /// `Ok(None)` cand nu exista sesiune — nu e o eroare.
     ///
     /// `server` face parte din cheie: sesiunea lui `PROD` nu se intoarce cand
@@ -424,6 +458,37 @@ mod teste {
         assert!(cale.starts_with(&d), "{}", cale.display());
         assert!(s.incarca("SRV", "Ref").unwrap().is_some());
         assert!(Sesiuni::in_director("../afara", d.clone()).is_err());
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn redenumirea_pastreaza_progresul_si_cheia() {
+        let d = std::env::temp_dir().join(format!("gmotion-redenumire-{}", std::process::id()));
+        std::fs::remove_dir_all(&d).ok();
+        let s = Sesiuni::in_director("diff-obiecte", d.clone()).unwrap();
+        let mut x = Sesiune::noua("SRV", "SQL", "Ref", "2026-12-07T10:00:00Z");
+        x.date
+            .insert("revizuite".into(), serde_json::json!(["dbo.p"]));
+        let cale = s.salveaza(&x).unwrap();
+        assert_eq!(x.eticheta(), "Ref", "fara nume, se arata referinta");
+
+        assert!(s
+            .redenumeste("SRV", "Ref", "  Productie decembrie  ")
+            .unwrap());
+        let dupa = s.incarca("SRV", "Ref").unwrap().expect("sesiunea exista");
+        assert_eq!(dupa.nume, "Productie decembrie", "numele se taie la capete");
+        assert_eq!(dupa.eticheta(), "Productie decembrie");
+        assert_eq!(dupa.date, x.date, "progresul ramane");
+        assert_eq!(
+            s.cale("SRV", "Ref"),
+            cale,
+            "numele nu e in cheie: fisierul nu se muta"
+        );
+
+        assert!(
+            !s.redenumeste("SRV", "Nu-exista", "x").unwrap(),
+            "o sesiune care nu exista nu se redenumeste"
+        );
         std::fs::remove_dir_all(&d).ok();
     }
 

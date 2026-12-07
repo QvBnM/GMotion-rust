@@ -51,6 +51,26 @@ pub fn ceas() -> String {
     )
 }
 
+/// Un marcaj ISO 8601 (`2026-12-06T17:40:00Z`), scris pentru om:
+/// `2026-12-06 17:40`. Ce nu arata a ISO se intoarce neatins — un marcaj
+/// venit dintr-o sesiune veche se vede asa cum e, nu taiat gresit.
+pub fn iso_lizibil(iso: &str) -> String {
+    let b = iso.as_bytes();
+    let forma = b.len() >= 16
+        && b[4] == b'-'
+        && b[7] == b'-'
+        && (b[10] == b'T' || b[10] == b' ')
+        && b[13] == b':'
+        && b[..16]
+            .iter()
+            .enumerate()
+            .all(|(i, c)| matches!(i, 4 | 7 | 10 | 13) || c.is_ascii_digit());
+    if !forma {
+        return iso.to_string();
+    }
+    format!("{} {}", &iso[..10], &iso[11..16])
+}
+
 /// Marcaj compact pentru nume de fisiere: `20261117_103045`.
 ///
 /// **Cu secunde.** Cu rezolutie de un minut, doua exporturi CSV in acelasi
@@ -84,6 +104,16 @@ mod teste {
             n[0] < 24 && n[1] < 60 && n[2] < 60,
             "ora iese din scala: {c}"
         );
+    }
+
+    #[test]
+    fn marcajul_iso_se_scrie_pentru_om() {
+        assert_eq!(iso_lizibil("2026-12-06T17:40:00Z"), "2026-12-06 17:40");
+        assert_eq!(iso_lizibil("2026-12-06 17:40:00"), "2026-12-06 17:40");
+        // ce nu e ISO ramane neatins, nu taiat la 16 caractere
+        assert_eq!(iso_lizibil("ieri"), "ieri");
+        assert_eq!(iso_lizibil("2026/12/06T17:40:00Z"), "2026/12/06T17:40:00Z");
+        assert_eq!(iso_lizibil(""), "");
     }
 
     #[test]

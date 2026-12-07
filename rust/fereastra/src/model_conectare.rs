@@ -258,9 +258,20 @@ pub fn completeaza(ce: &str, l: Limba) -> String {
 }
 
 /// O comparare facuta inainte, gata de reluat.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Recenta {
     pub sursa: String,
+    /// Numele dat de om sesiunii, in bara laterala; gol = se arata `sursa`.
+    pub nume: String,
+    /// Eticheta de autentificare din sesiune: `Windows`, `SQL` sau
+    /// `instantaneu`. Dupa ea se stie daca reluarea poate porni singura
+    /// compararea (un instantaneu n-are nevoie de parola).
+    pub auth: String,
+    pub utilizator: String,
+    /// Calea instantaneului, cand sesiunea e de pe un fisier; gol altfel.
+    pub instantaneu: String,
+    /// Toate bazele comparate vreodata cu referinta asta.
+    pub baze: Vec<String>,
     /// Serverul (sau instantaneul) pe care s-a facut compararea. Nu se
     /// deseneaza, dar face parte din cheia sesiunii: fara el, „nu mai arata
     /// compararea asta" ar sterge sesiunea altui server (F-B4).
@@ -674,6 +685,7 @@ mod teste {
             baza: b.into(),
             cand: String::new(),
             progres: String::new(),
+            ..Default::default()
         };
         let mut c = Conectare::noua();
         assert_eq!(c.recenta_potrivita(), None);
@@ -727,6 +739,7 @@ mod teste {
             baza: "Client".into(),
             cand: String::new(),
             progres: String::new(),
+            ..Default::default()
         };
         c.reia(&r);
         assert_eq!(c.sursa.server, "SRV-VECHI");

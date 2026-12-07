@@ -123,7 +123,7 @@ fn main() {
 
     // zonele vin pe acelasi drum ca in aplicatie (`meniu::zone_ui`): o
     // captura care si-ar construi singura randurile ar putea arata altceva
-    let (lucru, jos) = gmotion_app::meniu::zone_ui(&meniu, limba);
+    let (lucru, jos) = gmotion_app::meniu::zone_ui(&meniu, limba, &[]);
     let a = m.aplicatie();
     a.set_zone_bara(lucru);
     a.set_zone_bara_jos(jos);

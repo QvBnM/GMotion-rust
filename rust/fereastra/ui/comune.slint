@@ -76,7 +76,6 @@ export global Texte {
     in-out property <string> fisier-sql;
     in-out property <string> instantaneu-json;
     in-out property <string> alege-obiectul-din-instantaneu;
-    in-out property <string> comparari-recente;
     in-out property <string> conectare;
     in-out property <string> continua;
     in-out property <string> copiaza;
@@ -118,7 +117,6 @@ export global Texte {
     in-out property <string> mod-ghidat;
     in-out property <string> mod-ghidat-pornit;
     in-out property <string> neintrodus;
-    in-out property <string> nicio-comparare;
     in-out property <string> niciun-json;
     in-out property <string> niciun-obiect;
     in-out property <string> gata-diferentele;
@@ -323,7 +321,7 @@ export global Texte {
     in-out property <string> apasa-adu-bazele;
     in-out property <string> sesiune-potrivita;
     in-out property <string> ultima-sesiune;
-    in-out property <string> toate-sesiunile;
+    in-out property <string> sesiunile-in-bara;
     in-out property <string> compar-in-curs;
     in-out property <string> sfat-omis;
     in-out property <string> sfat-revizuit;
@@ -538,6 +536,9 @@ export component Buton inherits Rectangle {
 // mai inchis; aceleasi jetoane in ambele teme.
 export component ButonInchide inherits Rectangle {
     in property <length> latura: 20px;
+    // cine se stinge la iesirea cursorului are nevoie si de hover-ul crucii:
+    // altfel butonul dispare chiar cand ajungi pe el
+    out property <bool> peste: z.has-hover;
     in property <length> cruce: 8px;
     callback apasat();
     width: root.latura;
@@ -873,6 +874,13 @@ export struct ZonaUi {
     pilula: string,
     // tasta scrisa la dreapta („F1"); gol daca n-are
     tasta: string,
+    // randul e o **sesiune** stivuita sub zona ei (etapa 41): se deseneaza
+    // retras, mai mic, cu `detaliu` dedesubt. Zonele au `sub` fals.
+    sub: bool,
+    // sub titlu, pe randul unei sesiuni: „3 revizuite · ieri, 17:40"
+    detaliu: string,
+    // pe randul unei zone: cate sesiuni are stivuite (0 = nimic de aratat)
+    sesiuni: int,
 }
 
 // Pictogramele zonelor, vectoriale: aceleasi forme ca in macheta
@@ -1003,7 +1011,12 @@ component RandZona inherits Rectangle {
     in property <bool> before-ok;
     in property <bool> after-ok;
     callback apasat();
-    height: 38px;
+    callback redenumeste(string);
+    callback uita();
+    // numele sesiunii se schimba pe loc: se apasa creionul, se scrie, Enter
+    property <bool> in-redenumire;
+    height: root.zona.sub ? (root.lat ? 40px : 0px) : 38px;
+    visible: !root.zona.sub || root.lat;
     // randul deschis nu se umple: o dunga de accent la stanga si o urma de
     // culoare care se stinge spre dreapta, ca in macheta. Un fond plin ar
     // trage ochiul mai tare decat continutul de langa el.
@@ -1018,7 +1031,97 @@ component RandZona inherits Rectangle {
         border-radius: 1px;
     }
 
-    HorizontalLayout {
+    // Sfatul si apasarea stau **sub** continut: altfel ar acoperi creionul
+    // si crucea de pe randul unei sesiuni, si apasarea pe ele ar deschide
+    // sesiunea in loc sa o redenumeasca.
+    za := ZonaSfat { sfat: root.lat || root.zona.sub ? "" : root.zona.titlu; }
+    zs := TouchArea {
+        enabled: !root.in-redenumire;
+        clicked => { root.apasat(); }
+    }
+
+    // ---- randul unei sesiuni stivuite sub zona ei
+    if root.zona.sub && root.lat: HorizontalLayout {
+        padding-left: 50px;
+        padding-right: 10px;
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            // punctul care leaga sesiunea de zona ei
+            Rectangle {
+                width: 5px;
+                height: 5px;
+                border-radius: 2.5px;
+                background: root.activ ? Tema.accent : Tema.text-tert;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: 1px;
+            if !root.in-redenumire: Text {
+                text: root.zona.titlu;
+                font-family: Tema.font-ui;
+                font-size: 12.5px;
+                color: root.activ ? Tema.text : Tema.text-secundar;
+                overflow: elide;
+            }
+            if root.in-redenumire: nume := TextInput {
+                text: root.zona.titlu;
+                // fara asta, campul apare dar tastele merg tot la ecran
+                init => { self.focus(); self.select-all(); }
+                font-family: Tema.font-ui;
+                font-size: 12.5px;
+                color: Tema.text;
+                single-line: true;
+                accepted => {
+                    root.in-redenumire = false;
+                    root.redenumeste(self.text);
+                }
+            }
+            Text {
+                text: root.zona.detaliu;
+                font-family: Tema.font-mono;
+                font-size: 10px;
+                color: Tema.text-tert;
+                overflow: elide;
+            }
+        }
+        // Creionul si crucea **exista mereu**, doar se sting: scoase din arbore
+        // la iesirea de sub cursor, mutarea mausului pe ele le-ar face sa
+        // dispara (zs nu mai e cel de sub cursor), iar apasarea ar cadea tot
+        // pe rand. Asa s-a pierdut o jumatate de ora pe 2026-12-07.
+        VerticalLayout {
+            alignment: center;
+            opacity: zs.has-hover || zr.has-hover || root.in-redenumire ? 1 : 0;
+            // creionul: intra in redenumire si pune cursorul in camp
+            Rectangle {
+                width: 22px;
+                height: 22px;
+                border-radius: 5px;
+                background: zr.has-hover ? Tema.strat : transparent;
+                Path {
+                    x: 6px; y: 6px; width: 10px; height: 10px;
+                    viewbox-width: 10; viewbox-height: 10;
+                    commands: "M 1 9 L 1 7 L 7 1 L 9 3 L 3 9 Z";
+                    stroke: Tema.text-secundar;
+                    stroke-width: 1px;
+                    fill: transparent;
+                }
+                zr := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.in-redenumire = true; }
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            opacity: (zs.has-hover || zr.has-hover || zu.peste) && !root.in-redenumire ? 1 : 0;
+            zu := ButonInchide { latura: 22px; cruce: 8px; apasat => { root.uita(); } }
+        }
+    }
+
+    if !root.zona.sub: HorizontalLayout {
         padding-left: root.lat ? 17px : 0;
         padding-right: root.lat ? 14px : 0;
         spacing: 13px;
@@ -1064,6 +1167,24 @@ component RandZona inherits Rectangle {
                 }
             }
         }
+        // cate sesiuni are zona: pastila cu numarul, si lata si stransa
+        if root.zona.sesiuni > 0: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                height: 16px;
+                width: nr.preferred-width + 10px;
+                border-radius: 8px;
+                background: Tema.strat;
+                border-width: 1px;
+                border-color: Tema.linie;
+                nr := Text {
+                    text: "\{root.zona.sesiuni}"; // text-permis: un numar, nu un text
+                    font-family: Tema.font-mono;
+                    font-size: 9.5px;
+                    color: Tema.text-secundar;
+                }
+            }
+        }
         if root.lat && root.zona.tasta != "": VerticalLayout {
             alignment: center;
             Text {
@@ -1074,9 +1195,6 @@ component RandZona inherits Rectangle {
             }
         }
     }
-    // cu bara stransa, eticheta nu se vede: sfatul o spune
-    za := ZonaSfat { sfat: root.lat ? "" : root.zona.titlu; }
-    TouchArea { clicked => { root.apasat(); } }
 }
 
 // Bara de stare laterala, permanenta, cu zonele aplicatiei. Inlocuieste
@@ -1367,6 +1485,9 @@ export component BaraLaterala inherits Rectangle {
     in property <[string]> limbi;
     in property <int> limba-aleasa;
     callback alege(string);
+    // sesiunile stivuite sub zona lor: numele nou, si „uita sesiunea"
+    callback redenumeste-sesiunea(string /* id */, string /* nume */);
+    callback uita-sesiunea(string /* id */);
     // tema si limba stau in josul barii, nu in antetul fiecarui ecran: un
     // singur loc pentru acelasi comutator (macheta zonelor, 2026-12-05)
     callback alege-tema(bool /* intunecat */);
@@ -1477,6 +1598,8 @@ export component BaraLaterala inherits Rectangle {
                     before-ok: root.before-ok;
                     after-ok: root.after-ok;
                     apasat => { root.alege(z.id); }
+                    redenumeste(nume) => { root.redenumeste-sesiunea(z.id, nume); }
+                    uita => { root.uita-sesiunea(z.id); }
                 }
                 // starea conexiunii, sub randul ei, numai cu bara lata
                 if root.cu-etichete && z.icon == "conn": VerticalLayout {

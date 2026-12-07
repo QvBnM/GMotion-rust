@@ -142,7 +142,7 @@ fn main() {
     // vede omul.
     {
         let m = gmotion_app::meniu::Meniu::nou(&[modul::NUME]);
-        let (lucru, jos) = gmotion_app::meniu::zone_ui(&m, limba);
+        let (lucru, jos) = gmotion_app::meniu::zone_ui(&m, limba, &[]);
         let ap = gmotion_fereastra::AreAplicatie::aplicatie(&ui);
         ap.set_zone_bara(lucru);
         ap.set_zone_bara_jos(jos);

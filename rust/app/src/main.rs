@@ -803,7 +803,8 @@ fn ruleaza() -> Result<(), String> {
             // si cand s-a pornit cu `--fara-meniu`, altfel bara ar lipsi
             // exact la cine lucreaza zilnic pe comparare.
             {
-                let (lucru, jos) = gmotion_app::meniu::zone_ui(&s.meniu, limba);
+                let (lucru, jos) =
+                    gmotion_app::meniu::zone_ui(&s.meniu, limba, &s.conectare.recente);
                 let a = m_ui.aplicatie();
                 a.set_zone_bara(lucru);
                 a.set_zone_bara_jos(jos);
@@ -2188,6 +2189,18 @@ fn ruleaza() -> Result<(), String> {
             );
             aplicatie.on_alege_zona(move |id| {
                 actiune("bara", "alege_zona", &format!("{:?}", (&id,)), false);
+                // randul unei sesiuni stivuite: se **reia** compararea, nu se
+                // porneste una noua (etapa 41, cererea lui Mihai)
+                if let Some(i) = gmotion_app::meniu::indice_sesiune(&id) {
+                    {
+                        let st = &mut *s.borrow_mut();
+                        st.offline = false;
+                        st.meniu.deschide_id(gmotion_app::meniu::ID_DIFF);
+                        st.intra_in_sesiune(i);
+                    }
+                    d();
+                    return;
+                }
                 let pe_lista = {
                     let st = &mut *s.borrow_mut();
                     let pe_lista = st
@@ -2252,6 +2265,16 @@ fn ruleaza() -> Result<(), String> {
                 d();
             });
         }
+        pe_stare!(aplicatie.on_redenumeste_sesiunea(|st, id, nume| {
+            if let Some(i) = gmotion_app::meniu::indice_sesiune(&id) {
+                st.redenumeste_sesiunea(i, &nume);
+            }
+        }));
+        pe_stare!(aplicatie.on_uita_sesiunea(|st, id| {
+            if let Some(i) = gmotion_app::meniu::indice_sesiune(&id) {
+                st.ignora_recenta(i);
+            }
+        }));
         pe_stare!(aplicatie.on_deschide_bara(|st| st.meniu.deschide_bara()));
         pe_stare!(aplicatie.on_inchide_bara(|st| st.meniu.inchide_bara()));
         pe_stare!(aplicatie.on_comuta_latimea_barii(|st| st.meniu.comuta_latimea()));

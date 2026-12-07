@@ -35,7 +35,7 @@ fn bara<T: gmotion_fereastra::AreAplicatie>(
         gmotion_modul_upgrade::NUME,
     ]);
     m.deschide_id(gmotion_modul_upgrade::NUME);
-    let (lucru, jos) = gmotion_app::meniu::zone_ui(&m, limba);
+    let (lucru, jos) = gmotion_app::meniu::zone_ui(&m, limba, &[]);
     let ap = ui.aplicatie();
     ap.set_zone_bara(lucru);
     ap.set_zone_bara_jos(jos);

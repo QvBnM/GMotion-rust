@@ -255,6 +255,8 @@ pub struct DateSalvare {
     server: String,
     referinta: String,
     auth: &'static str,
+    /// calea instantaneului, cand sursa e un fisier
+    instantaneu: String,
     baze: Vec<String>,
     revizuire: modul::Revizuire,
     editari: modul::Editari,
@@ -302,6 +304,11 @@ fn scrie_sesiunea(d: DateSalvare) -> Result<SesiuneScrisa, String> {
     crate::rutare::taburi_in_sesiune(&d.taburi, &mut sesiune);
     if let Some(c) = d.coloana {
         c.in_sesiune(&mut sesiune);
+    }
+    // calea instantaneului: se rescrie la fiecare salvare, ca sesiunea sa
+    // arate spre fisierul folosit acum
+    if !d.instantaneu.is_empty() {
+        sesiune.instantaneu = d.instantaneu.clone();
     }
     // se adauga, nu se inlocuiesc: sesiunea tine munca facuta pe toate
     // bazele comparate vreodata cu referinta asta (C3)
@@ -497,6 +504,7 @@ impl Stare {
             server: self.server.clone(),
             referinta: self.referinta.clone(),
             auth,
+            instantaneu: self.conectare.instantaneu.clone().unwrap_or_default(),
             baze,
             revizuire,
             editari,
@@ -1078,6 +1086,84 @@ impl Stare {
             self.conectare.sursa.baza = r.sursa;
             self.conectare.baza.baza = r.baza;
         }
+    }
+
+    /// Intra in sesiunea `i` din bara laterala: pune in formular tot ce stie
+    /// sesiunea (server, autentificare, utilizator, referinta, bazele) si,
+    /// daca atat ajunge, porneste compararea pe loc.
+    ///
+    /// **Nu porneste o sesiune noua**: cheia sesiunii e server + referinta,
+    /// deci compararea o gaseste pe cea veche si continua in ea. Un
+    /// instantaneu n-are nevoie de parola, deci se intra direct in lista; pe
+    /// un server, formularul ramane deschis cu totul completat, numai parola
+    /// lipsa (Mihai, 2026-12-07: „la click redirectioneaza in sesiunea
+    /// existenta, nu porni una noua").
+    ///
+    /// Intoarce `true` daca compararea a pornit.
+    pub fn intra_in_sesiune(&mut self, i: i32) -> bool {
+        let Some(r) = self
+            .conectare
+            .recente
+            .get(usize::try_from(i).unwrap_or(0))
+            .cloned()
+        else {
+            return false;
+        };
+        // bazele comparate atunci; prima e referinta, restul sunt tintele
+        let tinte: Vec<String> = r.baze.iter().filter(|b| **b != r.sursa).cloned().collect();
+        if r.auth == "instantaneu" {
+            if r.instantaneu.is_empty() || !self.alege_instantaneul(&r.instantaneu) {
+                tracing::info!(
+                    target: "gmotion::app",
+                    "sesiunea e de pe un instantaneu care nu se mai citeste"
+                );
+                return false;
+            }
+        } else {
+            self.conectare.instantaneu = None;
+            self.conectare.sursa.server = r.server.clone();
+            self.conectare.sursa.auth_windows = r.auth == "Windows";
+            self.conectare.sursa.acreditari.utilizator = r.utilizator.clone();
+            self.conectare.aceeasi_conexiune = true;
+        }
+        self.conectare.sursa.baza = r.sursa.clone();
+        self.conectare.baza.baza = tinte.first().cloned().unwrap_or(r.baza.clone());
+        self.conectare.baza.alese = tinte;
+        self.conectare.sincronizeaza();
+        if self.conectare.poate_compara() {
+            self.compara();
+            return true;
+        }
+        tracing::info!(
+            target: "gmotion::app",
+            "sesiunea e in formular; mai lipseste ceva pentru comparare"
+        );
+        false
+    }
+
+    /// Numele dat de om unei sesiuni din bara. Gol = inapoi la numele bazei.
+    pub fn redenumeste_sesiunea(&mut self, i: i32, nume: &str) {
+        let Some(r) = self
+            .conectare
+            .recente
+            .get(usize::try_from(i).unwrap_or(0))
+            .cloned()
+        else {
+            return;
+        };
+        match self.sesiuni.redenumeste(&r.server, &r.sursa, nume) {
+            Ok(true) => {
+                tracing::info!(target: "gmotion::app", referinta = %r.sursa, "sesiune redenumita")
+            }
+            Ok(false) => {
+                tracing::warn!(target: "gmotion::app", referinta = %r.sursa, "sesiunea nu mai exista")
+            }
+            Err(e) => {
+                tracing::warn!(target: "gmotion::app", eroare = %e, "nu pot redenumi sesiunea")
+            }
+        }
+        let l = self.conectare.limba;
+        self.conectare.recente = recente(&self.sesiuni, l);
     }
 
     /// O comparare recenta, uitata: sesiunea ei se sterge.
@@ -1667,12 +1753,13 @@ pub fn porneste_detalii(app: &Aplicatie) -> std::sync::mpsc::Receiver<DetaliiCal
     rx
 }
 
-/// Compararile salvate, cele mai noi intai.
+/// Compararile salvate, cele mai noi intai. **Toate**: bara laterala le
+/// stivuieste sub zona lor, deci nu se mai taie la opt (pana la etapa 41 se
+/// vedeau doar in banda de jos a conectarii).
 pub fn recente(sesiuni: &gmotion_platforma::Sesiuni, limba: gmotion_core::Limba) -> Vec<Recenta> {
     let mut s = sesiuni.lista().unwrap_or_default();
     s.sort_by(|a, b| b.salvata.cmp(&a.salvata));
     s.into_iter()
-        .take(8)
         .map(|s| {
             let baza = s.baze.first().cloned().unwrap_or_default();
             let revizuire = modul::Revizuire::din_sesiune(&s);
@@ -1693,8 +1780,13 @@ pub fn recente(sesiuni: &gmotion_platforma::Sesiuni, limba: gmotion_core::Limba)
                     .map(|(n, t)| format!("{n} {t}"))
                     .collect::<Vec<_>>()
                     .join(" · "),
-                cand: s.salvata.clone(),
+                cand: gmotion_platforma::timp::iso_lizibil(&s.salvata),
                 sursa: s.referinta.clone(),
+                nume: s.nume.clone(),
+                auth: s.auth.clone(),
+                instantaneu: s.instantaneu.clone(),
+                utilizator: s.utilizator.clone(),
+                baze: s.baze.clone(),
                 server: s.server.clone(),
                 baza,
             }
@@ -1913,6 +2005,54 @@ mod teste {
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
         panic!("compararea nu s-a terminat");
+    }
+
+    /// Mihai, 2026-12-07: „daca o comparatie are deja o sesiune pornita, la
+    /// click redirectioneaza in sesiunea existenta". Pe un instantaneu
+    /// intrarea merge pana la capat (nu cere parola), si gaseste progresul
+    /// salvat, nu o sesiune goala.
+    #[test]
+    fn intrarea_intr_o_sesiune_reia_progresul_ei() {
+        let (mut s, d) = stare("intra-sesiune");
+        s.compara();
+        asteapta(&mut s);
+        // ceva de regasit: un obiect revizuit, salvat in sesiune
+        s.app
+            .as_mut()
+            .expect("aplicatia")
+            .comanda(crate::rutare::Comanda::ComutaRevizuit);
+        assert_eq!(
+            s.app.as_mut().unwrap().revizuire_de_salvat().numar(),
+            1,
+            "un obiect revizuit"
+        );
+        s.salveaza(None);
+        for _ in 0..500 {
+            if !s.salvare_in_curs() {
+                break;
+            }
+            s.verifica_salvarea();
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+
+        // se pleaca de la zero, cu acelasi director de sesiuni
+        let sesiuni =
+            gmotion_platforma::Sesiuni::in_director(modul::NUME, d.join("sesiuni")).unwrap();
+        let mut s2 = Stare::noua(Conectare::noua(), sesiuni);
+        s2.conectare.recente = recente(&s2.sesiuni, gmotion_core::Limba::Romana);
+        assert_eq!(s2.conectare.recente.len(), 1, "sesiunea salvata se vede");
+        assert_eq!(s2.conectare.recente[0].auth, "instantaneu");
+
+        assert!(s2.intra_in_sesiune(0), "intrarea porneste compararea");
+        asteapta(&mut s2);
+        let app = s2.app.as_mut().expect("aplicatia");
+        assert_eq!(app.ecran(), Ecran::Lista);
+        assert_eq!(
+            app.revizuire_de_salvat().numar(),
+            1,
+            "sesiunea veche se continua, nu se porneste una goala"
+        );
+        std::fs::remove_dir_all(&d).ok();
     }
 
     #[test]
