@@ -6608,11 +6608,22 @@ export component Ecran inherits Rectangle {
             );
         }
         assert!(s.contains("if root.bara-lat > 0px: BaraLaterala"));
-        assert!(s.contains("x: root.bara-lat; y: 0; width: root.width - root.bara-lat;"));
+        assert!(s.contains("x: root.bara-lat; y: root.titlu-h; width: root.width - root.bara-lat;"));
         // deschisa peste continut, bara se deseneaza mai lata decat locul pe
         // care-l ia din ecran — altfel continutul ar sari la fiecare apasare
         assert!(s.contains("property <length> bara-desen: root.bara-deschisa && !root.bara-lata ? 252px : root.bara-lat;"));
         assert!(s.contains("width: root.bara-desen;"));
+        // bara de titlu proprie: fereastra n-are rama de sistem, deci
+        // butoanele si marginile de redimensionare sunt ale noastre
+        assert!(s.contains("no-frame: true;"), "{s}");
+        assert!(s.contains("if root.bara-titlu: BaraTitlu"), "{s}");
+        assert_eq!(
+            s.matches("if root.bara-titlu: MargineFereastra").count(),
+            8,
+            "patru margini si patru colturi"
+        );
+        // stinsa, nu ia loc: capturile si harness-urile masoara ecranele
+        assert!(s.contains("property <length> titlu-h: root.bara-titlu ? 30px : 0px;"));
     }
 
     /// Jurnalul din fereastra nu arata server, baza, utilizator sau cai, si

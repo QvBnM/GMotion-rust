@@ -122,6 +122,61 @@ pub fn declaratii(sursa: &str, componenta: &str) -> Vec<Declaratie> {
     v
 }
 
+/// Marginile de care se trage ca sa se redimensioneze fereastra fara rama:
+/// nume, pozitie si cursor. Grosimea e 5px — sub ea nu se nimeresc.
+const MARGINI: [(&str, &str, &str, &str, &str, &str); 8] = [
+    ("sus", "5px", "0", "root.width - 10px", "5px", "ns-resize"),
+    (
+        "jos",
+        "5px",
+        "root.height - 5px",
+        "root.width - 10px",
+        "5px",
+        "ns-resize",
+    ),
+    (
+        "stanga",
+        "0",
+        "5px",
+        "5px",
+        "root.height - 10px",
+        "ew-resize",
+    ),
+    (
+        "dreapta",
+        "root.width - 5px",
+        "5px",
+        "5px",
+        "root.height - 10px",
+        "ew-resize",
+    ),
+    ("sus-stanga", "0", "0", "5px", "5px", "nwse-resize"),
+    (
+        "sus-dreapta",
+        "root.width - 5px",
+        "0",
+        "5px",
+        "5px",
+        "nesw-resize",
+    ),
+    (
+        "jos-stanga",
+        "0",
+        "root.height - 5px",
+        "5px",
+        "5px",
+        "nesw-resize",
+    ),
+    (
+        "jos-dreapta",
+        "root.width - 5px",
+        "root.height - 5px",
+        "5px",
+        "5px",
+        "nwse-resize",
+    ),
+];
+
 fn proprietate(rest: &str) -> Option<Declaratie> {
     let (acces, dupa) = ["in-out", "in", "out"].iter().find_map(|a| {
         rest.strip_prefix(&format!("{a} property <"))
@@ -273,7 +328,7 @@ pub fn shell_slint(
         importate.push("Tema");
     }
     s.push_str(&format!(
-        "import {{ Sfat, SfatAfisat, Cadre, MonitorCadre, BaraLaterala, ZonaUi, Actualizare, Jurnal, PanouJurnal }} from \"{ui}/comune.slint\";\n"
+        "import {{ Sfat, SfatAfisat, Cadre, MonitorCadre, BaraLaterala, ZonaUi, Actualizare, Jurnal, PanouJurnal, BaraTitlu, MargineFereastra }} from \"{ui}/comune.slint\";\n"
     ));
     // si in Rust: testele il citesc
     s.push_str("export { Sfat, Cadre, ZonaUi, Actualizare, Jurnal }\n");
@@ -291,6 +346,18 @@ pub fn shell_slint(
     s.push_str("    background: Tema.fundal;\n");
     s.push_str("    default-font-family: Tema.font-ui;\n    default-font-size: 13px;\n");
     s.push_str("    // ecranul vizibil: 0 conectare, 1 lista, 2 editor, 3 deploy\n");
+    // Fereastra n-are rama de sistem: bara de titlu e a noastra (etapa 41).
+    // `bara-titlu` ramane ca sa se poata stinge in capturi si in teste.
+    s.push_str("    no-frame: true;\n");
+    // Implicit **stinsa**: harness-urile de test si capturile masoara ecranele
+    // fara chenarul ferestrei, iar binarul o aprinde (`set_bara_titlu(true)`).
+    s.push_str("    in property <bool> bara-titlu;\n");
+    s.push_str("    property <length> titlu-h: root.bara-titlu ? 30px : 0px;\n");
+    s.push_str("    callback micsoreaza();\n");
+    s.push_str("    callback comuta-marirea();\n");
+    s.push_str("    callback inchide-fereastra();\n");
+    s.push_str("    callback trage-fereastra(length, length);\n");
+    s.push_str("    callback trage-marginea(string, length, length);\n");
     s.push_str("    in-out property <int> ecran;\n");
     s.push_str("    // cat dureaza trecerea dintre ecrane; 0 la pornire si in capturi\n");
     s.push_str("    in property <duration> durata-tranzitie: 0ms;\n");
@@ -339,7 +406,7 @@ pub fn shell_slint(
                 |x| matches!(x, Declaratie::Proprietate(_, t, n) if n == "activ" && t == "bool"),
             );
         s.push_str(&format!(
-            "    {p} := {c} {{\n        x: root.bara-lat; y: 0; width: root.width - root.bara-lat; height: root.height;\n        opacity: root.ecran == {n} ? 1 : 0;\n        visible: self.opacity > 0;\n{a}        animate opacity {{ duration: root.durata-tranzitie; easing: ease-out; }}\n    }}\n",
+            "    {p} := {c} {{\n        x: root.bara-lat; y: root.titlu-h; width: root.width - root.bara-lat; height: root.height - root.titlu-h;\n        opacity: root.ecran == {n} ? 1 : 0;\n        visible: self.opacity > 0;\n{a}        animate opacity {{ duration: root.durata-tranzitie; easing: ease-out; }}\n    }}\n",
             p = e.prefix,
             c = e.componenta,
             n = e.numar,
@@ -353,16 +420,24 @@ pub fn shell_slint(
     // bara laterala, la stanga ecranelor de lucru
     // umbra peste continut, cat bara stransa e deschisa: un clic pe ea o
     // inchide, ca in macheta
-    s.push_str("    if root.bara-deschisa && !root.bara-lata: Rectangle {\n        x: root.bara-lat; y: 0; width: root.width - root.bara-lat; height: root.height;\n        background: #0508119e;\n        TouchArea { clicked => { root.inchide-bara(); } }\n    }\n");
-    s.push_str("    if root.bara-lat > 0px: BaraLaterala {\n        x: 0; y: 0; width: root.bara-desen; height: root.height;\n        zone: root.zone-bara;\n        jos: root.zone-bara-jos;\n        activa: root.zona-activa;\n        sfera: root.sfera-bara;\n        lata: root.bara-lata;\n        deschisa: root.bara-deschisa;\n        before-nume: root.before-nume;\n        after-nume: root.after-nume;\n        before-ok: root.before-ok;\n        after-ok: root.after-ok;\n        limbi: root.limbi;\n        limba-aleasa: root.limba-aleasa;\n        alege-tema(i) => { root.alege-tema(i); }\n        alege-limba(i) => { root.alege-limba(i); }\n        alege(id) => { root.alege-zona(id); }\n        redenumeste-sesiunea(id, nume) => { root.redenumeste-sesiunea(id, nume); }\n        uita-sesiunea(id) => { root.uita-sesiunea(id); }\n        deschide => { root.deschide-bara(); }\n        comuta-latimea => { root.comuta-latimea-barii(); }\n    }\n");
+    s.push_str("    if root.bara-deschisa && !root.bara-lata: Rectangle {\n        x: root.bara-lat; y: root.titlu-h; width: root.width - root.bara-lat; height: root.height - root.titlu-h;\n        background: #0508119e;\n        TouchArea { clicked => { root.inchide-bara(); } }\n    }\n");
+    s.push_str("    if root.bara-lat > 0px: BaraLaterala {\n        x: 0; y: root.titlu-h; width: root.bara-desen; height: root.height - root.titlu-h;\n        zone: root.zone-bara;\n        jos: root.zone-bara-jos;\n        activa: root.zona-activa;\n        sfera: root.sfera-bara;\n        lata: root.bara-lata;\n        deschisa: root.bara-deschisa;\n        before-nume: root.before-nume;\n        after-nume: root.after-nume;\n        before-ok: root.before-ok;\n        after-ok: root.after-ok;\n        limbi: root.limbi;\n        limba-aleasa: root.limba-aleasa;\n        alege-tema(i) => { root.alege-tema(i); }\n        alege-limba(i) => { root.alege-limba(i); }\n        alege(id) => { root.alege-zona(id); }\n        redenumeste-sesiunea(id, nume) => { root.redenumeste-sesiunea(id, nume); }\n        uita-sesiunea(id) => { root.uita-sesiunea(id); }\n        deschide => { root.deschide-bara(); }\n        comuta-latimea => { root.comuta-latimea-barii(); }\n    }\n");
     // Panoul de jurnal (etapa 41): se trage de langa bara laterala, peste
     // ecranul de acum, de pe orice ecran. E in shell din acelasi motiv ca
     // bara: patru copii s-ar lua la cearta pe cote.
-    s.push_str("    if Jurnal.deschis: Rectangle {\n        x: root.bara-lat + root.jurnal-lat; y: 0; width: root.width - root.bara-lat - root.jurnal-lat; height: root.height;\n        background: #0508119e;\n        TouchArea { clicked => { Jurnal.inchide(); } }\n    }\n");
+    s.push_str("    if Jurnal.deschis: Rectangle {\n        x: root.bara-lat + root.jurnal-lat; y: root.titlu-h; width: root.width - root.bara-lat - root.jurnal-lat; height: root.height - root.titlu-h;\n        background: #0508119e;\n        TouchArea { clicked => { Jurnal.inchide(); } }\n    }\n");
     s.push_str(
         "    property <length> jurnal-lat: Math.min(560px, Math.max(380px, root.width * 0.34));\n",
     );
-    s.push_str("    if Jurnal.deschis: PanouJurnal {\n        x: root.bara-desen; y: 0; width: root.jurnal-lat; height: root.height;\n    }\n");
+    s.push_str("    if Jurnal.deschis: PanouJurnal {\n        x: root.bara-desen; y: root.titlu-h; width: root.jurnal-lat; height: root.height - root.titlu-h;\n    }\n");
+    // bara de titlu proprie, deasupra ecranelor
+    s.push_str("    if root.bara-titlu: BaraTitlu {\n        x: 0; y: 0; width: root.width; height: root.titlu-h;\n        titlu: root.title;\n        micsoreaza => { root.micsoreaza(); }\n        comuta-marirea => { root.comuta-marirea(); }\n        inchide => { root.inchide-fereastra(); }\n        trage(dx, dy) => { root.trage-fereastra(dx, dy); }\n    }\n");
+    // marginile de redimensionare: fara rama de sistem nu exista altele
+    for (nume, x, y, w, h, cursor) in MARGINI {
+        s.push_str(&format!(
+            "    if root.bara-titlu: MargineFereastra {{\n        x: {x}; y: {y}; width: {w}; height: {h};\n        latura: \"{nume}\";\n        mouse-cursor: {cursor};\n        trasa(l, dx, dy) => {{ root.trage-marginea(l, dx, dy); }}\n    }}\n"
+        ));
+    }
     // sfatul la hover, unul pentru toata fereastra, deasupra ecranelor
     s.push_str("    SfatAfisat { x: 0; y: 0; width: root.width; height: root.height; }\n");
     // monitorul de cadre (`--fps`), deasupra a tot

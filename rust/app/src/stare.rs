@@ -221,6 +221,10 @@ pub struct Stare {
     /// el decide ce se vede (etapa 41 — pana atunci era o fereastra care
     /// plutea peste conectare).
     pub offline: bool,
+    /// Textele ultimei comparari offline. Se scriu in sesiune, ca randul ei
+    /// din bara sa poata fi redeschis: o comparare offline n-are server de
+    /// unde sa se reia (etapa 41).
+    pub offline_texte: Option<(String, String)>,
     /// Revizuirea si textele finale de la ultima citire / salvare: baza
     /// unirii in trei cai cu ce a scris intre timp `gmotion` din linia de
     /// comanda. Fara ea, prima autosalvare a ferestrei stergea marcajele
@@ -264,7 +268,12 @@ pub struct DateSalvare {
     baza: (modul::Revizuire, modul::Editari),
     taburi: gmotion_fereastra::model_taburi::Taburi,
     coloana: Option<StareColoana>,
+    /// Cele doua texte lipite, cand sesiunea e o comparare offline.
+    offline: Option<(String, String)>,
 }
+
+/// Unde stau in sesiune cele doua texte ale unei comparari offline.
+const CHEIE_OFFLINE: &str = "offline";
 
 /// Ce a ajuns pe disc: revizuirea si textele unite, si cand.
 pub struct SesiuneScrisa {
@@ -302,6 +311,12 @@ fn scrie_sesiunea(d: DateSalvare) -> Result<SesiuneScrisa, String> {
     revizuire.in_sesiune(&mut sesiune);
     editari.in_sesiune(&mut sesiune);
     crate::rutare::taburi_in_sesiune(&d.taburi, &mut sesiune);
+    if let Some((a, b)) = &d.offline {
+        sesiune.date.insert(
+            CHEIE_OFFLINE.to_string(),
+            serde_json::json!({ "sursa": a, "tinta": b }),
+        );
+    }
     if let Some(c) = d.coloana {
         c.in_sesiune(&mut sesiune);
     }
@@ -383,6 +398,7 @@ impl Stare {
             upgrade: None,
             comparari: 0,
             offline: false,
+            offline_texte: None,
             salvate_ultima: Default::default(),
             folder_deploy: None,
             verificare: None,
@@ -488,7 +504,9 @@ impl Stare {
 
     /// Ce trebuie salvat, luat de pe firul ferestrei. `None` fara comparare.
     fn date_salvare(&mut self, coloana: Option<StareColoana>) -> Option<DateSalvare> {
-        let auth = if self.conectare.instantaneu.is_some() {
+        let auth = if self.offline_texte.is_some() {
+            "offline"
+        } else if self.conectare.instantaneu.is_some() {
             "instantaneu"
         } else if self.conectare.sursa.auth_windows {
             "Windows"
@@ -511,6 +529,7 @@ impl Stare {
             baza: self.salvate_ultima.clone(),
             taburi: app.taburi().clone(),
             coloana,
+            offline: self.offline_texte.clone(),
         })
     }
 
@@ -1064,6 +1083,8 @@ impl Stare {
             self.script = None;
             self.upgrade = None;
         }
+        // o comparare de pe server nu mai e una offline
+        self.offline_texte = None;
         tracing::info!(target: "gmotion::app", recomparare = self.app.is_some(), "pornesc compararea");
         self.conectare.eroare_comparare = None;
         self.rulare = Some(crate::fir::Rulare::porneste(self.conectare.clone()));
@@ -1109,6 +1130,25 @@ impl Stare {
         else {
             return false;
         };
+        // o comparare offline nu are server: se reface din cele doua texte
+        // tinute chiar in sesiune
+        if r.auth == "offline" {
+            let Some((a, b)) = self.texte_offline(&r.server, &r.sursa) else {
+                tracing::warn!(
+                    target: "gmotion::app",
+                    "sesiunea offline nu mai are textele ei"
+                );
+                return false;
+            };
+            self.offline = false;
+            return match self.compara_offline(&a, &b) {
+                Ok(()) => true,
+                Err(e) => {
+                    tracing::warn!(target: "gmotion::app", eroare = %e, "nu pot relua compararea offline");
+                    false
+                }
+            };
+        }
         // bazele comparate atunci; prima e referinta, restul sunt tintele
         let tinte: Vec<String> = r.baze.iter().filter(|b| **b != r.sursa).cloned().collect();
         if r.auth == "instantaneu" {
@@ -1139,6 +1179,14 @@ impl Stare {
             "sesiunea e in formular; mai lipseste ceva pentru comparare"
         );
         false
+    }
+
+    /// Cele doua texte ale unei comparari offline, din sesiunea ei.
+    fn texte_offline(&self, server: &str, referinta: &str) -> Option<(String, String)> {
+        let s = self.sesiuni.incarca(server, referinta).ok().flatten()?;
+        let d = s.date.get(CHEIE_OFFLINE)?;
+        let text = |c: &str| d.get(c).and_then(|v| v.as_str()).map(str::to_string);
+        Some((text("sursa")?, text("tinta")?))
     }
 
     /// Numele dat de om unei sesiuni din bara. Gol = inapoi la numele bazei.
@@ -1398,9 +1446,27 @@ impl Stare {
     /// Compararea a doua texte lipite (offline). `Err` cu mesajul pentru om.
     pub fn compara_offline(&mut self, a: &str, b: &str) -> Result<(), String> {
         let r = pornire::compara_offline(a, b, self.conectare.limba)?;
+        self.offline_texte = Some((a.to_string(), b.to_string()));
         self.server = r.server;
         self.referinta = r.referinta.clone();
-        let mut app = Aplicatie::noua(r.randuri, r.sursa, r.tinte, modul::Revizuire::noua());
+        // ce s-a revizuit si editat la comparatia offline de dinainte, cu
+        // aceleasi doua texte: altfel reluarea din bara ar porni de la zero
+        let salvata = self.sesiune_salvata(&self.server.clone(), &self.referinta.clone());
+        let revizuire = salvata
+            .as_ref()
+            .map(modul::Revizuire::din_sesiune)
+            .unwrap_or_else(modul::Revizuire::noua);
+        let editari = salvata
+            .as_ref()
+            .map(modul::Editari::din_sesiune)
+            .unwrap_or_default();
+        let taburi = salvata
+            .as_ref()
+            .map(crate::rutare::taburi_din_sesiune)
+            .unwrap_or_default();
+        let mut app = Aplicatie::noua(r.randuri, r.sursa, r.tinte, revizuire)
+            .cu_editari(editari)
+            .cu_taburi(taburi);
         // „Uneste ciclul cursor" porneste cum spune configurarea (F-B5)
         app.comanda(Comanda::ComutaUnireaCursorului(self.uneste_implicit));
         self.detalii = Some(porneste_detalii(&app));
@@ -2011,6 +2077,46 @@ mod teste {
     /// click redirectioneaza in sesiunea existenta". Pe un instantaneu
     /// intrarea merge pana la capat (nu cere parola), si gaseste progresul
     /// salvat, nu o sesiune goala.
+    #[test]
+    fn o_comparare_offline_devine_sesiune_si_se_redeschide() {
+        let (mut s, d) = stare("offline-sesiune");
+        let (a, b) = ("CREATE PROC p AS SELECT 1", "CREATE PROC p AS SELECT 2");
+        s.compara_offline(a, b).expect("compararea offline");
+        s.app
+            .as_mut()
+            .expect("aplicatia")
+            .comanda(crate::rutare::Comanda::ComutaRevizuit);
+        s.salveaza(None);
+        for _ in 0..500 {
+            if !s.salvare_in_curs() {
+                break;
+            }
+            s.verifica_salvarea();
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+
+        let sesiuni =
+            gmotion_platforma::Sesiuni::in_director(modul::NUME, d.join("sesiuni")).unwrap();
+        let mut s2 = Stare::noua(Conectare::noua(), sesiuni);
+        s2.conectare.recente = recente(&s2.sesiuni, gmotion_core::Limba::Romana);
+        assert_eq!(s2.conectare.recente.len(), 1, "sesiunea offline se vede");
+        assert_eq!(s2.conectare.recente[0].auth, "offline");
+        // cheia poarta amprenta textelor: alte texte, alta sesiune
+        assert!(s2.conectare.recente[0].sursa.starts_with("Lipit "));
+
+        assert!(s2.intra_in_sesiune(0), "se redeschide fara server");
+        assert_eq!(
+            s2.app
+                .as_mut()
+                .expect("aplicatia")
+                .revizuire_de_salvat()
+                .numar(),
+            1,
+            "progresul revizuirii se continua"
+        );
+        std::fs::remove_dir_all(&d).ok();
+    }
+
     #[test]
     fn intrarea_intr_o_sesiune_reia_progresul_ei() {
         let (mut s, d) = stare("intra-sesiune");

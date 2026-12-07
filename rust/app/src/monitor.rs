@@ -305,3 +305,62 @@ mod teste {
         assert!(alege_geometria(None, &m, Some((-5000, 0))).is_some());
     }
 }
+
+/// Latura de care se trage si cat: unde ajunge fereastra. Pozitia si
+/// marimea sunt in pixeli fizici, `[x, y, latime, inaltime]`.
+///
+/// Fara rama de sistem nu exista nimeni care sa opreasca fereastra sa se
+/// faca de 2 pixeli: de-aia minimul e aici, si tragerea de marginea de sus
+/// sau de stanga **muta si coltul**, altfel marginea opusa ar fugi.
+pub fn geometrie_trasa(latura: &str, dx: i32, dy: i32, g: [i32; 4]) -> [i32; 4] {
+    const MIN_L: i32 = 900;
+    const MIN_I: i32 = 560;
+    let [mut x, mut y, mut l, mut i] = g;
+    if latura.contains("dreapta") {
+        l = (l + dx).max(MIN_L);
+    }
+    if latura.contains("stanga") {
+        let nou = (l - dx).max(MIN_L);
+        x += l - nou;
+        l = nou;
+    }
+    if latura.contains("jos") {
+        i = (i + dy).max(MIN_I);
+    }
+    if latura.contains("sus") {
+        let nou = (i - dy).max(MIN_I);
+        y += i - nou;
+        i = nou;
+    }
+    [x, y, l, i]
+}
+
+#[cfg(test)]
+mod teste_margine {
+    use super::geometrie_trasa;
+
+    #[test]
+    fn tragerea_de_margini_creste_si_muta_coltul() {
+        let g = [100, 200, 1000, 700];
+        // dreapta si jos cresc, coltul din stanga-sus sta pe loc
+        assert_eq!(geometrie_trasa("dreapta", 50, 0, g), [100, 200, 1050, 700]);
+        assert_eq!(geometrie_trasa("jos", 0, 40, g), [100, 200, 1000, 740]);
+        // stanga si sus muta coltul cu exact cat s-a tras
+        assert_eq!(geometrie_trasa("stanga", -50, 0, g), [50, 200, 1050, 700]);
+        assert_eq!(geometrie_trasa("sus", 0, -40, g), [100, 160, 1000, 740]);
+        // coltul misca pe amandoua
+        assert_eq!(
+            geometrie_trasa("jos-dreapta", 10, 20, g),
+            [100, 200, 1010, 720]
+        );
+        // sub minim nu se poate, si nici coltul nu mai pleaca
+        assert_eq!(
+            geometrie_trasa("stanga", 500, 0, [100, 200, 1000, 700]),
+            [200, 200, 900, 700]
+        );
+        assert_eq!(
+            geometrie_trasa("sus", 0, 500, [100, 200, 1000, 700]),
+            [100, 340, 1000, 560]
+        );
+    }
+}

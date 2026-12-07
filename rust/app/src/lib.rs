@@ -15,4 +15,5 @@ pub mod pornire;
 pub mod rutare;
 pub mod stare;
 
+pub use monitor::geometrie_trasa;
 pub use rutare::{Aplicatie, Comanda, Ecran};

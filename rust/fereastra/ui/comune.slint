@@ -322,6 +322,9 @@ export global Texte {
     in-out property <string> sesiune-potrivita;
     in-out property <string> ultima-sesiune;
     in-out property <string> sesiunile-in-bara;
+    in-out property <string> fereastra-micsoreaza;
+    in-out property <string> fereastra-mareste;
+    in-out property <string> fereastra-inchide;
     in-out property <string> compar-in-curs;
     in-out property <string> sfat-omis;
     in-out property <string> sfat-revizuit;
@@ -2600,5 +2603,104 @@ export component PanouJurnal inherits Rectangle {
             Buton { inalt: 30px; text: Texte.jurnal-exporta; apasat => { Jurnal.exporta(); } }
             Buton { inalt: 30px; text: Texte.sterge-log; apasat => { Jurnal.sterge(); } }
         }
+    }
+}
+
+// Bara de titlu proprie (etapa 41, Mihai): fereastra n-are rama de sistem,
+// deci butoanele de micsorat / marit / inchis sunt ale noastre si tin tema.
+//
+// **Se strica astfel:** tragerea, dublu-clicul si marginile de redimensionare
+// sunt scrise de mana, deci fiecare se poate rupe separat, si **niciuna nu se
+// poate proba pe Linux fara manager de ferestre** — se probeaza pe Windows.
+export component ButonFereastra inherits Rectangle {
+    in property <string> sfat;
+    in property <bool> rosu;
+    in property <string> desen;
+    callback apasat();
+    width: 44px;
+    height: 30px;
+    background: root.rosu
+        ? (zb.pressed ? #a01b24 : zb.has-hover ? #c62828 : transparent)
+        : (zb.pressed ? Tema.apasat : zb.has-hover ? Tema.strat : transparent);
+    animate background { duration: 80ms; }
+    Path {
+        x: (parent.width - 10px) / 2;
+        y: (parent.height - 10px) / 2;
+        width: 10px;
+        height: 10px;
+        viewbox-width: 10;
+        viewbox-height: 10;
+        commands: root.desen;
+        stroke: root.rosu && (zb.has-hover || zb.pressed) ? #ffffff : Tema.text-secundar;
+        stroke-width: 1px;
+        fill: transparent;
+    }
+    zb := ZonaSfat {
+        sfat: root.sfat;
+        mouse-cursor: pointer;
+        clicked => { root.apasat(); }
+    }
+}
+
+export component BaraTitlu inherits Rectangle {
+    in property <string> titlu;
+    callback micsoreaza();
+    callback comuta-marirea();
+    callback inchide();
+    // cat s-a tras de bara de la ultima stire: Rust muta fereastra
+    callback trage(length, length);
+    background: Tema.sapat-adanc;
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Tema.linie-slaba;
+    }
+    // tragerea si dublu-clicul stau sub butoane: altfel ar inghiti clicurile
+    zt := TouchArea {
+        moved => {
+            root.trage(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y);
+        }
+        double-clicked => { root.comuta-marirea(); }
+    }
+    HorizontalLayout {
+        padding-left: 14px;
+        spacing: 0;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Text {
+                text: root.titlu;
+                font-family: Tema.font-ui;
+                font-size: 11.5px;
+                color: Tema.text-tert;
+                overflow: elide;
+            }
+        }
+        ButonFereastra {
+            sfat: Texte.fereastra-micsoreaza;
+            desen: "M 1 9 L 9 9";
+            apasat => { root.micsoreaza(); }
+        }
+        ButonFereastra {
+            sfat: Texte.fereastra-mareste;
+            desen: "M 1 1 L 9 1 L 9 9 L 1 9 Z";
+            apasat => { root.comuta-marirea(); }
+        }
+        ButonFereastra {
+            sfat: Texte.fereastra-inchide;
+            rosu: true;
+            desen: "M 1 1 L 9 9 M 9 1 L 1 9";
+            apasat => { root.inchide(); }
+        }
+    }
+}
+
+// Marginea de care se trage ca sa se redimensioneze fereastra fara rama de
+// sistem. `latura` spune ce colt / margine e, ca Rust sa stie ce creste.
+export component MargineFereastra inherits TouchArea {
+    in property <string> latura;
+    callback trasa(string, length, length);
+    moved => {
+        root.trasa(root.latura, self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y);
     }
 }

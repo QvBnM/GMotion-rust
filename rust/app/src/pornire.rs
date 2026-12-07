@@ -383,7 +383,14 @@ pub fn compara_offline(sursa: &str, tinta: &str, l: Limba) -> Result<Comparata, 
         server: l
             .alege("comparare offline", "offline comparison")
             .to_string(),
-        referinta: l.alege("Lipit (Before)", "Pasted (Before)").to_string(),
+        // Numele sesiunii poarta amprenta celor doua texte: altfel toate
+        // comparatiile offline ar avea aceeasi cheie si si-ar sterge una
+        // alteia progresul (etapa 41). Omul ii pune apoi numele lui.
+        referinta: format!(
+            "{} {}",
+            l.alege("Lipit", "Pasted"),
+            &gmotion_core::calc_hash(&format!("{sursa}\u{0}{tinta}"))[..8]
+        ),
         dependente: None,
         script: None,
         upgrade: None,

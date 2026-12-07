@@ -560,6 +560,68 @@ fn ruleaza() -> Result<(), String> {
     // plierea liniilor identice: ce s-a ales ultima data (implicit, tot codul)
     editor_ui.set_pliaza_identicul(cfg.pliaza_identicul);
     pune_geometria(&aplicatie, &cfg);
+    // in binar bara de titlu e aprinsa; in teste si in capturi, nu
+    aplicatie.set_bara_titlu(true);
+    // Bara de titlu proprie: fereastra n-are rama de sistem, deci mutarea,
+    // marirea si redimensionarea trec prin Rust. Nimic din asta nu se poate
+    // proba pe Linux fara manager de ferestre — se probeaza pe Windows.
+    {
+        let a = aplicatie.as_weak();
+        aplicatie.on_micsoreaza(move || {
+            if let Some(a) = a.upgrade() {
+                a.window().set_minimized(true);
+            }
+        });
+        let a = aplicatie.as_weak();
+        aplicatie.on_comuta_marirea(move || {
+            if let Some(a) = a.upgrade() {
+                let w = a.window();
+                w.set_maximized(!w.is_maximized());
+            }
+        });
+        let a = aplicatie.as_weak();
+        aplicatie.on_inchide_fereastra(move || {
+            if let Some(a) = a.upgrade() {
+                a.window()
+                    .dispatch_event(slint::platform::WindowEvent::CloseRequested);
+            }
+        });
+        let a = aplicatie.as_weak();
+        aplicatie.on_trage_fereastra(move |dx, dy| {
+            let Some(a) = a.upgrade() else { return };
+            let w = a.window();
+            // o fereastra marita se dezlipeste si urmeaza cursorul, ca pe Windows
+            if w.is_maximized() {
+                w.set_maximized(false);
+                return;
+            }
+            let s = w.scale_factor();
+            let p = w.position();
+            w.set_position(slint::PhysicalPosition::new(
+                p.x + (dx * s).round() as i32,
+                p.y + (dy * s).round() as i32,
+            ));
+        });
+        let a = aplicatie.as_weak();
+        aplicatie.on_trage_marginea(move |latura, dx, dy| {
+            let Some(a) = a.upgrade() else { return };
+            let w = a.window();
+            if w.is_maximized() {
+                return;
+            }
+            let s = w.scale_factor();
+            let (dx, dy) = ((dx * s).round() as i32, (dy * s).round() as i32);
+            let (p, m) = (w.position(), w.size());
+            let g = gmotion_app::geometrie_trasa(
+                &latura,
+                dx,
+                dy,
+                [p.x, p.y, m.width as i32, m.height as i32],
+            );
+            w.set_position(slint::PhysicalPosition::new(g[0], g[1]));
+            w.set_size(slint::PhysicalSize::new(g[2] as u32, g[3] as u32));
+        });
+    }
     // la inchidere se tine minte unde a ramas fereastra
     {
         let a = aplicatie.as_weak();
