@@ -3534,3 +3534,31 @@ le citeste din sesiunea compararii obisnuite (server + MARTOR).
   pentru totdeauna): `Stare::comparari`.
 - **Pachetul din fereastra asteapta raspunsul lui Mihai** pe macheta (dialog
   sau comanda precompletata); pana atunci banda arata comanda `cli`.
+
+## 2026-12-07 — `main` arata mereu ultima forma
+
+**Context.** Lucrul s-a impartit pe branch-uri `claude/<nume>`, cate unul pe
+sesiune, iar `main` a ramas la baseline-ul v3.4 din 2026-11-17. Cine clona
+repo-ul primea codul vechi, si pornirea unei sesiuni cerea
+`unelte/ultima-versiune` ca sa afle unde e varful. S-a mai lucrat o zi
+intreaga pe o versiune veche din cauza asta (2026-11-23).
+
+**Decizie.** `main` nu mai e un branch pe care se lucreaza, e **oglinda
+varfului**: workflow-ul `.github/workflows/main-la-zi.yml` il muta, la fiecare
+push pe `claude/**`, pe commit-ul impins, daca acela e mai nou decat ce e pe
+`main`. Aceeasi regula „cel mai nou commit castiga", comparata pe data
+commit-ului, ca la `unelte/ultima-versiune` si la `ultima-versiune.yml`: un
+push pe un branch vechi nu da `main` inapoi.
+
+- **Mutarea e cu forta**, fiindca branch-urile de lucru au istorii rescrise
+  (parolele scoase din istoric, 2026-11-17) si nu sunt descendente din
+  `main`. Consecinta pe care o acceptam: un commit facut direct pe `main` se
+  pierde la urmatoarea sincronizare. Pe `main` nu se lucreaza.
+- Istoria veche a lui `main` nu se pierde: e pastrata in tag-ul
+  `main-vechi-2026-12-07`.
+- Alternativa cantarita, `main` ca branch de integrare cu merge-uri
+  adevarate: ar cere un merge de rezolvat la fiecare sesiune si doua locuri
+  in care sa fie „ultima versiune". Scopul e fix invers — un singur loc.
+- Workflow separat de `ultima-versiune.yml`, nu un pas in el: sincronizarea
+  lui `main` dureaza secunde si n-are de ce sa astepte un build de Windows de
+  90 de minute.

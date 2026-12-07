@@ -215,6 +215,11 @@ care merge si pe wasm.
   logica e altul — altfel diff-ul e ilizibil si nu se poate verifica nimic.
 - Branch de lucru: `claude/<nume>`. Nu se impinge pe alt branch fara cerere
   explicita.
+- **`main` e oglinda varfului, nu un branch de lucru.** La fiecare push pe
+  `claude/**`, `.github/workflows/main-la-zi.yml` il muta pe commit-ul impins
+  daca acela e mai nou (`JURNAL.md`, 2026-12-07). Deci: nu se commiteaza pe
+  `main` (se pierde la urmatoarea sincronizare), nu se porneste lucrul de pe
+  `main`, si `unelte/ultima-versiune` il sare cand alege ultima versiune.
 
 ## 9. Cand ceva nu merge pe o masina pe care nu o am
 
