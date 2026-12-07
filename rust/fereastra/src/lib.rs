@@ -2645,6 +2645,33 @@ pub fn leaga_scara(ui: &FereastraConectare) {
     ui.on_dimensiune_schimbata(aplica);
 }
 
+/// Sesiunile pentru ecranul lor (zona de sesiuni, 2026-12-07): acelasi drum
+/// ca randurile din bara, dar cu toate coloanele. Indicele randului e
+/// indicele din `recente`, deci reluarea nu are nevoie de alta cheie.
+pub fn sesiuni_ui(recente: &[model_conectare::Recenta], t: &Texte) -> ModelRc<SesiuneUi> {
+    let randuri: Vec<SesiuneUi> = recente
+        .iter()
+        .map(|r| SesiuneUi {
+            nume: if r.nume.is_empty() {
+                r.sursa.as_str().into()
+            } else {
+                r.nume.as_str().into()
+            },
+            sursa: r.sursa.as_str().into(),
+            baza: r.baza.as_str().into(),
+            server: r.server.as_str().into(),
+            cand: r.cand.as_str().into(),
+            progres: r.progres.as_str().into(),
+            fel: match r.auth.as_str() {
+                "offline" => t.get_comparare_offline(),
+                "instantaneu" => t.get_instantaneu_json(),
+                alt => alt.into(),
+            },
+        })
+        .collect();
+    ModelRc::new(VecModel::from(randuri))
+}
+
 pub fn incarca_conectare(ui: &FereastraConectare, c: &model_conectare::Conectare) {
     use model_conectare::StareConexiune;
     let fel = |s: &StareConexiune| match s {

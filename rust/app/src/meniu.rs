@@ -333,8 +333,15 @@ pub fn stare_buna(s: &gmotion_fereastra::model_conectare::StareConexiune) -> boo
     )
 }
 
-/// Compararea obiectelor: zona sub care se stivuiesc sesiunile.
+/// Compararea obiectelor. **Nu are sesiuni stivuite sub ea** (Mihai,
+/// 2026-12-07): randul duce la compararea pornita acum, daca exista o
+/// conexiune si o comparare incarcata; altfel la formularul de conectare.
 pub const ID_DIFF: &str = "diff-obiecte";
+
+/// Randul „Sesiuni", retras sub Conexiuni: toate sesiunile salvate, pe
+/// ecranul lor. **Nu e in `zone`**: e o sub-categorie a conexiunilor, deci
+/// `Stare::lista_sesiuni` spune daca ecranul lui e deschis.
+pub const ID_SESIUNI: &str = "sesiuni-salvate";
 
 /// Prefixul id-ului unui rand de sesiune din bara: `sesiune:3`. Dupa el se
 /// stie, la apasare, ca nu s-a apasat o zona, ci o comparare de reluat.
@@ -345,21 +352,11 @@ pub fn indice_sesiune(id: &str) -> Option<i32> {
     id.strip_prefix(ID_SESIUNE)?.parse().ok()
 }
 
-/// Un rand de sesiune, stivuit sub zona ei.
-fn rand_sesiune(i: usize, r: &gmotion_fereastra::model_conectare::Recenta) -> ZonaUi {
-    let detaliu = match (r.progres.is_empty(), r.cand.is_empty()) {
-        (true, true) => String::new(),
-        (true, false) => r.cand.clone(),
-        (false, true) => r.progres.clone(),
-        (false, false) => format!("{} \u{b7} {}", r.progres, r.cand),
-    };
+/// Un rand retras sub o zona: fara pictograma, fara pastila.
+fn rand_retras(id: String, titlu: String, detaliu: String, editabil: bool) -> ZonaUi {
     ZonaUi {
-        id: format!("{ID_SESIUNE}{i}").into(),
-        titlu: if r.nume.is_empty() {
-            r.sursa.clone().into()
-        } else {
-            r.nume.clone().into()
-        },
+        id: id.into(),
+        titlu: titlu.into(),
         grup: "".into(),
         icon: "".into(),
         curand: false,
@@ -368,7 +365,35 @@ fn rand_sesiune(i: usize, r: &gmotion_fereastra::model_conectare::Recenta) -> Zo
         sub: true,
         detaliu: detaliu.into(),
         sesiuni: 0,
+        editabil,
     }
+}
+
+/// Un rand de sesiune, stivuit sub zona ei.
+fn rand_sesiune(i: usize, r: &gmotion_fereastra::model_conectare::Recenta) -> ZonaUi {
+    let detaliu = match (r.progres.is_empty(), r.cand.is_empty()) {
+        (true, true) => String::new(),
+        (true, false) => r.cand.clone(),
+        (false, true) => r.progres.clone(),
+        (false, false) => format!("{} \u{b7} {}", r.progres, r.cand),
+    };
+    let titlu = if r.nume.is_empty() {
+        r.sursa.clone()
+    } else {
+        r.nume.clone()
+    };
+    rand_retras(format!("{ID_SESIUNE}{i}"), titlu, detaliu, true)
+}
+
+/// Sesiunile unei comparari offline, cu indicele lor din lista intreaga:
+/// randul din bara il trimite inapoi la `Stare::intra_in_sesiune`.
+fn sesiuni_offline(
+    sesiuni: &[gmotion_fereastra::model_conectare::Recenta],
+) -> impl Iterator<Item = (usize, &gmotion_fereastra::model_conectare::Recenta)> {
+    sesiuni
+        .iter()
+        .enumerate()
+        .filter(|(_, r)| r.auth == crate::stare::AUTH_OFFLINE)
 }
 
 /// Zonele barii, in doua liste: cele de lucru si cele de jos (configurare,
@@ -411,21 +436,37 @@ pub fn zone_ui(
             tasta: z.tasta.into(),
             sub: false,
             detaliu: "".into(),
-            // sesiunile se stivuiesc sub zona de comparare a obiectelor:
-            // acolo s-au deschis
-            sesiuni: if z.id == ID_DIFF {
-                i32::try_from(sesiuni.len()).unwrap_or(i32::MAX)
+            // Sub compararea offline se stivuiesc compararile offline
+            // salvate: acolo s-au deschis, si de acolo se reiau. Compararea
+            // de obiecte **nu** le mai arata (Mihai, 2026-12-07): sesiunile
+            // se iau din zona lor, sub conexiuni.
+            sesiuni: if z.id == ID_OFFLINE {
+                i32::try_from(sesiuni_offline(sesiuni).count()).unwrap_or(i32::MAX)
             } else {
                 0
             },
+            editabil: false,
         };
         if z.grup == Grup::Jos {
             jos.push(rand);
         } else {
             lucru.push(rand);
         }
-        if z.id == ID_DIFF {
-            for (i, r) in sesiuni.iter().enumerate() {
+        if z.id == "conexiuni" {
+            let n = sesiuni.len();
+            lucru.push(rand_retras(
+                ID_SESIUNI.to_string(),
+                categorie(ID_SESIUNI, limba).map_or("?", |c| c.titlu).into(),
+                if n == 0 {
+                    String::new()
+                } else {
+                    format!("{n} {}", t.sesiuni_salvate)
+                },
+                false,
+            ));
+        }
+        if z.id == ID_OFFLINE {
+            for (i, r) in sesiuni_offline(sesiuni) {
                 lucru.push(rand_sesiune(i, r));
             }
         }
@@ -445,46 +486,68 @@ mod teste {
     }
 
     #[test]
-    fn sesiunile_se_stivuiesc_sub_compararea_obiectelor() {
+    fn sesiunile_offline_se_stivuiesc_sub_compararea_offline() {
         use gmotion_fereastra::model_conectare::Recenta;
+        use slint::Model;
         let m = meniu();
-        let s = |nume: &str, sursa: &str| Recenta {
+        let s = |nume: &str, sursa: &str, auth: &str| Recenta {
             sursa: sursa.into(),
             nume: nume.into(),
+            auth: auth.into(),
             progres: "3 revizuite".into(),
             cand: "ieri, 17:40".into(),
             ..Default::default()
         };
-        let (lucru, _) = zone_ui(&m, Limba::Romana, &[s("", "A"), s("Deploy mart", "B")]);
-        use slint::Model;
+        let sesiuni = [
+            s("", "A", "Windows"),
+            s("", "Lipit 1a2b3c4d", crate::stare::AUTH_OFFLINE),
+            s("Deploy mart", "Lipit 9f8e7d6c", crate::stare::AUTH_OFFLINE),
+        ];
+        let (lucru, _) = zone_ui(&m, Limba::Romana, &sesiuni);
         let randuri: Vec<(String, bool, i32)> = (0..lucru.row_count())
             .filter_map(|i| lucru.row_data(i))
             .map(|z| (z.id.to_string(), z.sub, z.sesiuni))
             .collect();
-        let i = randuri
-            .iter()
-            .position(|(id, ..)| id == ID_DIFF)
-            .expect("zona de comparare");
-        assert_eq!(randuri[i].2, 2, "pastila cu numarul sesiunilor");
-        assert_eq!(
-            (randuri[i + 1].0.as_str(), randuri[i + 1].1),
-            ("sesiune:0", true),
-            "prima sesiune, imediat sub zona"
-        );
-        assert_eq!(randuri[i + 2].0, "sesiune:1");
-        assert!(
+        let unde = |id: &str| {
             randuri
                 .iter()
-                .all(|(id, sub, _)| *sub == id.starts_with(ID_SESIUNE)),
-            "numai sesiunile sunt randuri retrase: {randuri:?}"
+                .position(|(x, ..)| x == id)
+                .unwrap_or_else(|| panic!("randul {id}: {randuri:?}"))
+        };
+        // randul „Sesiuni", imediat sub conexiuni
+        assert_eq!(unde(ID_SESIUNI), unde("conexiuni") + 1);
+        // compararea de obiecte n-are nici pastila, nici sesiuni dedesubt
+        let d = unde(ID_DIFF);
+        assert_eq!(randuri[d].2, 0, "compararea obiectelor n-are pastila");
+        assert!(!randuri[d + 1].0.starts_with(ID_SESIUNE), "{randuri:?}");
+        // sub compararea offline stau cele doua comparari offline, cu
+        // indicele lor din lista intreaga (1 si 2, nu 0 si 1)
+        let o = unde(ID_OFFLINE);
+        assert_eq!(randuri[o].2, 2, "pastila cu numarul sesiunilor offline");
+        assert_eq!(
+            (randuri[o + 1].0.as_str(), randuri[o + 1].1),
+            ("sesiune:1", true)
         );
+        assert_eq!(randuri[o + 2].0, "sesiune:2");
         assert_eq!(indice_sesiune("sesiune:1"), Some(1));
         assert_eq!(indice_sesiune(ID_DIFF), None);
+        assert_eq!(indice_sesiune(ID_SESIUNI), None);
         // numele dat de om bate numele bazei, iar detaliul le lipeste pe amandoua
-        let r = rand_sesiune(0, &s("", "A"));
+        let r = rand_sesiune(0, &s("", "A", "Windows"));
         assert_eq!(r.titlu, "A");
-        assert_eq!(rand_sesiune(1, &s("Deploy mart", "B")).titlu, "Deploy mart");
+        assert!(r.editabil, "o sesiune se redenumeste si se uita");
+        assert_eq!(
+            rand_sesiune(1, &s("Deploy mart", "B", "Windows")).titlu,
+            "Deploy mart"
+        );
         assert_eq!(r.detaliu.to_string(), "3 revizuite \u{b7} ieri, 17:40");
+        // randul „Sesiuni" e o zona, nu o sesiune: n-are creion si cruce
+        let sesiuni_rand = randuri.iter().position(|(x, ..)| x == ID_SESIUNI);
+        assert!(sesiuni_rand.is_some());
+        let z = lucru.row_data(unde(ID_SESIUNI)).expect("randul Sesiuni");
+        assert!(z.sub, "randul e retras sub conexiuni");
+        assert!(!z.editabil);
+        assert_eq!(z.detaliu.to_string(), "3 salvate");
     }
 
     #[test]

@@ -1,0 +1,273 @@
+// Zona de sesiuni: toate compararile salvate, cu progresul lor. **Un ecran**,
+// sub-categorie a conexiunilor (Mihai, 2026-12-07: „sesiunile le iau din zona
+// de sesiuni, nu vreau sa le vad acolo in lista").
+//
+// Se strica astfel: randul arata o sesiune care nu mai exista (lista vine de
+// la `app::stare`, nu de aici), sau creionul de redenumire inghite clicul de
+// reluare. Ce se intampla la reluare se decide in `app::stare`.
+
+import { ListView } from "std-widgets.slint";
+import { Texte, Tema, Buton, ButonInchide, Eticheta } from "comune.slint";
+
+export struct SesiuneUi {
+    // numele dat de om, sau numele bazei daca n-are
+    nume: string,
+    // „unde": referinta, baza si serverul
+    sursa: string,
+    baza: string,
+    server: string,
+    cand: string,
+    progres: string,
+    // felul sesiunii, gata tradus: offline, instantaneu, sau autentificarea
+    fel: string,
+}
+
+component RandSesiune inherits Rectangle {
+    in property <SesiuneUi> s;
+    in property <bool> prima;
+    callback reia();
+    callback redenumeste(string);
+    callback uita();
+    property <bool> in-redenumire;
+    height: 46px;
+    background: zr.has-hover ? Tema.strat : transparent;
+    if !root.prima: Rectangle { y: 0; height: 1px; background: Tema.linie-slaba; }
+
+    zr := TouchArea {
+        enabled: !root.in-redenumire;
+        clicked => { root.reia(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 12px;
+        // numele: se schimba pe loc, cu creionul de langa
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: 2px;
+            if !root.in-redenumire: Text {
+                text: root.s.nume;
+                font-family: Tema.font-ui;
+                font-size: 13.5px;
+                color: Tema.text;
+                overflow: elide;
+            }
+            if root.in-redenumire: nume := TextInput {
+                text: root.s.nume;
+                init => { self.focus(); self.select-all(); }
+                font-family: Tema.font-ui;
+                font-size: 13.5px;
+                color: Tema.text;
+                single-line: true;
+                accepted => {
+                    root.in-redenumire = false;
+                    root.redenumeste(self.text);
+                }
+            }
+            Text {
+                text: root.s.fel;
+                font-family: Tema.font-mono;
+                font-size: 10.5px;
+                color: Tema.text-tert;
+                overflow: elide;
+            }
+        }
+        // creionul: intra in redenumire
+        VerticalLayout {
+            alignment: center;
+            opacity: zr.has-hover || zc.has-hover || root.in-redenumire ? 1 : 0;
+            Rectangle {
+                width: 24px;
+                height: 24px;
+                border-radius: 5px;
+                background: zc.has-hover ? Tema.linie : transparent;
+                Path {
+                    x: 7px; y: 7px; width: 10px; height: 10px;
+                    viewbox-width: 10; viewbox-height: 10;
+                    commands: "M 1 9 L 1 7 L 7 1 L 9 3 L 3 9 Z";
+                    stroke: Tema.text-secundar;
+                    stroke-width: 1px;
+                    fill: transparent;
+                }
+                zc := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.in-redenumire = true; }
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            width: 260px;
+            HorizontalLayout {
+                spacing: 6px;
+                Text {
+                    text: root.s.sursa;
+                    font-family: Tema.font-mono;
+                    font-size: 11.5px;
+                    color: Tema.text-secundar;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                // o comparare offline are aceeasi referinta in amandoua
+                // partile: ar scrie „Lipit 1a2b3c4d -> Lipit 1a2b3c4d"
+                if root.s.baza != root.s.sursa: Text {
+                    text: "\u{2192}";
+                    font-family: Tema.font-mono;
+                    font-size: 11.5px;
+                    color: Tema.text-tert;
+                    vertical-alignment: center;
+                }
+                if root.s.baza != root.s.sursa: Text {
+                    text: root.s.baza;
+                    font-family: Tema.font-mono;
+                    font-size: 11.5px;
+                    color: Tema.text-secundar;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            Text {
+                text: root.s.server;
+                font-family: Tema.font-mono;
+                font-size: 10.5px;
+                color: Tema.text-tert;
+                overflow: elide;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            width: 150px;
+            Text {
+                text: root.s.cand;
+                font-family: Tema.font-ui;
+                font-size: 12px;
+                color: Tema.text-secundar;
+                overflow: elide;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            width: 170px;
+            Text {
+                text: root.s.progres;
+                font-family: Tema.font-ui;
+                font-size: 12px;
+                color: Tema.text-secundar;
+                overflow: elide;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Text {
+                text: Texte.continua;
+                font-family: Tema.font-ui;
+                font-size: 12.5px;
+                color: Tema.accent-text;
+                vertical-alignment: center;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            opacity: zr.has-hover || zu.peste ? 1 : 0;
+            zu := ButonInchide { latura: 24px; cruce: 9px; apasat => { root.uita(); } }
+        }
+    }
+}
+
+export component FereastraSesiuni inherits Rectangle {
+    in property <[SesiuneUi]> sesiuni;
+    callback reia(int);
+    callback redenumeste(int, string);
+    callback uita(int);
+    // inapoi la conexiuni
+    callback inchide();
+
+    background: Tema.fundal;
+    forward-focus: taste;
+    public function intra() { taste.focus(); }
+    taste := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape) { root.inchide(); return accept; }
+            return reject;
+        }
+    }
+
+    VerticalLayout {
+        padding: 22px;
+        spacing: 14px;
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                Text {
+                    text: Texte.sesiuni;
+                    font-family: Tema.font-ui;
+                    font-size: 18px;
+                    font-weight: 700;
+                    color: Tema.text;
+                }
+                Text {
+                    text: Texte.sesiuni-descriere;
+                    font-family: Tema.font-ui;
+                    font-size: 12.5px;
+                    color: Tema.text-secundar;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Buton { text: Texte.inchide-esc; apasat => { root.inchide(); } }
+            }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            border-radius: 10px;
+            border-width: 1px;
+            border-color: Tema.linie;
+            background: Tema.suprafata;
+            clip: true;
+            VerticalLayout {
+                // capul tabelului: aceleasi latimi ca randurile
+                Rectangle {
+                    height: 30px;
+                    background: Tema.strat;
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        spacing: 12px;
+                        VerticalLayout { alignment: center; horizontal-stretch: 1; Eticheta { text: Texte.cap-sesiune; } }
+                        Rectangle { width: 24px; }
+                        VerticalLayout { alignment: center; width: 260px; Eticheta { text: Texte.cap-unde; } }
+                        VerticalLayout { alignment: center; width: 150px; Eticheta { text: Texte.cap-cand; } }
+                        VerticalLayout { alignment: center; width: 170px; Eticheta { text: Texte.cap-progres; } }
+                        Rectangle { width: 84px; }
+                    }
+                }
+                Rectangle { height: 1px; background: Tema.linie; }
+                if root.sesiuni.length == 0: VerticalLayout {
+                    alignment: center;
+                    Text {
+                        text: Texte.nicio-sesiune;
+                        font-family: Tema.font-ui;
+                        font-size: 13px;
+                        color: Tema.text-tert;
+                        horizontal-alignment: center;
+                    }
+                }
+                if root.sesiuni.length > 0: ListView {
+                    for s[i] in root.sesiuni: RandSesiune {
+                        s: s;
+                        prima: i == 0;
+                        reia => { root.reia(i); }
+                        redenumeste(nume) => { root.redenumeste(i, nume); }
+                        uita => { root.uita(i); }
+                    }
+                }
+            }
+        }
+    }
+}

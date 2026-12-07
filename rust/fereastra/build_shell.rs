@@ -24,9 +24,9 @@ pub struct EcranShell {
 /// inca nicio zona deschisa. „In curand" e si el o zona, deci pastreaza bara
 /// (2026-12-05: altfel, deschizand o directie viitoare, nu mai aveai cum sa
 /// te intorci decat cu Esc).
-pub const ULTIMUL_ECRAN_DE_LUCRU: i32 = 5;
+pub const ULTIMUL_ECRAN_DE_LUCRU: i32 = 6;
 
-pub const ECRANE: [EcranShell; 7] = [
+pub const ECRANE: [EcranShell; 8] = [
     EcranShell {
         componenta: "FereastraConectare",
         prefix: "conectare",
@@ -71,11 +71,20 @@ pub const ECRANE: [EcranShell; 7] = [
         numar: 5,
         cu_taste: true,
     },
+    // Zona de sesiuni (2026-12-07): sub-categorie a conexiunilor, cu ecranul
+    // ei. E ecran de lucru, deci inaintea intrarii.
+    EcranShell {
+        componenta: "FereastraSesiuni",
+        prefix: "sesiuni",
+        fisier: "sesiuni.slint",
+        numar: 6,
+        cu_taste: true,
+    },
     EcranShell {
         componenta: "FereastraIntrare",
         prefix: "intrare",
         fisier: "intrare.slint",
-        numar: 6,
+        numar: 7,
         cu_taste: true,
     },
 ];
@@ -328,7 +337,7 @@ pub fn shell_slint(
         importate.push("Tema");
     }
     s.push_str(&format!(
-        "import {{ Sfat, SfatAfisat, Cadre, MonitorCadre, BaraLaterala, ZonaUi, Actualizare, Jurnal, PanouJurnal, BaraTitlu, MargineFereastra }} from \"{ui}/comune.slint\";\n"
+        "import {{ Sfat, SfatAfisat, Cadre, MonitorCadre, BaraLaterala, ZonaUi, Actualizare, Jurnal, PanouJurnal, BaraTitlu, MargineFereastra, PanouActualizare }} from \"{ui}/comune.slint\";\n"
     ));
     // si in Rust: testele il citesc
     s.push_str("export { Sfat, Cadre, ZonaUi, Actualizare, Jurnal }\n");
@@ -439,6 +448,9 @@ pub fn shell_slint(
         ));
     }
     // sfatul la hover, unul pentru toata fereastra, deasupra ecranelor
+    // panoul de instalare a versiunii noi: peste tot, inclusiv peste bara de
+    // titlu — cat se inlocuieste exe-ul nu se mai umbla la nimic
+    s.push_str("    if Actualizare.instaleaza: PanouActualizare { x: 0; y: 0; width: root.width; height: root.height; }\n");
     s.push_str("    SfatAfisat { x: 0; y: 0; width: root.width; height: root.height; }\n");
     // monitorul de cadre (`--fps`), deasupra a tot
     s.push_str("    MonitorCadre { x: 0; y: 0; width: root.width; height: root.height; }\n");

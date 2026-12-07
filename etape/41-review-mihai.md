@@ -38,7 +38,14 @@ Grupate ca in plan: bug-uri blocante, UX, diagnostic, vizual, performanta.
 - [x] compararea offline e un ecran al ei (`EcranShell` propriu), nu un panou
       peste conectare.
 - [x] o comparare offline se salveaza ca sesiune, se redenumeste din bara, si
-      sesiunile se stivuiesc sub zona lor.
+      compararile offline se stivuiesc sub zona lor.
+- [x] sesiunile au **zona lor**, sub-categorie a conexiunilor, cu ecranul ei:
+      toate compararile salvate, cu reluare, redenumire si uitare. Compararea
+      de obiecte nu mai arata sesiuni: randul ei duce la compararea pornita
+      acum (Mihai, 2026-12-07, dupa ce a vazut prima forma).
+- [x] actualizarea la o versiune noua arata ce se intampla: panou peste tot,
+      cu fisierul de acum si bara de progres, si nimic apasabil dedesubt
+      (Mihai: „sa vad ca se intampla ceva").
 - [x] bara laterala porneste stransa in Editor si Deploy, lata in rest;
       alegerea manuala pe un ecran se tine minte cat tine sesiunea.
 - [~] randul de legaturi din dreapta-sus: „Comparare offline", „Setari" si
@@ -112,6 +119,14 @@ Grupate ca in plan: bug-uri blocante, UX, diagnostic, vizual, performanta.
   (vezi criteriul): derularea e sub 16 ms, clicul din editor nu, din cauza
   randarii software a ecranului plin.
 
+- **2026-12-07, seara** Mihai, dupa ce a vazut sesiunile in bara: stiva o
+  vrea la compararea offline, nu la compararea de obiecte, iar sesiunile sa
+  se ia „din zona de sesiuni" — „o sub categorie la conectare cu ecranul ei".
+  Facut: randul „Sesiuni" sub Conexiuni, ecran nou cu toate sesiunile
+  (reia / redenumeste / uita), si sesiunile scoase de sub compararea de
+  obiecte. Pe langa: actualizarea arata un panou cu progresul, cat se
+  descarca si se inlocuiesc exe-urile.
+
 ## Ce a iesit altfel decat planul
 
 - **Primul clic pe "Compara" nu s-a reprodus.** Nici din teste, nici
@@ -133,6 +148,10 @@ Grupate ca in plan: bug-uri blocante, UX, diagnostic, vizual, performanta.
 - **Tabul "Sesiuni" de pe conectare a disparut cu totul**, nu doar s-a
   marcat: odata ce sesiunile stau in bara, lista din ecran era a doua copie a
   aceleiasi liste. A ramas doar banda cu sesiunea potrivita alegerii curente.
+  Pana la capatul zilei s-a mai mutat o data: lista intreaga are acum ecranul
+  ei, sub Conexiuni, iar in bara stau doar compararile offline. Prima forma
+  (toate sesiunile stivuite sub compararea de obiecte) a trait o jumatate de
+  zi — vazuta pe ecran, nu era ce voia Mihai.
 - **`gmotion.exe` n-a fost un bug.** E binarul de linie de comanda; se
   inchidea pe loc la dublu-clic fiindca isi scrie ajutorul. Reparatia a fost
   o explicatie in README si in notele de release.

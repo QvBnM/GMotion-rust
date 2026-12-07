@@ -225,6 +225,10 @@ pub struct Stare {
     /// din bara sa poata fi redeschis: o comparare offline n-are server de
     /// unde sa se reia (etapa 41).
     pub offline_texte: Option<(String, String)>,
+    /// Zona de sesiuni e deschisa: ecranul cu toate compararile salvate
+    /// (Mihai, 2026-12-07 — sub-categorie a conexiunilor). Ca `offline`, sta
+    /// aici fiindca `ecran_tinta` e singurul loc unde se decide ecranul.
+    pub lista_sesiuni: bool,
     /// Revizuirea si textele finale de la ultima citire / salvare: baza
     /// unirii in trei cai cu ce a scris intre timp `gmotion` din linia de
     /// comanda. Fara ea, prima autosalvare a ferestrei stergea marcajele
@@ -274,6 +278,13 @@ pub struct DateSalvare {
 
 /// Unde stau in sesiune cele doua texte ale unei comparari offline.
 const CHEIE_OFFLINE: &str = "offline";
+
+/// Ce scrie in sesiune in locul autentificarii, cand compararea e offline:
+/// n-are nici server, nici utilizator.
+pub const AUTH_OFFLINE: &str = "offline";
+
+/// Idem, pentru o comparare facuta pe un instantaneu.
+pub const AUTH_INSTANTANEU: &str = "instantaneu";
 
 /// Ce a ajuns pe disc: revizuirea si textele unite, si cand.
 pub struct SesiuneScrisa {
@@ -356,6 +367,8 @@ pub enum EcranAplicatie {
     Conectare,
     /// compararea a doua texte lipite, fara server
     Offline,
+    /// toate sesiunile salvate, cu progresul lor
+    Sesiuni,
     Lista,
     Editor,
     Deploy,
@@ -399,6 +412,7 @@ impl Stare {
             comparari: 0,
             offline: false,
             offline_texte: None,
+            lista_sesiuni: false,
             salvate_ultima: Default::default(),
             folder_deploy: None,
             verificare: None,
@@ -505,7 +519,7 @@ impl Stare {
     /// Ce trebuie salvat, luat de pe firul ferestrei. `None` fara comparare.
     fn date_salvare(&mut self, coloana: Option<StareColoana>) -> Option<DateSalvare> {
         let auth = if self.offline_texte.is_some() {
-            "offline"
+            AUTH_OFFLINE
         } else if self.conectare.instantaneu.is_some() {
             "instantaneu"
         } else if self.conectare.sursa.auth_windows {
@@ -1132,7 +1146,7 @@ impl Stare {
         };
         // o comparare offline nu are server: se reface din cele doua texte
         // tinute chiar in sesiune
-        if r.auth == "offline" {
+        if r.auth == AUTH_OFFLINE {
             let Some((a, b)) = self.texte_offline(&r.server, &r.sursa) else {
                 tracing::warn!(
                     target: "gmotion::app",
@@ -1151,7 +1165,7 @@ impl Stare {
         }
         // bazele comparate atunci; prima e referinta, restul sunt tintele
         let tinte: Vec<String> = r.baze.iter().filter(|b| **b != r.sursa).cloned().collect();
-        if r.auth == "instantaneu" {
+        if r.auth == AUTH_INSTANTANEU {
             if r.instantaneu.is_empty() || !self.alege_instantaneul(&r.instantaneu) {
                 tracing::info!(
                     target: "gmotion::app",
@@ -1370,6 +1384,9 @@ impl Stare {
         }
         if self.app.is_none() && self.meniu.in_curand().is_some() {
             return EcranAplicatie::Curand;
+        }
+        if self.lista_sesiuni {
+            return EcranAplicatie::Sesiuni;
         }
         if self.offline {
             return EcranAplicatie::Offline;

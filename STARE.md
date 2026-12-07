@@ -48,6 +48,14 @@ sesiunea, creion = redenumeste, cruce = uita), bara laterala care se strange
 singura in Editor si Deploy, bara de titlu proprie si culorile din `.slint`
 mutate in paleta (cu verificare in poarta).
 
+Seara, dupa ce Mihai a vazut sesiunile in bara, s-au mutat inca o data:
+**zona de sesiuni** e acum o sub-categorie a conexiunilor, cu ecranul ei
+(toate sesiunile, cu reluare / redenumire / uitare); in bara raman stivuite
+doar compararile offline, sub zona lor; compararea de obiecte nu mai arata
+sesiuni, randul ei duce la compararea pornita acum. Tot atunci:
+**actualizarea arata ce face** — un panou peste tot, cu fisierul de acum si
+bara de progres, cat se descarca si se inlocuiesc exe-urile.
+
 **Ce astept de la Mihai, ca sa se poata inchide etapa:**
 
 1. **Bara de titlu, pe Windows.** Tragerea de bara, dublu-clicul care

@@ -3646,3 +3646,48 @@ testul care prinde un jeton uitat ramane acelasi.
 (verificarea a fost vazuta cazand). Testul „jeton uitat" nu mai cere alfa
 255, ci doar diferit de 0.
 
+
+---
+
+## 2026-12-07 — Sesiunile pleaca din lista zonelor si capata zona lor
+
+**Context.** De dimineata sesiunile se stivuiau sub „Comparare obiecte" in
+bara. Mihai, dupa ce a vazut-o: la compararea offline vrea stiva (se uita la
+mai multe comparari lipite deodata), la compararea de obiecte **nu** —
+randul ei trebuie doar sa-l duca inapoi la compararea pornita acum, daca
+exista o conexiune si o comparare activa. Sesiunile le ia „din zona de
+sesiuni", care sa fie „o sub categorie la conectare cu ecranul ei".
+
+**Alternative.** (a) un ecran nou, zona lui proprie in bara, langa
+conexiuni; (b) un rand retras sub Conexiuni, cu ecranul lui; (c) inapoi in
+ecranul de conectare, ca tabul de dinainte.
+
+**Motiv.** (b), cum a cerut. (c) era chiar duplicarea scoasa pe 2026-12-07
+dimineata. (a) ar fi facut din sesiuni o zona de acelasi rang cu modulele,
+desi ele sunt „ce am deschis prin conexiuni".
+
+**Consecinte.** `ZonaUi` are acum `editabil`: un rand retras poate fi o
+sesiune (creion si cruce) sau o sub-categorie (randul „Sesiuni", fara ele).
+Indicele din id-ul `sesiune:<i>` ramane cel din `Conectare::recente`, deci
+randurile offline din bara si randurile din ecran trimit la acelasi loc, si
+reluarea n-are a doua cheie. Ecranele de lucru sunt acum 0-6, intrarea 7.
+
+---
+
+## 2026-12-07 — Actualizarea arata pe unde a ajuns
+
+**Context.** La „Versiune noua" se descarcau si se inlocuiau exe-urile cateva
+secunde, fara nimic pe ecran in afara pastilei stinse din bara. Mihai: „sa
+vad ca se intampla ceva".
+
+**Alternative.** (a) doar un text „se descarca" si un rotitor; (b)
+`platforma::actualizare::aplica` capata un apel de pas, iar fereastra arata
+fisierul si bara de progres.
+
+**Motiv.** (b). Numarul de fisiere il stie doar platforma, iar un text fix
+nu deosebeste o descarcare lenta de o blocare. `aplica` ramane cum era si
+cheama `aplica_cu_pasi` cu un apel gol, deci nimeni nu se schimba degeaba.
+
+**Consecinte.** `PanouActualizare` se trage peste tot cat `instaleaza`, si
+nu lasa nimic apasabil dedesubt: pana acum se putea apasa a doua oara pe
+„Versiune noua" cat se descarca prima.

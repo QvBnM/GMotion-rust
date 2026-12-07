@@ -32,6 +32,7 @@ fn main() {
         "deploy.slint",
         "intrare.slint",
         "curand.slint",
+        "sesiuni.slint",
     ] {
         for n in structuri_exportate(&citeste(f)) {
             structuri.push((n, f.to_string()));

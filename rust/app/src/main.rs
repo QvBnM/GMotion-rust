@@ -31,7 +31,7 @@ use gmotion_fereastra::{
     aplica_tema, goleste_previzualizarea, incarca_conectare, incarca_deploy, incarca_editarea,
     incarca_editor, incarca_jurnal, incarca_lista, incarca_previzualizare, AntetEditor, AntetLista,
     Aplicatie, AreAplicatie, EditorDiferente, FereastraConectare, FereastraCurand, FereastraDeploy,
-    FereastraIntrare, FereastraLista, FereastraOffline, Mod, StareEditare,
+    FereastraIntrare, FereastraLista, FereastraOffline, FereastraSesiuni, Mod, StareEditare,
 };
 use gmotion_modul_diff_obiecte as modul;
 use slint::ComponentHandle;
@@ -394,12 +394,27 @@ fn pas_intrare_ms(pasi: usize) -> u64 {
 /// dispare, si pornirea pare o clipire (Mihai, 2026-12-07).
 const MINIM_INTRARE_MS: u64 = 1100;
 
+/// Pasul actualizarii ca numere pentru bara de progres: cati pasi s-au
+/// terminat, din cati, si numele fisierului de acum (`None` la final).
+/// Descarcarea e prima jumatate a drumului, inlocuirea a doua.
+fn pas_actualizare(
+    p: &gmotion_platforma::actualizare::PasActualizare<'_>,
+) -> (usize, usize, Option<String>) {
+    use gmotion_platforma::actualizare::PasActualizare as P;
+    match p {
+        P::Descarc { nume, facute, din } => (*facute, din * 2, Some((*nume).to_string())),
+        P::Inlocuiesc { nume, facute, din } => (din + facute, din * 2, Some((*nume).to_string())),
+        P::Gata { din } => (din * 2, din * 2, None),
+    }
+}
+
 fn numarul_ecranului(e: EcranAplicatie) -> i32 {
     match e {
         EcranAplicatie::Intrare => FereastraIntrare::ECRAN,
         EcranAplicatie::Curand => FereastraCurand::ECRAN,
         EcranAplicatie::Conectare => FereastraConectare::ECRAN,
         EcranAplicatie::Offline => FereastraOffline::ECRAN,
+        EcranAplicatie::Sesiuni => FereastraSesiuni::ECRAN,
         EcranAplicatie::Lista => FereastraLista::ECRAN,
         EcranAplicatie::Editor => EditorDiferente::ECRAN,
         EcranAplicatie::Deploy => FereastraDeploy::ECRAN,
@@ -543,6 +558,7 @@ fn ruleaza() -> Result<(), String> {
     let meniu_ui = FereastraIntrare::din(&aplicatie);
     let curand_ui = FereastraCurand::din(&aplicatie);
     let offline_ui = FereastraOffline::din(&aplicatie);
+    let sesiuni_ui = FereastraSesiuni::din(&aplicatie);
     // monitorul de cadre: ascuns implicit, `--fps` sau GMOTION_FPS=1.
     // Filtrul de evenimente se pune o singura data, mai jos, fiindca il
     // foloseste si tragerea fisierelor peste fereastra.
@@ -752,7 +768,7 @@ fn ruleaza() -> Result<(), String> {
         let banda_vazuta = std::cell::Cell::new(0u64);
         let stare = stare.clone();
         let cate_per_fisier = cate_per_fisier.clone();
-        let (c_ui, l_ui, e_ui, d_ui, m_ui, cu_ui, o_ui) = (
+        let (c_ui, l_ui, e_ui, d_ui, m_ui, cu_ui, o_ui, s_ui) = (
             conectare_ui.as_weak(),
             lista_ui.as_weak(),
             editor_ui.as_weak(),
@@ -760,6 +776,7 @@ fn ruleaza() -> Result<(), String> {
             meniu_ui.as_weak(),
             curand_ui.as_weak(),
             offline_ui.as_weak(),
+            sesiuni_ui.as_weak(),
         );
         // cerul se face o data per marime de fereastra, nu pe cadru
         let cer_facut = std::cell::Cell::new((0u32, 0u32));
@@ -881,7 +898,11 @@ fn ruleaza() -> Result<(), String> {
                 let a = m_ui.aplicatie();
                 a.set_zone_bara(lucru);
                 a.set_zone_bara_jos(jos);
-                a.set_zona_activa(s.meniu.zona().id.clone().into());
+                a.set_zona_activa(if s.lista_sesiuni {
+                    gmotion_app::meniu::ID_SESIUNI.into()
+                } else {
+                    s.meniu.zona().id.clone().into()
+                });
                 a.set_bara_lata(s.meniu.bara.lata);
                 a.set_bara_deschisa(s.meniu.bara.deschisa);
                 // starea conexiunii, in bara: numele bazei si becul, pentru
@@ -941,6 +962,15 @@ fn ruleaza() -> Result<(), String> {
             // la „Compara".
             if tinta == EcranAplicatie::Offline {
                 arata(o_ui.aplicatie(), FereastraOffline::ECRAN);
+                return;
+            }
+            // zona de sesiuni: toate compararile salvate, cu progresul lor
+            if tinta == EcranAplicatie::Sesiuni {
+                if let Some(u) = s_ui.upgrade() {
+                    let t = u.aplicatie().global::<gmotion_fereastra::Texte>();
+                    u.set_sesiuni(gmotion_fereastra::sesiuni_ui(&s.conectare.recente, &t));
+                    arata(u.aplicatie(), FereastraSesiuni::ECRAN);
+                }
                 return;
             }
             if tinta == EcranAplicatie::Conectare {
@@ -1401,6 +1431,43 @@ fn ruleaza() -> Result<(), String> {
             }
         }));
         pe_stare!(conectare_ui.on_testeaza(|st, sursa| st.testeaza(sursa)));
+        // zona de sesiuni: reluarea, redenumirea si uitarea, pe indicele
+        // randului (acelasi ca in `Stare::conectare.recente`)
+        {
+            let s = stare.clone();
+            let d = deseneaza.clone();
+            sesiuni_ui.on_reia(move |i| {
+                actiune("sesiuni", "reia", &format!("{i}"), false);
+                {
+                    let st = &mut *s.borrow_mut();
+                    st.lista_sesiuni = false;
+                    st.offline = false;
+                    let offline = st
+                        .conectare
+                        .recente
+                        .get(usize::try_from(i).unwrap_or(0))
+                        .is_some_and(|r| r.auth == gmotion_app::stare::AUTH_OFFLINE);
+                    st.meniu.deschide_id(if offline {
+                        gmotion_app::meniu::ID_OFFLINE
+                    } else {
+                        gmotion_app::meniu::ID_DIFF
+                    });
+                    st.intra_in_sesiune(i);
+                }
+                d();
+            });
+        }
+        pe_stare!(sesiuni_ui.on_redenumeste(|st, i, nume| st.redenumeste_sesiunea(i, &nume)));
+        pe_stare!(sesiuni_ui.on_uita(|st, i| st.ignora_recenta(i)));
+        {
+            let s = stare.clone();
+            let d = deseneaza.clone();
+            sesiuni_ui.on_inchide(move || {
+                actiune("sesiuni", "inchide", "", false);
+                s.borrow_mut().lista_sesiuni = false;
+                d();
+            });
+        }
         {
             let s = stare.clone();
             let d = deseneaza.clone();
@@ -2268,8 +2335,23 @@ fn ruleaza() -> Result<(), String> {
                     {
                         let st = &mut *s.borrow_mut();
                         st.offline = false;
-                        st.meniu.deschide_id(gmotion_app::meniu::ID_DIFF);
+                        st.lista_sesiuni = false;
+                        st.meniu.deschide_id(gmotion_app::meniu::ID_OFFLINE);
                         st.intra_in_sesiune(i);
+                    }
+                    d();
+                    return;
+                }
+                // randul „Sesiuni", retras sub conexiuni: ecranul cu toate
+                // compararile salvate. Zona aleasa ramane conexiunile, ca
+                // Esc sa se intoarca acolo.
+                if id == gmotion_app::meniu::ID_SESIUNI {
+                    {
+                        let st = &mut *s.borrow_mut();
+                        st.offline = false;
+                        st.lista_sesiuni = true;
+                        st.meniu.deschide_id("conexiuni");
+                        st.meniu.inchide_bara();
                     }
                     d();
                     return;
@@ -2308,6 +2390,8 @@ fn ruleaza() -> Result<(), String> {
                 {
                     let offline = id == gmotion_app::meniu::ID_OFFLINE;
                     let mut st = s.borrow_mut();
+                    // zona de sesiuni e tot un ecran: alta zona il inchide
+                    st.lista_sesiuni = false;
                     if offline != st.offline {
                         st.offline = offline;
                         if offline {
@@ -2489,6 +2573,11 @@ fn leaga_actualizarea(a: &Aplicatie) -> LegaturaActualizare {
                 return;
             }
             g.set_lucreaza(true);
+            // panoul de instalare, peste tot: pana la 2026-12-07 nu se vedea
+            // nimic cat se descarca, si Mihai apasa a doua oara
+            g.set_instaleaza(true);
+            g.set_progres(-1.0);
+            g.set_pas(Default::default());
             pune_starea(
                 &a,
                 &StareActualizare::Descarc {
@@ -2500,7 +2589,33 @@ fn leaga_actualizarea(a: &Aplicatie) -> LegaturaActualizare {
             let reporneste = reporneste.clone();
             let pune_starea = pune_starea.clone();
             std::thread::spawn(move || {
-                let r = act::aplica(&m);
+                let pentru_pas = slab.clone();
+                let r = act::aplica_cu_pasi(&m, &move |p| {
+                    let (facute, din, text) = pas_actualizare(&p);
+                    let slab = pentru_pas.clone();
+                    let _ = slint::invoke_from_event_loop(move || {
+                        let Some(a) = slab.upgrade() else { return };
+                        let g = a.global::<gmotion_fereastra::Actualizare>();
+                        let t = a.global::<gmotion_fereastra::Texte>();
+                        g.set_pas(
+                            match &text {
+                                Some(nume) => format!(
+                                    "{} {nume}  {}/{din}",
+                                    t.get_actualizare_instalez(),
+                                    facute + 1
+                                ),
+                                None => t.get_actualizare_repornesc().to_string(),
+                            }
+                            .into(),
+                        );
+                        g.set_progres(if din == 0 {
+                            -1.0
+                        } else {
+                            // descarcarea e prima jumatate, inlocuirea a doua
+                            facute as f32 / din as f32
+                        });
+                    });
+                });
                 let _ = slint::invoke_from_event_loop(move || {
                     let Some(a) = slab.upgrade() else { return };
                     match r {
@@ -2513,8 +2628,9 @@ fn leaga_actualizarea(a: &Aplicatie) -> LegaturaActualizare {
                         }
                         Err(e) => {
                             tracing::warn!(target: "gmotion::app", eroare = %e, "actualizarea a cazut");
-                            a.global::<gmotion_fereastra::Actualizare>()
-                                .set_lucreaza(false);
+                            let g = a.global::<gmotion_fereastra::Actualizare>();
+                            g.set_lucreaza(false);
+                            g.set_instaleaza(false);
                             pune_starea(&a, &StareActualizare::Eroare(e));
                         }
                     }
@@ -2612,5 +2728,26 @@ mod teste {
     fn un_pas_al_intrarii_nu_coboara_sub_ritmul_de_baza() {
         // multi pasi: ritmul ramane cel din macheta, intrarea e doar mai lunga
         assert_eq!(pas_intrare_ms(40), 190);
+    }
+
+    #[test]
+    fn progresul_actualizarii_creste_pana_la_capat() {
+        use gmotion_platforma::actualizare::PasActualizare as P;
+        let d = pas_actualizare(&P::Descarc {
+            nume: "gmotion-ui.exe",
+            facute: 0,
+            din: 3,
+        });
+        assert_eq!(d, (0, 6, Some("gmotion-ui.exe".to_string())));
+        // inlocuirea incepe de la jumatatea drumului
+        let i = pas_actualizare(&P::Inlocuiesc {
+            nume: "gmotion.exe",
+            facute: 0,
+            din: 3,
+        });
+        assert_eq!(i.0, 3);
+        assert_eq!(i.1, 6);
+        let g = pas_actualizare(&P::Gata { din: 3 });
+        assert_eq!(g, (6, 6, None), "la final bara e plina si n-are fisier");
     }
 }

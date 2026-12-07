@@ -69,8 +69,17 @@ pub fn ce_arat(r: &Rezultat) -> (StareActualizare, Option<act::Manifest>) {
 /// Descarca si pune versiunea noua in locul executabilelor din directorul
 /// acestui program. Blocheaza: se cheama de pe alt fir.
 pub fn aplica(m: &act::Manifest) -> Result<(), String> {
+    aplica_cu_pasi(m, &|_| {})
+}
+
+/// Ca [`aplica`], dar spune pe unde a ajuns, ca fereastra sa arate progresul
+/// in loc sa para blocata. `pe_pas` e chemat pe firul care actualizeaza.
+pub fn aplica_cu_pasi(
+    m: &act::Manifest,
+    pe_pas: &dyn Fn(act::PasActualizare<'_>),
+) -> Result<(), String> {
     let (director, nume) = unde_sunt().map_err(|e| e.to_string())?;
-    act::aplica(&act::Curl, &act::url_baza(), m, &director, &nume)
+    act::aplica_cu_pasi(&act::Curl, &act::url_baza(), m, &director, &nume, pe_pas)
         .map(|_| ())
         .map_err(|e| e.to_string())
 }

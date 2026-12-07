@@ -322,6 +322,16 @@ export global Texte {
     in-out property <string> sesiune-potrivita;
     in-out property <string> ultima-sesiune;
     in-out property <string> sesiunile-in-bara;
+    in-out property <string> sesiuni-salvate;
+    in-out property <string> sesiuni-descriere;
+    in-out property <string> nicio-sesiune;
+    in-out property <string> cap-sesiune;
+    in-out property <string> cap-unde;
+    in-out property <string> cap-cand;
+    in-out property <string> cap-progres;
+    in-out property <string> redenumeste;
+    in-out property <string> actualizare-instalez;
+    in-out property <string> actualizare-repornesc;
     in-out property <string> fereastra-micsoreaza;
     in-out property <string> fereastra-mareste;
     in-out property <string> fereastra-inchide;
@@ -898,6 +908,9 @@ export struct ZonaUi {
     detaliu: string,
     // pe randul unei zone: cate sesiuni are stivuite (0 = nimic de aratat)
     sesiuni: int,
+    // randul retras poate fi redenumit si uitat (o sesiune). Randul „Sesiuni"
+    // de sub Conexiuni e tot retras, dar e o zona: n-are creion si cruce.
+    editabil: bool,
 }
 
 // Pictogramele zonelor, vectoriale: aceleasi forme ca in macheta
@@ -1108,33 +1121,36 @@ component RandZona inherits Rectangle {
         // la iesirea de sub cursor, mutarea mausului pe ele le-ar face sa
         // dispara (zs nu mai e cel de sub cursor), iar apasarea ar cadea tot
         // pe rand. Asa s-a pierdut o jumatate de ora pe 2026-12-07.
-        VerticalLayout {
-            alignment: center;
-            opacity: zs.has-hover || zr.has-hover || root.in-redenumire ? 1 : 0;
-            // creionul: intra in redenumire si pune cursorul in camp
-            Rectangle {
-                width: 22px;
-                height: 22px;
-                border-radius: 5px;
-                background: zr.has-hover ? Tema.strat : transparent;
-                Path {
-                    x: 6px; y: 6px; width: 10px; height: 10px;
-                    viewbox-width: 10; viewbox-height: 10;
-                    commands: "M 1 9 L 1 7 L 7 1 L 9 3 L 3 9 Z";
-                    stroke: Tema.text-secundar;
-                    stroke-width: 1px;
-                    fill: transparent;
-                }
-                zr := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { root.in-redenumire = true; }
+        if root.zona.editabil: HorizontalLayout {
+            spacing: 2px;
+            VerticalLayout {
+                alignment: center;
+                opacity: zs.has-hover || zr.has-hover || root.in-redenumire ? 1 : 0;
+                // creionul: intra in redenumire si pune cursorul in camp
+                Rectangle {
+                    width: 22px;
+                    height: 22px;
+                    border-radius: 5px;
+                    background: zr.has-hover ? Tema.strat : transparent;
+                    Path {
+                        x: 6px; y: 6px; width: 10px; height: 10px;
+                        viewbox-width: 10; viewbox-height: 10;
+                        commands: "M 1 9 L 1 7 L 7 1 L 9 3 L 3 9 Z";
+                        stroke: Tema.text-secundar;
+                        stroke-width: 1px;
+                        fill: transparent;
+                    }
+                    zr := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.in-redenumire = true; }
+                    }
                 }
             }
-        }
-        VerticalLayout {
-            alignment: center;
-            opacity: (zs.has-hover || zr.has-hover || zu.peste) && !root.in-redenumire ? 1 : 0;
-            zu := ButonInchide { latura: 22px; cruce: 8px; apasat => { root.uita(); } }
+            VerticalLayout {
+                alignment: center;
+                opacity: (zs.has-hover || zr.has-hover || zu.peste) && !root.in-redenumire ? 1 : 0;
+                zu := ButonInchide { latura: 22px; cruce: 8px; apasat => { root.uita(); } }
+            }
         }
     }
 
@@ -1373,8 +1389,83 @@ export global Actualizare {
     in-out property <string> versiune-noua;
     // se cauta sau se descarca: butoanele nu mai primesc clic
     in-out property <bool> lucreaza: false;
+    // chiar se instaleaza versiunea noua: peste tot se trage panoul cu
+    // progresul (Mihai, 2026-12-07: „sa vad ca se intampla ceva")
+    in-out property <bool> instaleaza: false;
+    // pasul de acum („Descarc gmotion-ui.exe  1/3"), scris in Rust
+    in-out property <string> pas;
+    // cat s-a facut, 0..1; sub 0 = nu se stie
+    in-out property <float> progres;
     callback cauta();
     callback aplica();
+}
+
+// Panoul care se trage peste tot cat se instaleaza versiunea noua: altfel
+// aplicatia sta cateva secunde fara nicio urma ca face ceva, iar omul apasa
+// din nou. Nu are buton: actualizarea nu se poate opri la jumatate.
+export component PanouActualizare inherits Rectangle {
+    background: Tema.voal;
+    // nimic de dedesubt nu mai primeste clic cat se instaleaza
+    TouchArea { }
+    Rectangle {
+        width: Math.min(440px, parent.width - 48px);
+        height: 150px;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Tema.linie;
+        background: Tema.suprafata;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: Tema.umbra-mare;
+        VerticalLayout {
+            padding: 20px;
+            spacing: 10px;
+            Text {
+                text: Texte.actualizare-instalez;
+                font-family: Tema.font-ui;
+                font-size: 15.5px;
+                font-weight: 700;
+                color: Tema.text;
+            }
+            Text {
+                text: Actualizare.pas;
+                font-family: Tema.font-mono;
+                font-size: 11.5px;
+                color: Tema.text-secundar;
+                overflow: elide;
+            }
+            // bara de progres: cat se stie, umple proportional; cat nu se
+            // stie (progres < 0), o dunga care trece dintr-o parte in alta
+            Rectangle {
+                height: 6px;
+                border-radius: 3px;
+                background: Tema.linie;
+                clip: true;
+                Rectangle {
+                    x: Actualizare.progres < 0 ? (parent.width - self.width) * nedefinit.progres : 0;
+                    width: Actualizare.progres < 0 ? parent.width * 0.3 : parent.width * Actualizare.progres;
+                    height: parent.height;
+                    border-radius: 3px;
+                    background: Tema.accent;
+                    animate width { duration: 180ms; easing: ease-out; }
+                }
+                nedefinit := Rectangle {
+                    width: 0; height: 0;
+                    property <float> progres: 0;
+                    states [
+                        dus when Actualizare.instaleaza: { progres: 1; }
+                    ]
+                    animate progres { duration: 1100ms; iteration-count: -1; easing: ease-in-out; }
+                }
+            }
+            Text {
+                text: Texte.actualizare-repornesc;
+                font-family: Tema.font-ui;
+                font-size: 12px;
+                color: Tema.text-tert;
+                wrap: word-wrap;
+            }
+        }
+    }
 }
 
 // Butonul din josul barii laterale, deasupra temei: un punct chihlimbar si
