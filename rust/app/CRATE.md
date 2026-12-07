@@ -1,6 +1,6 @@
 # gmotion-app
 
-<!-- api-hash: 9d6259a79c468a84 -->
+<!-- api-hash: 5c20710bde28f78a -->
 
 ## Rol
 
@@ -85,8 +85,9 @@ Binarul (`main.rs`) doar deseneaza si trimite comenzi.
 | `pornire::{fisier_tras, FisierTras}` | unde cade un fisier tras cu mouse-ul: in panoul Before sau After (dupa jumatatea in care e cursorul), sau pe drumul obisnuit al instantaneului daca panoul e inchis |
 | `pornire::citeste(c, progres) -> Citit`, `reciteste(c)` | doar citirea obiectelor, fara comparare: atat ii trebuie garzii de deploy (P4) |
 | `pornire::compara_cu` cu `Conectare::kit`, `Comparata::script`, `Aplicatie::{fara_deploy, deploy_oprit}`, `stare::{AmprentaScript, ObiectKit, comenzi_pe_scurt}`, `Stare::{alege_script, lipeste_script, kit_afisat, banda_script, arata_formularul}`, `meniu::ID_KIT` | compararea tintita din zona Kit SQL (etapa 36): Before = baza aleasa, After = scriptul .sql, recitit la fiecare Compara; se citesc si se compara doar obiectele atinse de script, cu acelasi motor; `AmprentaScript` e ce se arata imediat dupa alegerea fisierului (fara baza), `kit_afisat` cardul After, `banda_script` banda de deasupra listei (comenzile care ar cadea, tabelele, datele); `arata_formularul`: compararea incarcata ramane in memorie cat zona aleasa e de alt fel; deploy-ul e oprit pe o asemenea comparare, fiindca After nu e o baza |
-| `pornire::compara_cu` cu `Conectare::upgrade`, `Comparata::upgrade`, `pornire::RezultatUpgrade` (`analiza`, `stare`, `upgrade`, `de_lucru()`, `verificari(limba)`), `Aplicatie::{cu_restrangerea, randuri}`, `Stare::{upgrade, comparari, banda_upgrade}` | zona Upgrade CORE (etapa 40), modulul `upgrade` inregistrat: compararea obisnuita MARTOR / UPGRADE (toate randurile, aceeasi sesiune, deci textele finale ajung in `gmotion upgrade pachet`) plus analiza; lista se restrange la personalizarile care cer lucru; `banda_upgrade` da clasele, cate conflicte au text final, verificarile cazute pe UPGRADE si comanda pachetului; `comparari` numara compararile primite, ca banda ascunsa sa reapara la urmatoarea |
 | `pornire::compara(c) -> Comparata`, `compara_cu(c, progres, continua)`, `Pas`, `ANULAT` | citeste referinta si fiecare baza bifata si compara; `compara_cu` da progresul si se poate anula si in timpul citirii (`progres` intoarce `false`), si in timpul compararii (`continua`, P8). `Comparata::referinta` e baza **cu care a rulat**, nu ce scrie in formular la final (F-A3) |
+| `Stare::cere_conexiune`, `meniu::ID_DIFF` | zona „Comparare obiecte" fara comparare incarcata, fara instantaneu si fara conexiune probata: ecranul spune ce se face intai (`EcranAplicatie::Curand` cu butonul spre Conexiuni), nu inca o data formularul |
+| `fir::Lucru::porneste(nume, f)` | orice lucru din fundal poarta un nume si isi scrie in jurnal inceputul, sfarsitul si durata (depanare din jurnalul copiat) |
 
 ## Invariante
 

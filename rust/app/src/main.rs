@@ -503,8 +503,6 @@ fn ruleaza() -> Result<(), String> {
         let mut r = gmotion_platforma::Registru::nou();
         r.inregistreaza(Box::new(modul::ModulDiffObiecte))
             .map_err(|e| e.to_string())?;
-        r.inregistreaza(Box::new(gmotion_modul_upgrade::ModulUpgrade))
-            .map_err(|e| e.to_string())?;
         r
     };
     let module: Vec<String> = registru
@@ -826,10 +824,8 @@ fn ruleaza() -> Result<(), String> {
             // Felul compararii cerut de zona aleasa se pune **inainte** de
             // orice ramura: `Stare::ecran_tinta` il citeste, si tot el decide
             // ce ecran se arata mai jos.
-            // Kit SQL e un mod al formularului de conectare; Upgrade CORE
-            // (etapa 40) e zona modulului `upgrade`.
+            // Kit SQL e un mod al formularului de conectare.
             s.conectare.kit = s.meniu.zona().id == gmotion_app::meniu::ID_KIT;
-            s.conectare.upgrade = s.meniu.zona().id == gmotion_modul_upgrade::NUME;
             let tinta = s.ecran_tinta();
             // Bara laterala se aseaza dupa ecran: stransa in Editor si
             // Deploy, lata in rest, pana cand omul apasa butonul de latime
@@ -953,6 +949,16 @@ fn ruleaza() -> Result<(), String> {
                     cu_ui.set_insigna(
                         gmotion_fereastra::texte::insigna_categorie(false, limba).into(),
                     );
+                    cu_ui.set_actiune(Default::default());
+                } else {
+                    // Comparare obiecte fara conexiune: ce se face intai, si
+                    // butonul care duce acolo. Fara insigna „in curand":
+                    // zona exista, doar ca ii lipseste conexiunea.
+                    let t = gmotion_fereastra::texte::texte(limba);
+                    cu_ui.set_nume(t.cere_conexiune_titlu.into());
+                    cu_ui.set_explicatie(t.cere_conexiune_text.into());
+                    cu_ui.set_insigna(Default::default());
+                    cu_ui.set_actiune(t.cere_conexiune_buton.into());
                 }
                 arata(cu_ui.aplicatie(), FereastraCurand::ECRAN);
                 return;
@@ -1035,7 +1041,6 @@ fn ruleaza() -> Result<(), String> {
             let progres = s.progres_recomparare(limba);
             let server = s.server.clone();
             // Kit SQL: ce face scriptul in afara compararii de text
-            let banda_upgrade = s.banda_upgrade(limba);
             let banda = s.banda_script(limba);
             // banda ascunsa ramane ascunsa doar pana la compararea urmatoare
             if banda_vazuta.get() != s.comparari {
@@ -1063,11 +1068,7 @@ fn ruleaza() -> Result<(), String> {
                     },
                     app.lista(),
                 );
-                if banda_upgrade.is_empty() {
-                    gmotion_fereastra::incarca_banda_script(&l_ui, &banda);
-                } else {
-                    gmotion_fereastra::incarca_banda_upgrade(&l_ui, &banda_upgrade);
-                }
+                gmotion_fereastra::incarca_banda_script(&l_ui, &banda);
             }
             bucati.marcheaza("lista");
             l_ui.set_mesaj_csv(bara.into());
@@ -2438,6 +2439,10 @@ fn ruleaza() -> Result<(), String> {
         // Esc pe un ecran „in curand" duce in prima zona: altfel ramai pe un
         // ecran care nu face nimic
         pe_stare!(curand_ui.on_inapoi(|st| {
+            st.meniu.deschide_id("conexiuni");
+        }));
+        // butonul „Mergi la Conexiuni" al zonei care cere intai o conexiune
+        pe_stare!(curand_ui.on_actioneaza(|st| {
             st.meniu.deschide_id("conexiuni");
         }));
     }

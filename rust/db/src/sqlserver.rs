@@ -243,6 +243,7 @@ impl SursaSqlServer {
             baza: baza.to_string(),
             detaliu,
         };
+        let t = std::time::Instant::now();
         let rez = self.runtime.block_on(async {
             tokio::time::timeout(TIMEOUT_INTEROGARE, async {
                 client
@@ -256,6 +257,23 @@ impl SursaSqlServer {
             .await
             .map_err(|_| eroare(format!("timeout dupa {} s", TIMEOUT_INTEROGARE.as_secs())))?
         });
+        // fiecare interogare in jurnal: cand o sesiune de pe alta masina
+        // merge prost, jurnalul copiat spune ce a cerut aplicatia de la
+        // server si cat a tinut (Mihai, 2026-12-07)
+        match &rez {
+            Ok(randuri) => tracing::debug!(
+                target: "gmotion::db",
+                %baza, sql = inceput_de_sql(sql), randuri = randuri.len(),
+                ms = t.elapsed().as_millis(),
+                "interogare"
+            ),
+            Err(e) => tracing::warn!(
+                target: "gmotion::db",
+                %baza, sql = inceput_de_sql(sql), ms = t.elapsed().as_millis(),
+                eroare = %e,
+                "interogare cazuta"
+            ),
+        }
         if rez.is_err() {
             self.conexiune = None;
         }
@@ -366,6 +384,23 @@ impl SursaSqlServer {
 /// O coloana text. `try_get`, nu `get`: `get` da panica daca serverul
 /// intoarce alt tip decat cel asteptat, iar serverul (sau cineva intre noi si
 /// el) nu e de incredere. Gasit la audit.
+/// Inceputul unei interogari, pentru jurnal: prima linie cu continut, cel
+/// mult 90 de caractere. Interogarile noastre au zeci de linii; in jurnal e
+/// de ajuns cat sa se recunoasca interogarea.
+fn inceput_de_sql(sql: &str) -> String {
+    let linie = sql
+        .lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty() && !l.starts_with("--"))
+        .unwrap_or("");
+    if linie.chars().count() > 90 {
+        let taiat: String = linie.chars().take(90).collect();
+        format!("{taiat}…")
+    } else {
+        linie.to_string()
+    }
+}
+
 fn text<'a>(r: &'a Row, i: usize, baza: &str) -> Rezultat<Option<&'a str>> {
     r.try_get::<&str, _>(i).map_err(|e| Eroare::Interogare {
         baza: baza.to_string(),
@@ -619,6 +654,7 @@ async fn citeste_baza(
         baza: baza.to_string(),
         detaliu,
     };
+    let t = std::time::Instant::now();
     let sql = interogare_obiecte();
     let randuri = tokio::time::timeout(TIMEOUT_INTEROGARE, async {
         client
@@ -631,6 +667,11 @@ async fn citeste_baza(
     })
     .await
     .map_err(|_| eroare(format!("timeout dupa {} s", TIMEOUT_INTEROGARE.as_secs())))??;
+    tracing::debug!(
+        target: "gmotion::db",
+        %baza, randuri = randuri.len(), ms = t.elapsed().as_millis(),
+        "obiecte citite de pe server"
+    );
     let mut out = obiecte_din_randuri(&randuri, baza)?;
     // si tabelele (etapa 28), pe aceeasi conexiune
     let coloane = tokio::time::timeout(TIMEOUT_INTEROGARE, async {
@@ -644,6 +685,11 @@ async fn citeste_baza(
     })
     .await
     .map_err(|_| eroare(format!("timeout dupa {} s", TIMEOUT_INTEROGARE.as_secs())))??;
+    tracing::debug!(
+        target: "gmotion::db",
+        %baza, randuri = coloane.len(), ms = t.elapsed().as_millis(),
+        "coloane citite de pe server"
+    );
     out.extend(tabele_din_randuri(&coloane, baza)?);
     Ok(out)
 }
@@ -997,6 +1043,22 @@ mod teste {
             port,
             instanta: instanta.map(Into::into),
         }
+    }
+
+    /// In jurnal intra prima linie cu continut a interogarii, scurtata:
+    /// interogarile noastre au zeci de linii, iar comentariile de la inceput
+    /// n-ar spune ce s-a cerut.
+    #[test]
+    fn jurnalul_arata_inceputul_interogarii() {
+        assert_eq!(
+            inceput_de_sql("-- un comentariu\n\n  SELECT 1\nFROM t"),
+            "SELECT 1"
+        );
+        let lung = format!("SELECT {}", "a".repeat(200));
+        let scurt = inceput_de_sql(&lung);
+        assert_eq!(scurt.chars().count(), 91, "90 de caractere plus semnul");
+        assert!(scurt.ends_with('\u{2026}'));
+        assert_eq!(inceput_de_sql(""), "");
     }
 
     #[test]

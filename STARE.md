@@ -28,7 +28,6 @@ interfata grafica: binarul `gmotion`.
 | `rust/db` | gata, verificat pe SQL Server real (auth SQL si Windows), citire paralela, 57 teste |
 | `rust/platforma` | gata, DPAPI verificat pe Windows, 55 teste |
 | `rust/module/diff-obiecte` | gata, 147 teste; planul de deploy cu garda si revenirea (etapa 12) |
-| `rust/module/upgrade` | analiza MARTOR / UPGRADE (37), verificarile din ghid (38), pachetul pentru productie (39); din `cli` (`gmotion upgrade analiza / verifica / pachet / verifica-pachet`), fara fereastra inca; neprobat pe server real |
 | `rust/cli` | gata, 65 teste, din care 42 pe binarul adevarat; `plan`, `deploy --plan` |
 | `rust/fereastra` | aspectul nou (etapa 13): conectarea, lista cu harta, editorul cu doua panouri, planul de deploy; doua moduri (intunecat / luminos) cu butonul de tema. Lista are acum coloanele Similar si Deploy, filtre pe stare si pe scor, sortare pe fiecare coloana, Export CSV, Ctrl+F |
 | `rust/app` | `gmotion-ui`: conectare → lista ↔ editor → deploy (garda, revenirea, scrierea); **la paritate cu v3.4**, in afara randurilor ramase in `cercetare/lipsuri-portare.md` |
@@ -74,64 +73,20 @@ bara de progres, cat se descarca si se inlocuiesc exe-urile.
    placa video.
 
 
-**2026-12-06, etapele 37-39 — modulul `upgrade` din `cli`, fara fereastra.**
-Facut, pe server sau `--sursa`, text si `--json`:
+**2026-12-07, dupa review** — trei lucruri cerute de Mihai pe langa
+scoaterea Upgrade CORE: zona „Comparare obiecte" fara conexiune arata acum
+ce se face intai (si butonul spre Conexiuni), in editor clicul in afara
+chenarelor iese din „alege unde merge blocul" iar indiciul s-a mutat sus, si
+panoul de jurnal prinde tot ce ruleaza in fundal (fiecare lucru pe fir cu
+durata lui, fiecare interogare catre server). **De aici incolo, un bug
+raportat vine cu jurnalul copiat din panou.**
 
-- `gmotion upgrade analiza --martor M --upgrade U [--csv] [--toate]`: ce
-  personalizari a suprascris deployer-ul (valuri de instalare +
-  `InstallationDataDDLEvents`), etapa 37;
-- `gmotion upgrade verifica --baza B [--porturi GAZDA]`: colatia, triggerele
-  de pe `Document` / `DocumentDetail`, ordinea din `11_trigger_order`,
-  `LicensingServer`, porturile; `GM-CLI-010` daca ceva cade, etapa 38;
-- `gmotion upgrade pachet --martor M --upgrade U --productie P [--licenta H]
-  [--scripturi DIR] -d DIR`: pachetul pentru productie (pasii din ghid
-  numerotati, obiectele refacute din textele finale facute in editor sau cu
-  `gmotion editare` pe Before = M, After = U, scripturile clientului,
-  `00-CITESTE.txt`, `manifest.json`), si `gmotion upgrade verifica-pachet -d
-  DIR`, etapa 39.
-
-Toate trei etape sunt inchise cu proba pe o baza reala in asteptare (Mihai
-fara acces: „fa ce ai de facut, ma uit dupa").
-
-**Fluxul de probat de Mihai**, pe serverul cu MARTOR si UPGRADE ale unui
-client:
-
-```
-gmotion upgrade analiza  --server SRV --utilizator U --martor MARTOR_X --upgrade UPGRADE_X --csv upgrade.csv
-gmotion upgrade verifica --server SRV --utilizator U --baza UPGRADE_X --porturi SRV
-gmotion instantaneu      --server SRV --utilizator U --baze MARTOR_X,UPGRADE_X -o upgrade.json
-# un conflict refacut in editor (fereastra: Before = MARTOR_X, After = UPGRADE_X), apoi:
-gmotion upgrade pachet   --server SRV --utilizator U --martor MARTOR_X --upgrade UPGRADE_X --productie PROD_X --scripturi <dir> -d pachet
-gmotion upgrade verifica-pachet -d pachet
-```
-
-Imi trebuie: iesirea primei comenzi si daca lista de conflicte seamana cu ce
-dadea scriptul de mana; raportul celei de-a doua si daca e adevarat;
-instantaneul (devine fixture); pachetul, deschis in SSMS (scripturile
-`02`/`04`/`06`/`08` pe o copie, cu `sqlcmd -b`). Interogarile de stare si de
-evenimente DDL n-au rulat niciodata pe SQL Server: daca una cade, iesirea cu
-`GM-DB-004` e ce-mi trebuie. Si raspunsurile din sectiunea 6 a analizei
-(coloanele din `InstallationDataDDLEvents`, cheia versiunii CORE, pragurile
-50 / 120 s).
-
-**Etapa 40 (activa) — Upgrade CORE in fereastra.** Exista: zona din bara,
-conectarea (Before = MARTOR, After = UPGRADE), compararea cu analiza, lista
-restransa la ce cere lucru, banda cu clasele si verificarile cazute. Macheta
-si capturile reale, una langa alta: `cercetare/machete/etapa-40/` (README-ul
-spune ce difera). **Astept de la Mihai:** „da" pe macheta si pe capturi, si
-doua decizii: coloana „Clasa" in lista (ca in macheta) sau doar banda;
-pachetul scris dintr-un dialog (macheta `p3.png`) sau comanda precompletata
-din banda (cum e acum). Dupa raspuns: dialogul / coloana, apoi inchiderea.
-
-**Capcana (pachet):** pasul 9 contine doar personalizarile cu text final
-valabil; textul final e legat de versiunea obiectului din UPGRADE, deci un
-deployer rulat din nou pe UPGRADE dupa editare il face „pe alta versiune" si
-obiectul iese nerefacut (se spune pe erori). F-D7 (`@@ERROR` dupa `GO`) e tot
-nedovedit pe server: in pachet se ruleaza cu `sqlcmd -b`.
-
-**Capcana (etapa 37):** pe o baza mica (sub 50 de obiecte modificate
-deodata) nu exista val, deci totul iese „custom"; in teste se dau praguri
-mici. Evenimentele DDL se potrivesc pe nume fara schema.
+**2026-12-07 — Upgrade CORE scos** (Mihai: „nu o sa fie asa, se va face
+diferit"). Au iesit din cod: crate-ul `rust/module/upgrade`, comenzile
+`gmotion upgrade *`, zona si ecranul din fereastra, textele lor. Raman, ca
+date brute pentru abordarea viitoare, citirile din `db`: `evenimente_ddl` si
+`stare_upgrade`, scrise mai departe de `gmotion instantaneu`. Ce a fost e in
+istoria git si in `etape/37..40`.
 
 **2026-12-06, etapa 36 — analiza scriptului de deploy, criterii bifate, asteapta revenirea lui Mihai.** `cli` e
 facut: `gmotion analizeaza-script --script X.sql --baza B` (server sau

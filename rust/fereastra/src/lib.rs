@@ -2736,7 +2736,6 @@ pub fn incarca_conectare(ui: &FereastraConectare, c: &model_conectare::Conectare
     };
     ui.set_sursa(parte(&c.sursa, &t.get_martor(), &rol_before));
     ui.set_kit(c.kit);
-    ui.set_upgrade(c.upgrade);
     // Kit SQL: in locul campurilor conexiunii, de unde vine (starea ei se
     // vede langa, din `sursa`)
     ui.set_kit_subtitlu_before(if c.instantaneu.is_some() || c.sursa.server.is_empty() {
@@ -2787,12 +2786,6 @@ pub fn incarca_conectare(ui: &FereastraConectare, c: &model_conectare::Conectare
 
 /// Banda Kit SQL de deasupra listei: (text, fel 0 informatie, 1 comanda
 /// care ar cadea). Goala = banda nu se vede.
-/// Ca [`incarca_banda_script`], cu titlul benzii de upgrade (etapa 40).
-pub fn incarca_banda_upgrade(ui: &FereastraLista, linii: &[(String, i32)]) {
-    incarca_banda_script(ui, linii);
-    ui.set_banda_upgrade(true);
-}
-
 pub fn incarca_banda_script(ui: &FereastraLista, linii: &[(String, i32)]) {
     let v: Vec<LinieBandaUi> = linii
         .iter()
@@ -2802,7 +2795,6 @@ pub fn incarca_banda_script(ui: &FereastraLista, linii: &[(String, i32)]) {
         })
         .collect();
     ui.set_banda_script(ModelRc::new(VecModel::from(v)));
-    ui.set_banda_upgrade(false);
 }
 
 /// Ce arata cardul After din Kit SQL. `Default` = niciun script ales.
@@ -4278,15 +4270,29 @@ mod teste {
         assert!(!ui.get_alege_activ());
         clic(x, y);
         assert!(ui.get_alege_activ());
-        // un clic pe un chenar din Modificata pune blocul acolo
+        // un clic in alta parte iese din mod (Mihai, 2026-12-07): sus, pe
+        // antetul obiectului, nu e niciun chenar
+        clic(700.0, 70.0);
+        assert!(!ui.get_alege_activ(), "clicul in alta parte scoate din mod");
+        clic(x, y);
+        assert!(ui.get_alege_activ());
+        // un clic pe un chenar din Modificata pune blocul acolo. Chenarul se
+        // cauta cu mouse-ul (`alege-sub-mouse`), nu cu clicuri: un clic pe
+        // langa ar iesi acum din mod.
         let bloc = ui.get_alege_bloc();
         assert!(bloc >= 0);
-        'pune: for yy in (60..800).step_by(4) {
-            clic(1200.0, yy as f32);
-            if !lasate.borrow().is_empty() {
-                break 'pune;
+        let mut peste = None;
+        'cauta_chenar: for yy in (60..800).step_by(4) {
+            ui.window().dispatch_event(WindowEvent::PointerMoved {
+                position: LogicalPosition::new(1200.0, yy as f32),
+            });
+            if ui.get_alege_sub_mouse() != -1 {
+                peste = Some(yy as f32);
+                break 'cauta_chenar;
             }
         }
+        let yy = peste.expect("un chenar sub mouse in panoul din dreapta");
+        clic(1200.0, yy);
         let l = lasate.borrow();
         assert_eq!(l.len(), 1, "un singur clic, o singura plasare");
         assert_eq!(l[0].0, bloc, "blocul ales, nu altul");
@@ -5558,19 +5564,6 @@ mod teste {
         assert_eq!(ui.get_banda_script().row_data(1).unwrap().fel, 1);
         incarca_banda_script(&ui, &[]);
         assert_eq!(ui.get_banda_script().row_count(), 0);
-    }
-
-    /// Etapa 40: banda de upgrade are titlul ei; una din Kit il pune inapoi.
-    #[test]
-    fn banda_de_upgrade_isi_schimba_titlul() {
-        let w = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
-        let _ = slint::platform::set_platform(Box::new(Platforma(w)));
-        let ui = FereastraLista::new().expect("fereastra de test");
-        incarca_banda_upgrade(&ui, &[("custom suprascris 2".into(), 1)]);
-        assert!(ui.get_banda_upgrade());
-        assert_eq!(ui.get_banda_script().row_count(), 1);
-        incarca_banda_script(&ui, &[("dbo.T: INSERT".into(), 0)]);
-        assert!(!ui.get_banda_upgrade());
     }
 
     /// Etapa 36: in Kit SQL, Before e doar baza, pe conexiunea de la

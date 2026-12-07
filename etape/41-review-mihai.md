@@ -84,6 +84,15 @@ Grupate ca in plan: bug-uri blocante, UX, diagnostic, vizual, performanta.
       firul ferestrei: e costul randarii software la 1920x1080, pe care
       `--gpu` il scoate din discutie. Criteriul ramane nebifat pana la o
       masuratoare pe Windows, de Mihai, in amandoua modurile.
+- [x] Upgrade CORE scos din cod (crate, comenzi `cli`, zona si ecranul):
+      workspace-ul nu-l mai contine, poarta verde fara el.
+- [x] „Comparare obiecte" fara conexiune arata ce se face intai, cu buton
+      spre Conexiuni, in loc sa repete formularul.
+- [x] in „alege unde merge blocul": clicul in afara chenarelor iese din mod,
+      iar indiciul s-a mutat sus, sub antetul obiectului.
+- [x] jurnalul din fereastra prinde tot ce ruleaza in fundal (lucrurile pe
+      fir, cu durata, si interogarile catre SQL Server), ca sa se poata
+      copia si trimite.
 
 **Comune**
 

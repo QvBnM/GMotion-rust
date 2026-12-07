@@ -16,7 +16,6 @@ gmotion-core = { path = "../core" }
 gmotion-db = { path = "../db" }
 gmotion-fereastra = { path = "../fereastra" }
 gmotion-modul-diff-obiecte = { path = "../module/diff-obiecte" }
-gmotion-modul-upgrade = { path = "../module/upgrade" }
 gmotion-platforma = { path = "../platforma" }
 # taburile fixate in `Sesiune::date` (JURNAL.md, 2026-11-19)
 serde_json = "1"

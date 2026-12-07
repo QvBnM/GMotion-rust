@@ -3691,3 +3691,75 @@ cheama `aplica_cu_pasi` cu un apel gol, deci nimeni nu se schimba degeaba.
 **Consecinte.** `PanouActualizare` se trage peste tot cat `instaleaza`, si
 nu lasa nimic apasabil dedesubt: pana acum se putea apasa a doua oara pe
 „Versiune noua" cat se descarca prima.
+
+## 2026-12-07 — Upgrade CORE scos din cod
+
+Mihai: „vreau sa scoatem Upgrade Core, nu o sa fie asa, ala se va face
+diferit". Au iesit crate-ul `rust/module/upgrade` (analiza valurilor,
+verificarile din ghid, pachetul pentru productie), comenzile `gmotion
+upgrade analiza / verifica / pachet / verifica-pachet`, zona din bara si
+modul ei din ecranul de conectare, banda ei din lista si textele.
+
+Ce **nu** a iesit, si de ce: citirile din `db` (`evenimente_ddl`,
+`stare_upgrade`, `StareUpgrade`, `GM-DB-017`) si restrangerea listei
+(`Lista::restrange_la`). Sunt date brute si o capacitate generala, fara
+nimic din logica scoasa; `gmotion instantaneu` le scrie mai departe, deci
+instantaneele vechi si noi raman citibile si abordarea noua pleaca de la
+aceleasi date, nu de la interogari rescrise.
+
+Alternativa cantarita: sa ramana crate-ul in workspace, nefolosit. Refuzata
+— un crate pe care nu-l cheama nimeni nu se mai verifica la fel si ajunge sa
+spuna altceva decat ce face aplicatia; istoria git il tine oricum, iar etapele
+37-40 spun ce facea.
+
+## 2026-12-07 — Comparare obiecte fara conexiune: indrumare, nu inca un formular
+
+Mihai: „Comparare obiecte ar trebui sa fie ceva in care sa iti spuna ca mai
+intai trebuie sa faci conexiunea si dupa poti face in el". Pana acum zona
+arata acelasi formular ca Conexiuni, deci acelasi lucru in doua locuri —
+exact capcana pentru care s-au scos legaturile din antetul conectarii pe
+2026-12-07.
+
+Ecranul folosit e cel de la „in curand" (`FereastraCurand`), parametrizat:
+titlu, explicatie, insigna optionala si acum un buton optional. Fara buton
+ramane exact ce era (o directie viitoare nu are ce porni); cu buton, duce in
+Conexiuni. Alternativa refuzata: un ecran nou doar pentru asta — al noualea
+ecran in `build_shell.rs` pentru un titlu, un paragraf si un buton.
+
+Conditia e stricta: nicio comparare incarcata, niciun instantaneu deschis si
+nicio conexiune probata. Cu o comparare incarcata se vede lista, ca pana
+acum.
+
+## 2026-12-07 — Alegerea locului blocului: clicul in alta parte iese din mod
+
+Mihai: „daca apas click in alta parte sa ma scoata din modul ala, iar mesajul
+sa apara in alta parte, ca ma incurca". Doua schimbari in editor:
+
+- o zona de clic cat toata fereastra, pusa **inaintea** continutului, deci
+  sub el: chenarele din After si blocurile din Before isi iau clicul
+  inaintea ei, iar un clic care nu nimereste nimic iese din mod;
+- indiciul s-a mutat de jos (peste cod, chiar peste randurile pe care
+  trebuia dat clic) sub antetul obiectului.
+
+Testul care cauta un chenar dand clicuri din 4 in 4 pixeli a cazut la prima
+rulare — corect: primul clic pe langa iesea acum din mod. Cauta chenarul cu
+mouse-ul (`alege-sub-mouse`) si abia apoi da clic, si verifica si iesirea.
+
+## 2026-12-07 — Jurnalul vede tot ce ruleaza in fundal
+
+Mihai: „vreau sa adaugam in jurnal tot ce executa in spate, ca sunt unele
+lucruri care nu merg cum trebuie si asa pot sa iti dau ce scrie in el".
+Depanarea de pe alta masina incepe de la jurnalul copiat, deci un pas care
+nu se scrie nicaieri nu se poate depana.
+
+- panoul de jurnal din fereastra trece pe `gmotion=debug` (terminalul ramane
+  la `info`); un `GMOTION_JURNAL` / `RUST_LOG` dat de om bate si aici;
+- `fir::Lucru::porneste` primeste un nume si scrie inceputul, sfarsitul si
+  durata fiecarui lucru din fundal: salvarea sesiunii, citirea bazelor,
+  testarea conexiunii, cautarea serverelor, verificarea pe server, garda de
+  deploy;
+- `db` scrie fiecare interogare (prima linie a ei, numarul de randuri,
+  durata) si fiecare citire paralela de obiecte si de coloane.
+
+Parolele nu intra nicaieri: in jurnal merg numele interogarii, bazele si
+cifrele, iar `Acreditari` n-are `Debug` derivat.

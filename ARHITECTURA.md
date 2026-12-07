@@ -32,10 +32,10 @@ despicam ca sa bifam module.
                        +-----------+
                              ^
               +--------------+--------------+
-              |              |              |
-     +----------------+  +--------+  +-------------+
-     | diff-obiecte   |  | upgrade|  |  ...        |   module/*
-     +----------------+  +--------+  +-------------+
+              |                             |
+     +----------------+            +-------------+
+     | diff-obiecte   |            |  ...        |   module/*
+     +----------------+            +-------------+
               ^                             ^
               +--------------+--------------+
                              |
@@ -58,7 +58,7 @@ mecanic de `unelte/verifica.sh`.
 | `rust/core/` | `gmotion-core` — motorul de comparare. Logica pura. | gata |
 | `rust/db/` | Conexiune SQL Server, descoperire instante, citire obiecte. `SursaObiecte` ca trait, cu implementare reala si una din fixture. | gata |
 | `rust/platforma/` | Configurare, sesiuni (DPAPI), jurnal, registru de module, rutare. | gata |
-| `rust/module/` | Un crate per unealta. | `diff-obiecte` gata; `upgrade` (analiza, verificarile, pachetul) gata din `cli`, ecranul in lucru |
+| `rust/module/` | Un crate per unealta. | `diff-obiecte` gata |
 | `rust/cli/` | Binarul headless: `compara`, `instantaneu`, `diagnostic`, `diferente`, `revizuire`, `deploy`, `export`. | gata |
 | `rust/fereastra/` | Ferestrele native, tema, componentele comune, modelele lor. | editorul si lista, gata |
 | `rust/app/` | Binarul cu interfata (`gmotion-ui`): leaga ferestrele de module si tine starea. | lista ↔ editor, gata |

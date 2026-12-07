@@ -580,8 +580,8 @@ mod teste {
     #[test]
     fn un_modul_nou_apare_in_bara_fara_sa_se_atinga_lista() {
         // exact rostul pornirii de la registru
-        let m = Meniu::nou(&["diff-obiecte", "upgrade"]);
-        assert!(m.zone().iter().any(|z| z.id == "upgrade" && z.disponibila));
+        let m = Meniu::nou(&["diff-obiecte", "stoc2"]);
+        assert!(m.zone().iter().any(|z| z.id == "stoc2" && z.disponibila));
     }
 
     #[test]

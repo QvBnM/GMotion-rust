@@ -1667,7 +1667,6 @@ dependencies = [
  "gmotion-db",
  "gmotion-fereastra",
  "gmotion-modul-diff-obiecte",
- "gmotion-modul-upgrade",
  "gmotion-platforma",
  "image",
  "rfd",
@@ -1684,7 +1683,6 @@ dependencies = [
  "gmotion-core",
  "gmotion-db",
  "gmotion-modul-diff-obiecte",
- "gmotion-modul-upgrade",
  "gmotion-platforma",
  "serde",
  "serde_json",
@@ -1740,20 +1738,6 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
- "tracing",
-]
-
-[[package]]
-name = "gmotion-modul-upgrade"
-version = "0.1.0"
-dependencies = [
- "gmotion-core",
- "gmotion-db",
- "gmotion-platforma",
- "hex",
- "serde",
- "serde_json",
- "sha2",
  "tracing",
 ]
 

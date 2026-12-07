@@ -189,6 +189,10 @@ pub struct Texte {
     pub alege_inlocuieste: &'static str,
     pub alege_insereaza: &'static str,
     pub alege_indiciu: &'static str,
+    /// Comparare obiecte fara conexiune: intai conexiunea, apoi compararea.
+    pub cere_conexiune_titlu: &'static str,
+    pub cere_conexiune_text: &'static str,
+    pub cere_conexiune_buton: &'static str,
     pub lasa_insereaza: &'static str,
     pub lasa_nimic: &'static str,
     pub extra_nu_se_deployeaza: &'static str,
@@ -293,11 +297,6 @@ pub struct Texte {
     pub kit_foloseste: &'static str,
     pub kit_din_server: &'static str,
     pub kit_banda_titlu: &'static str,
-    /// Upgrade CORE (etapa 40): antetul formularului, butonul, banda.
-    pub upgrade_titlu: &'static str,
-    pub upgrade_subtitlu: &'static str,
-    pub upgrade_compara: &'static str,
-    pub upgrade_banda_titlu: &'static str,
     pub kit_banda_ascunde: &'static str,
     pub modificata_explicatie: &'static str,
     pub anuleaza_ctrlz: &'static str,
@@ -512,6 +511,9 @@ pub static RO: Texte = Texte {
     alege_inlocuieste: "Clic: inlocuieste blocul de aici",
     alege_insereaza: "Clic: se insereaza aici",
     alege_indiciu: "Alege unde merge blocul: clic pe un chenar din After · Esc renunta",
+    cere_conexiune_titlu: "Intai conexiunea",
+    cere_conexiune_text: "Compararea obiectelor lucreaza pe o conexiune: alege serverul si bazele in Conexiuni (sau deschide un instantaneu salvat), apoi te intorci aici si compari.",
+    cere_conexiune_buton: "Mergi la Conexiuni",
     lasa_insereaza: "Lasa: se insereaza aici",
     lasa_nimic: "Aici nu se poate lasa",
     extra_nu_se_deployeaza: "Extra — nu se deployeaza",
@@ -615,10 +617,6 @@ pub static RO: Texte = Texte {
     kit_foloseste: "Foloseste textul",
     kit_din_server: "din conexiunea facuta la Conexiuni",
     kit_banda_titlu: "Din script, in afara compararii de text",
-    upgrade_titlu: "Upgrade CORE",
-    upgrade_subtitlu: "ce personalizari a suprascris deployer-ul: Before = MARTOR (productia inainte), After = UPGRADE (dupa deployer)",
-    upgrade_compara: "Analizeaza upgrade-ul",
-    upgrade_banda_titlu: "Upgrade: ce cere lucru",
     kit_banda_ascunde: "Ascunde",
     modificata_explicatie: "starea de dupa",
     anuleaza_ctrlz: "Anuleaza",
@@ -834,6 +832,9 @@ pub static EN: Texte = Texte {
     alege_inlocuieste: "Click: replaces the block here",
     alege_insereaza: "Click: inserted here",
     alege_indiciu: "Choose where the block goes: click a box in After · Esc cancels",
+    cere_conexiune_titlu: "The connection comes first",
+    cere_conexiune_text: "Object comparison works on a connection: choose the server and the databases in Connections (or open a saved snapshot), then come back here and compare.",
+    cere_conexiune_buton: "Go to Connections",
     lasa_insereaza: "Drop: inserts here",
     lasa_nimic: "Cannot drop here",
     extra_nu_se_deployeaza: "Extra — not deployed",
@@ -937,10 +938,6 @@ pub static EN: Texte = Texte {
     kit_foloseste: "Use the text",
     kit_din_server: "from the connection made in Connections",
     kit_banda_titlu: "From the script, outside the text comparison",
-    upgrade_titlu: "CORE upgrade",
-    upgrade_subtitlu: "which customizations the deployer overwrote: Before = MARTOR (production before), After = UPGRADE (after the deployer)",
-    upgrade_compara: "Analyze the upgrade",
-    upgrade_banda_titlu: "Upgrade: what needs work",
     kit_banda_ascunde: "Hide",
     modificata_explicatie: "the state after",
     anuleaza_ctrlz: "Undo",
@@ -1159,6 +1156,9 @@ macro_rules! cu_textele {
         alege_inlocuieste set_alege_inlocuieste,
         alege_insereaza set_alege_insereaza,
         alege_indiciu set_alege_indiciu,
+        cere_conexiune_titlu set_cere_conexiune_titlu,
+        cere_conexiune_text set_cere_conexiune_text,
+        cere_conexiune_buton set_cere_conexiune_buton,
         lasa_insereaza set_lasa_insereaza,
         lasa_nimic set_lasa_nimic,
         extra_nu_se_deployeaza set_extra_nu_se_deployeaza,
@@ -1261,10 +1261,6 @@ macro_rules! cu_textele {
         kit_foloseste set_kit_foloseste,
         kit_din_server set_kit_din_server,
         kit_banda_titlu set_kit_banda_titlu,
-        upgrade_titlu set_upgrade_titlu,
-        upgrade_subtitlu set_upgrade_subtitlu,
-        upgrade_compara set_upgrade_compara,
-        upgrade_banda_titlu set_upgrade_banda_titlu,
         kit_banda_ascunde set_kit_banda_ascunde,
         modificata_explicatie set_modificata_explicatie,
         anuleaza_ctrlz set_anuleaza_ctrlz,
@@ -1417,20 +1413,6 @@ deja, ce se aduce nou, ce se schimba.",
 into objects, then placed side by side with the target database: what is \
 already there, what is new, what changes.",
         },
-        ("upgrade", true) => TexteCategorie {
-            titlu: "Upgrade CORE",
-            descriere: "ce a suprascris deployer-ul",
-            explicatie: "Doua copii ale productiei: MARTOR, cum era inainte, si UPGRADE, pe \
-care a rulat deployer-ul. Gaseste personalizarile clientului suprascrise sau sterse de \
-upgrade, le deschide in editor si scrie pachetul pentru productie.",
-        },
-        ("upgrade", false) => TexteCategorie {
-            titlu: "CORE upgrade",
-            descriere: "what the deployer overwrote",
-            explicatie: "Two copies of production: MARTOR, as it was before, and UPGRADE, \
-where the deployer ran. Finds the client customizations the upgrade overwrote or \
-deleted, opens them in the editor and writes the package for production.",
-        },
         ("analiza-initiala", true) => TexteCategorie {
             titlu: "Analiza initiala",
             descriere: "ce s-a personalizat intr-o baza",
@@ -1550,7 +1532,6 @@ mod teste_categorii {
         for id in [
             "diff-obiecte",
             "kit-sql",
-            "upgrade",
             "analiza-initiala",
             "configurare",
             "jurnal",
@@ -1566,7 +1547,7 @@ mod teste_categorii {
     #[test]
     fn cele_viitoare_isi_explica_scopul() {
         // ecranul „in curand" nu are ce arata fara explicatie
-        for id in ["kit-sql", "upgrade", "analiza-initiala", "configurare"] {
+        for id in ["kit-sql", "analiza-initiala", "configurare"] {
             for l in [Limba::Romana, Limba::Engleza] {
                 assert!(
                     categorie(id, l).unwrap().explicatie.len() > 60,

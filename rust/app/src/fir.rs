@@ -39,13 +39,34 @@ pub struct Lucru<T> {
 }
 
 impl<T: Send + 'static> Lucru<T> {
-    /// Porneste `f` pe alt fir. Nu blocheaza.
-    pub fn porneste(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Lucru<T> {
+    /// Porneste `f` pe alt fir. Nu blocheaza. `nume` e ce scrie in jurnal:
+    /// orice lucru din fundal isi spune inceputul, sfarsitul si cat a tinut,
+    /// ca o sesiune de pe alta masina sa se poata depana din jurnalul copiat
+    /// (Mihai, 2026-12-07).
+    pub fn porneste(
+        nume: &'static str,
+        f: impl FnOnce() -> Result<T, String> + Send + 'static,
+    ) -> Lucru<T> {
         let (tx, rx) = mpsc::channel();
+        tracing::debug!(target: "gmotion::app", lucru = nume, "pornesc in fundal");
         std::thread::spawn(move || {
+            let t = Instant::now();
             // chiar si o panica in `f` trebuie sa lase ecranul sa iasa din
             // „lucreaza…": canalul inchis devine eroare la `verifica`
-            let _ = tx.send(f());
+            let r = f();
+            match &r {
+                Ok(_) => tracing::debug!(
+                    target: "gmotion::app",
+                    lucru = nume, ms = t.elapsed().as_millis(),
+                    "gata"
+                ),
+                Err(e) => tracing::warn!(
+                    target: "gmotion::app",
+                    lucru = nume, ms = t.elapsed().as_millis(), eroare = %e,
+                    "cazut"
+                ),
+            }
+            let _ = tx.send(r);
         });
         Lucru {
             vesti: rx,
@@ -354,7 +375,7 @@ mod teste {
 
     #[test]
     fn un_lucru_lung_nu_tine_fereastra_si_isi_spune_rezultatul() {
-        let mut l = Lucru::porneste(|| {
+        let mut l = Lucru::porneste("test", || {
             std::thread::sleep(std::time::Duration::from_millis(40));
             Ok::<_, String>(21 * 2)
         });
@@ -373,7 +394,7 @@ mod teste {
         assert_eq!(rezultat.expect("s-a terminat"), Ok(42));
 
         // o eroare vine ca eroare, nu ca blocaj
-        let mut l = Lucru::porneste(|| Err::<(), String>("serverul nu raspunde".into()));
+        let mut l = Lucru::porneste("test", || Err::<(), String>("serverul nu raspunde".into()));
         let mut rezultat = None;
         for _ in 0..200 {
             if let Some(r) = l.verifica(gmotion_core::Limba::Romana) {

@@ -1650,7 +1650,7 @@ impl Aplicatie {
         self
     }
 
-    /// Lista restransa la numele date (Upgrade CORE, etapa 40), cu primul
+    /// Lista restransa la numele date, cu primul
     /// obiect vizibil selectat; `None` = lista intreaga.
     pub fn cu_restrangerea(mut self, nume: Option<&[String]>) -> Self {
         self.lista.restrange_la(nume);

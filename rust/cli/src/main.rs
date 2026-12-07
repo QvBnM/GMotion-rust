@@ -392,13 +392,6 @@ enum Comanda {
         iesire: Option<PathBuf>,
     },
 
-    /// Upgrade CharismaERP CORE (modulul 2): MARTOR (productia inainte)
-    /// fata de UPGRADE (dupa deployer).
-    Upgrade {
-        #[command(subcommand)]
-        actiune: ActiuneUpgrade,
-    },
-
     /// Exporta lista de diferente ca CSV, pentru Excel.
     Export {
         #[command(flatten)]
@@ -413,115 +406,6 @@ enum Comanda {
         /// Fisierul de iesire. Lipsa lui genereaza un nume cu data.
         #[arg(short = 'o', long = "iesire", alias = "iesire", value_name = "CALE")]
         iesire: Option<PathBuf>,
-    },
-}
-
-#[derive(Subcommand)]
-enum ActiuneUpgrade {
-    /// Ce obiecte personalizate de client a suprascris upgrade-ul: valurile de
-    /// instalare din MARTOR, evenimentele DDL (InstallationDataDDLEvents) si
-    /// textul din UPGRADE. Conflictele intai.
-    Analiza {
-        #[command(flatten)]
-        sursa: ArgumenteSursa,
-
-        /// Copia productiei de dinainte de upgrade.
-        #[arg(long, value_name = "BAZA")]
-        martor: String,
-
-        /// Copia pe care a rulat deployer-ul.
-        #[arg(long, value_name = "BAZA")]
-        upgrade: String,
-
-        /// Scrie si raportul complet ca CSV (Excel: BOM, `;`).
-        #[arg(long, value_name = "CALE")]
-        csv: Option<PathBuf>,
-
-        /// Cate obiecte modificate aproape deodata fac un val de instalare.
-        #[arg(long, value_name = "N", default_value_t = 50)]
-        val_min: usize,
-
-        /// Golul maxim, in secunde, intre doua modificari din acelasi val.
-        #[arg(long, value_name = "SECUNDE", default_value_t = 120)]
-        val_gol: i64,
-
-        /// Listeaza toate obiectele, nu doar pe cele care cer o decizie.
-        #[arg(long)]
-        toate: bool,
-    },
-
-    /// Verificarile din ghidul de upgrade pe o baza: colatia, triggerele de
-    /// pe Document / DocumentDetail, ordinea din 11_trigger_order, extended
-    /// property LicensingServer si, cu --porturi, porturile. O verificare
-    /// cazuta da cod de iesire nenul (GM-CLI-010), dupa raport.
-    Verifica {
-        #[command(flatten)]
-        sursa: ArgumenteSursa,
-
-        /// Baza verificata (UPGRADE, sau productia dupa pachet).
-        #[arg(long, value_name = "BAZA")]
-        baza: String,
-
-        /// Verifica si porturile din ghid pe masina asta (TCP).
-        #[arg(long, value_name = "GAZDA")]
-        porturi: Option<String>,
-
-        /// Cat se asteapta un port, in milisecunde.
-        #[arg(long, value_name = "MS", default_value_t = 2000)]
-        timeout_port: u64,
-    },
-
-    /// Pachetul pentru productie: pasii din ghid ca fisiere numerotate
-    /// (triggere, licenta, ordinea triggerelor), personalizarile suprascrise
-    /// refacute din textele finale din editor (Before = MARTOR, After =
-    /// UPGRADE), scripturile clientului, lista de bifat si manifestul.
-    Pachet {
-        #[command(flatten)]
-        sursa: ArgumenteSursa,
-
-        /// Copia productiei de dinainte de upgrade.
-        #[arg(long, value_name = "BAZA")]
-        martor: String,
-
-        /// Copia pe care a rulat deployer-ul.
-        #[arg(long, value_name = "BAZA")]
-        upgrade: String,
-
-        /// Numele bazei de productie: fiecare script intra in ea si se
-        /// opreste daca nu ajunge acolo.
-        #[arg(long, value_name = "BAZA")]
-        productie: String,
-
-        /// Gazda License Server-ului (`host` sau `host:port`, implicit portul
-        /// 15151). Implicit: cea din extended property LicensingServer de pe
-        /// UPGRADE.
-        #[arg(long, value_name = "GAZDA")]
-        licenta: Option<String>,
-
-        /// Directorul cu scripturile clientului (.sql), rulate in ordinea
-        /// numelor; se copiaza octet cu octet.
-        #[arg(long, value_name = "DIR")]
-        scripturi: Option<PathBuf>,
-
-        /// Unde se scrie pachetul (implicit pachet_<productie>_<data>).
-        #[arg(short, long, value_name = "DIR")]
-        director: Option<PathBuf>,
-
-        /// Cate obiecte modificate aproape deodata fac un val de instalare.
-        #[arg(long, value_name = "N", default_value_t = 50)]
-        val_min: usize,
-
-        /// Golul maxim, in secunde, intre doua modificari din acelasi val.
-        #[arg(long, value_name = "SECUNDE", default_value_t = 120)]
-        val_gol: i64,
-    },
-
-    /// Integritatea unui pachet scris de `upgrade pachet`: fiecare fisier
-    /// are amprenta din manifest si nu e nimic in plus (altfel GM-CLI-011).
-    VerificaPachet {
-        /// Directorul pachetului.
-        #[arg(short, long, value_name = "DIR")]
-        director: PathBuf,
     },
 }
 
@@ -575,78 +459,6 @@ fn main() -> std::process::ExitCode {
             script,
             baza,
         } => comenzi::analizeaza_script(sursa, script, baza, format),
-        Comanda::Upgrade {
-            actiune:
-                ActiuneUpgrade::Analiza {
-                    sursa,
-                    martor,
-                    upgrade,
-                    csv,
-                    val_min,
-                    val_gol,
-                    toate,
-                },
-        } => comenzi::upgrade_analiza(
-            sursa,
-            martor,
-            upgrade,
-            &comenzi::OptiuniUpgrade {
-                csv: csv.as_deref(),
-                praguri: gmotion_modul_upgrade::Praguri {
-                    minim_obiecte: *val_min,
-                    gol_maxim_s: *val_gol,
-                },
-                toate: *toate,
-            },
-            format,
-        ),
-        Comanda::Upgrade {
-            actiune:
-                ActiuneUpgrade::Verifica {
-                    sursa,
-                    baza,
-                    porturi,
-                    timeout_port,
-                },
-        } => comenzi::upgrade_verifica(
-            sursa,
-            baza,
-            porturi.as_deref(),
-            std::time::Duration::from_millis(*timeout_port),
-            format,
-        ),
-        Comanda::Upgrade {
-            actiune:
-                ActiuneUpgrade::Pachet {
-                    sursa,
-                    martor,
-                    upgrade,
-                    productie,
-                    licenta,
-                    scripturi,
-                    director,
-                    val_min,
-                    val_gol,
-                },
-        } => comenzi::upgrade_pachet(
-            sursa,
-            &comenzi::OptiuniPachet {
-                martor,
-                upgrade,
-                productie,
-                licenta: licenta.as_deref(),
-                scripturi: scripturi.as_deref(),
-                director: director.clone(),
-                praguri: gmotion_modul_upgrade::Praguri {
-                    minim_obiecte: *val_min,
-                    gol_maxim_s: *val_gol,
-                },
-            },
-            format,
-        ),
-        Comanda::Upgrade {
-            actiune: ActiuneUpgrade::VerificaPachet { director },
-        } => comenzi::upgrade_verifica_pachet(director, format),
         Comanda::Revizuire {
             sursa,
             referinta,

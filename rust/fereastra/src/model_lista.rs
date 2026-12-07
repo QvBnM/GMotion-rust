@@ -352,7 +352,7 @@ pub struct Lista {
     vizibile: Vec<usize>,
     /// Pozitia in `vizibile`.
     selectat: Option<usize>,
-    /// Upgrade (etapa 40): doar obiectele cu aceste nume (`schema.nume`, cu
+    /// Doar obiectele cu aceste nume (`schema.nume`, cu
     /// litere mici), alese de analiza. Nu e un filtru al omului: resetarea
     /// filtrelor nu-l scoate, iar o recomparare il pune din nou.
     restrans: Option<std::collections::BTreeSet<String>>,
@@ -1073,10 +1073,10 @@ mod teste {
         ("Client1".to_string(), format!("dbo.{nume}"))
     }
 
-    /// Etapa 40: restransa la numele din analiza de upgrade, fara majuscule,
+    /// Restransa la numele date, fara majuscule,
     /// cu lipsa si identice vizibile; resetarea filtrelor nu o scoate.
     #[test]
-    fn lista_restransa_la_analiza_de_upgrade() {
+    fn lista_restransa_la_nume_date() {
         let mut l = Lista::noua(vec![
             obiect("pClient", "P", Stare::Modificat),
             obiect("pSters", "P", Stare::DoarSursa),

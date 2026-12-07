@@ -239,6 +239,10 @@ fn curata_linie(s: &str) -> String {
 /// de la `tiberius` raman doar erorile (2026-11-25).
 const FILTRU_IMPLICIT: &str = "info,tiberius=error";
 
+/// Filtrul panoului de jurnal din fereastra: tot ce scrie aplicatia, pana la
+/// `debug`. Vezi `porneste_intern`.
+const FILTRU_PANOU: &str = "info,tiberius=error,gmotion=debug";
+
 pub fn porneste() {
     porneste_intern(None);
 }
@@ -323,8 +327,19 @@ fn porneste_intern(fisier: Option<std::fs::File>) {
                 .with_writer(|| Curatat(std::io::stderr()))
                 .with_filter(env()),
         )
-        // banda de jurnal din fereastra vede ce vede si terminalul, nu debug
-        .with(StratTampon.with_filter(env()))
+        // Panoul de jurnal din fereastra vede **tot** ce face aplicatia,
+        // pana la `debug`: pasii din fundal, interogarile si cat au tinut.
+        // De acolo se copiaza si se trimite la depanare, iar un pas care nu
+        // s-a scris nicaieri nu se poate depana de pe alta masina (Mihai,
+        // 2026-12-07). Terminalul ramane la `info`. Un `GMOTION_JURNAL` /
+        // `RUST_LOG` dat de om bate si aici: a cerut explicit altceva.
+        .with(StratTampon.with_filter(
+            if std::env::var("GMOTION_JURNAL").is_ok() || std::env::var("RUST_LOG").is_ok() {
+                env()
+            } else {
+                tracing_subscriber::EnvFilter::new(FILTRU_PANOU)
+            },
+        ))
         .with(strat_fisier)
         .try_init();
 }

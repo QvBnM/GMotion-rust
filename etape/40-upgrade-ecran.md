@@ -1,6 +1,10 @@
 # Etapa 40 — Modulul `upgrade`: ecranul din fereastra
 
 **Stare:** AMANATA
+
+**Scoasa pe 2026-12-07:** Upgrade CORE a iesit din cod (Mihai: se va face
+diferit). Fisierul ramane ca istorie; nu se reporneste de aici.
+
 **Amanata:** 2026-12-07 — asteapta doua raspunsuri de la Mihai (coloana
 „Clasa" in lista, si pachetul din dialog sau din banda) si „da"-ul pe
 perechile captura-macheta; intre timp lucrul s-a mutat pe etapa 41 (lista de

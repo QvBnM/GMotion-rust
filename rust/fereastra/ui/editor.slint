@@ -530,6 +530,23 @@ export component EditorDiferente inherits Rectangle {
             return reject;
         }
 
+        // ---- „alege locul": un clic oriunde in afara chenarelor iese din
+        // mod (Mihai, 2026-12-07: „daca apas click in alta parte sa ma
+        // scoata din modul ala"). Sta **inaintea** continutului, deci
+        // chenarele din After si blocurile din Before isi iau clicul
+        // inaintea lui; aici ajung doar clicurile pe care nu le vrea nimeni.
+        if root.alege-activ: TouchArea {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: root.height;
+            clicked => {
+                root.alege-diferenta = -1;
+                root.alege-bloc = -1;
+                root.alege-sub-mouse = -1;
+            }
+        }
+
         // ---- panza (etapa 18, ca in macheta): taburile lipite de antetul
         // obiectului, apoi cele doua panouri pe toata suprafata ramasa
         VerticalLayout {
@@ -1915,10 +1932,12 @@ export component EditorDiferente inherits Rectangle {
             }
         }
 
-        // ---- „alege locul": ce faci acum, deasupra liniei de scurtaturi
+        // ---- „alege locul": ce faci acum. Sta **sus**, sub antetul
+        // obiectului: jos, peste cod, acoperea exact randurile pe care
+        // trebuia sa dai clic (Mihai, 2026-12-07).
         if root.alege-activ: Rectangle {
             x: root.stanga + (root.width - root.ocupat - self.width) / 2;
-            y: root.height - root.jos - 12px - self.height;
+            y: root.sus + 10px;
             width: indiciu.preferred-width + 28px;
             height: 30px;
             border-radius: 15px;
