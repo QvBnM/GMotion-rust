@@ -1093,6 +1093,15 @@ export component Marca inherits Rectangle {
     in property <bool> doar-sfera;
     // lipita de marginea din stanga (capul barii late), nu centrata
     in property <bool> la-stanga;
+    // marca sta pe cer (ecranul de intrare): acolo fundalul e imaginea
+    // intunecata, deci culorile vin din `Spatiu`, care nu depinde de tema.
+    // In capul barii laterale fundalul e al aplicatiei, deci `Tema` — pe
+    // paleta luminoasa „Motion" scris cu `Spatiu.text` (#eef1ff) era alb pe
+    // alb, adica lipsea (2026-12-07).
+    in property <bool> pe-cer: true;
+    property <color> c-text: root.pe-cer ? Spatiu.text : Tema.text;
+    property <color> c-tert: root.pe-cer ? Spatiu.text-tert : Tema.text-tert;
+    property <color> c-accent: root.pe-cer ? Spatiu.accent : Tema.accent;
     // 0..1, respiratia haloului. 0 = fara halou, deci fara animatie.
     in property <float> puls;
     // 0..1, cat s-a asamblat marca in jurul sferei: parantezele se aprind
@@ -1115,7 +1124,7 @@ export component Marca inherits Rectangle {
                 text: "<"; // text-permis: marca
                 font-family: Tema.font-mono;
                 font-size: root.marime * 0.5;
-                color: Spatiu.text-tert;
+                color: root.c-tert;
                 opacity: root.p-paranteze;
             }
         }
@@ -1129,7 +1138,7 @@ export component Marca inherits Rectangle {
                 font-family: Tema.font-mono;
                 font-size: root.marime;
                 font-weight: 800;
-                color: Spatiu.accent;
+                color: root.c-accent;
                 opacity: root.p-glifa;
             }
         }
@@ -1141,6 +1150,20 @@ export component Marca inherits Rectangle {
             Rectangle {
                 width: root.marime * root.bila;
                 height: self.width;
+                // Sfera e desenata prin adunare de lumina pe transparent:
+                // facuta pentru cer. Pe paleta luminoasa, aceleasi culori
+                // peste alb se spala si raman niste pete (2026-12-07). Deci
+                // acolo sfera primeste cerul ei: un disc din `Spatiu.rand`,
+                // exact sub ea. Pe cer si pe paleta intunecata fundalul e
+                // deja asa, si discul n-are ce cauta.
+                if !root.pe-cer && !Tema.intunecat: Rectangle {
+                    width: root.marime * root.bila * 1.22;
+                    height: self.width;
+                    border-radius: self.width / 2;
+                    background: Spatiu.rand;
+                    border-width: 1px;
+                    border-color: Spatiu.linie;
+                }
                 // halou care respira: aceeasi sfera, mai mare si abia
                 // vizibila, dedesubt. `puls` vine de pe ceasul animatiilor;
                 // cand e 0 (nu e pe ecran) stratul nu exista si nu costa nimic.
@@ -1170,7 +1193,7 @@ export component Marca inherits Rectangle {
                 font-size: root.marime;
                 font-weight: 700;
                 letter-spacing: -1.6px;
-                color: Spatiu.text;
+                color: root.c-text;
                 opacity: root.p-cuvant;
             }
         }
@@ -1180,7 +1203,7 @@ export component Marca inherits Rectangle {
                 text: "/>"; // text-permis: marca
                 font-family: Tema.font-mono;
                 font-size: root.marime * 0.5;
-                color: Spatiu.text-tert;
+                color: root.c-tert;
                 opacity: root.p-paranteze;
             }
         }
@@ -1316,6 +1339,7 @@ export component BaraLaterala inherits Rectangle {
                         bila: root.cu-etichete ? 0.9 : 1.0;
                         doar-sfera: !root.cu-etichete;
                         la-stanga: root.cu-etichete;
+                        pe-cer: false;
                     }
                 }
                 if root.cu-etichete: VerticalLayout {
