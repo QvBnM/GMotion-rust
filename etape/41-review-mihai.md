@@ -148,6 +148,12 @@ Grupate ca in plan: bug-uri blocante, UX, diagnostic, vizual, performanta.
   a aratat unde e: trei linii puse azi in `meniu.rs` au dat ordinea
   apasare -> „ecran schimbat" -> „asezata de regula".
 
+- **2026-12-07, noaptea** Paleta: tema GitHub (Primer) pentru ambele moduri,
+  aleasa de Mihai dupa un laborator HTML cu opt teme consacrate masurate pe
+  testele de contrast (`JURNAL.md`). Ajustata doar cat sa treaca toate
+  perechile; „editabil" in movul GitHub. Asteapta „da"-ul lui Mihai pe
+  capturile din aplicatie.
+
 ## Ce a iesit altfel decat planul
 
 - **Primul clic pe "Compara" nu s-a reprodus.** Nici din teste, nici

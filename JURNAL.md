@@ -3795,3 +3795,33 @@ daca `Clone` copiaza celula (vazut cazand).
 captat in `deseneaza` e de acum un bug, nu un stil. Efect secundar: cerul si
 sfera barii se refaceau la fiecare redesenare pe clonele de callback, nu o data
 per marime de fereastra — exact ce voia sa evite optimizarea din 2026-11-28.
+
+## 2026-12-07 — Tema GitHub (Primer) pentru ambele moduri
+
+**Context.** Mihai a vrut o paleta mai buna pentru Dark si Light. S-au
+masurat opt teme de editor consacrate, fiecare cu varianta Light si Dark
+(GitHub, One Dark/Light, Catppuccin, Tokyo Night, Rose Pine, Solarized,
+Gruvbox, Everforest), mapate pe jetoanele din `jetoane.rs` si trecute prin
+aceleasi 82 de perechi ca testele de contrast. Perechi cazute, Light / Dark:
+GitHub 4 / 6, Gruvbox 36 / 30, Catppuccin 57 / 18, One 47 / 40, Rose Pine
+58 / 30, Tokyo Night 76 / 23, Everforest 69 / 37, Solarized 75 / 51.
+Laboratorul (un HTML cu ecranele GMotion refacute) nu e in repo.
+
+**Alternative.** (a) paletele de pana acum; (b) cinci palete propuse de
+Mihai (Warm Paper, Soft Slate...), care cadeau la 10-16 perechi; (c) o tema
+consacrata, ajustata doar cat sa treaca testele.
+
+**Motiv.** (c), GitHub: singura facuta pentru citit diferente, nu pentru
+scris cod; celelalte au sintaxa pastelata care nu se mai citeste pe
+fondurile de diff (aceeasi problema raportata la GitLab si Gruvbox). E si
+tema de editor cea mai instalata. Abaterile de la GitHub, toate ca sa treaca
+perechile: Dark `apasat` 262c36, `selectie` 1f6feb, fondurile in-linie la
+25%; Light `apasat` dce1e6, cuvintele cheie a40e26. `tine` („editabil") ia
+movul GitHub (a371f7 / 6639ba), ca sa nu fie acelasi albastru cu After si
+cu SET (Mihai).
+
+**Consecinte.** Accentul trece de la chihlimbar la albastru. Before / After
+devin galben / albastru deschis, dar sfera din marca e o imagine si ramane
+chihlimbar / turcoaz. `SPATIU` (meniul pe cer) nu se schimba. Umbrele,
+voalurile si butonul de inchidere raman; benzile de eroare / atentie iau
+rosul si galbenul GitHub.

@@ -6,7 +6,7 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-12-07 (tarziu) · etapa 41 ACTIVA (`etape/41-review-mihai.md`), lista de probleme din review · branch `claude/admiring-mccarthy-o6s86e`
+**Actualizat:** 2026-12-07 (noaptea) · etapa 41 ACTIVA (`etape/41-review-mihai.md`), lista de probleme din review · branch `claude/clever-cerf-hjk2qh` (adus pe varful lui `admiring-mccarthy`)
 (acelasi commit ca `claude/friendly-darwin-c20mql`, adus pe varf pe 2026-12-07; etapa 40 AMANATA, asteapta raspunsurile lui Mihai)
 **Poarta:** verde, 974 de teste, wasm32 si windows-msvc incluse (tintele se instaleaza cu `rustup target add`; altfel poarta le sare si o spune).
 
@@ -38,6 +38,12 @@ cd rust && cargo build --release -p gmotion-cli
 ```
 
 ## Urmatorul pas concret
+
+**2026-12-07, noaptea — tema GitHub.** `INTUNECAT` si `LUMINOS` sunt acum
+GitHub Dark / Light, cu abaterile notate in `JURNAL.md`. Asteapta „da"-ul lui
+Mihai pe capturi. Capcana: accentul e albastru, dar sfera din marca si
+`SPATIU` (meniul pe cer) au ramas chihlimbar / turcoaz — daca se vrea si ele
+in GitHub, e o decizie separata.
 
 **2026-12-07, etapa 41 — review-ul lui Mihai.** Facut si impins: paleta
 luminoasa proprie, marca lizibila pe fond deschis, intrarea care sta cel
