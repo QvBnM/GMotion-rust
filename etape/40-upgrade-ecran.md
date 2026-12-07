@@ -1,7 +1,12 @@
 # Etapa 40 — Modulul `upgrade`: ecranul din fereastra
 
-**Stare:** ACTIVA
-**Branch:** claude/friendly-darwin-c20mql
+**Stare:** AMANATA
+**Amanata:** 2026-12-07 — asteapta doua raspunsuri de la Mihai (coloana
+„Clasa" in lista, si pachetul din dialog sau din banda) si „da"-ul pe
+perechile captura-macheta; intre timp lucrul s-a mutat pe etapa 41 (lista de
+probleme din review). Se reporneste cand vin raspunsurile: ramane de facut
+dialogul pachetului si testul „acelasi pachet din `app` si din `cli`".
+**Branch:** claude/admiring-mccarthy-o6s86e
 **Deschisa:** 2026-12-06 · **Incheiata:** —
 
 ## Scop

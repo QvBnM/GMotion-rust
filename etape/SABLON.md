@@ -1,13 +1,17 @@
 # Etapa N — <nume>
 
-**Stare:** <NEPORNITA | ACTIVA | INCHEIATA | ABANDONATA>
+**Stare:** <NEPORNITA | ACTIVA | AMANATA | INCHEIATA | ABANDONATA>
 **Branch:** <branch>
 **Deschisa:** <data> · **Incheiata:** —
 
 > Se copiaza la pornirea unei etape: `cp etape/SABLON.md etape/0N-nume.md`.
 > Exact o etapa poate fi ACTIVA — poarta verifica. Stari posibile:
-> `NEPORNITA`, `ACTIVA`, `INCHEIATA`, `ABANDONATA`.
+> `NEPORNITA`, `ACTIVA`, `AMANATA`, `INCHEIATA`, `ABANDONATA`.
 > La incheiere: `Stare: INCHEIATA`, data, si se completeaza ultima sectiune.
+> `AMANATA` e pentru o etapa inceputa si pusa pe pauza (asteapta un raspuns,
+> sau lucrul s-a mutat): cere o linie `**Amanata:** <de ce si ce o
+> reporneste>` imediat sub stare — poarta verifica. Nu se minte `INCHEIATA`
+> ca sa se poata deschide alta etapa.
 
 ## Scop
 

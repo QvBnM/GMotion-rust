@@ -281,7 +281,10 @@ python3 - <<'PY_STARE'
 import glob, os, re, sys
 
 probleme, avertismente = [], []
-STARI = {"NEPORNITA", "ACTIVA", "INCHEIATA", "ABANDONATA"}
+# AMANATA (2026-12-07): etapa inceputa, neterminata, pusa pe pauza fiindca
+# asteapta un raspuns sau fiindca lucrul s-a mutat in alta parte. Fara ea,
+# o etapa in lucru trebuia mintita INCHEIATA ca sa se poata deschide alta.
+STARI = {"NEPORNITA", "ACTIVA", "AMANATA", "INCHEIATA", "ABANDONATA"}
 
 if not os.path.exists("STARE.md"):
     probleme.append("lipseste STARE.md — vezi sectiunea 0 din CLAUDE.md")
@@ -299,6 +302,10 @@ for cale in sorted(glob.glob("etape/*.md")):
         probleme.append(f"{cale}: stare necunoscuta {m.group(1)!r}")
     elif m.group(1) == "ACTIVA":
         active.append(cale)
+    if m.group(1) == "AMANATA" and not re.search(r"^\*\*Amanata:\*\* \S", txt, re.M):
+        probleme.append(
+            f"{cale}: AMANATA fara linia **Amanata:** <de ce si ce o reporneste>"
+        )
     if m.group(1) == "INCHEIATA" and "(se completeaza la incheiere)" in txt:
         avertismente.append(f"{cale}: incheiata, dar 'Ce a iesit altfel decat planul' e necompletat")
 

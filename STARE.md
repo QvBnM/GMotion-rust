@@ -6,9 +6,15 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-12-06 · etapa 40 ACTIVA (`etape/40-upgrade-ecran.md`), modulul `upgrade`, ecranul din fereastra · branch `claude/friendly-darwin-c20mql`
-(pornit din `claude/hopeful-dirac-1uw8en`; etapa 36 inchisa la cererea lui Mihai, cu „da"-ul pe capturi inca de dat)
+**Actualizat:** 2026-12-07 · etapa 41 ACTIVA (`etape/41-review-mihai.md`), lista de probleme din review · branch `claude/admiring-mccarthy-o6s86e`
+(acelasi commit ca `claude/friendly-darwin-c20mql`, adus pe varf pe 2026-12-07; etapa 40 AMANATA, asteapta raspunsurile lui Mihai)
 **Poarta:** verde, 974 de teste, wasm32 si windows-msvc incluse (tintele se instaleaza cu `rustup target add`; altfel poarta le sare si o spune).
+
+> **`main` e oglinda varfului, nu un branch de lucru.** De pe 2026-12-07,
+> `.github/workflows/main-la-zi.yml` il muta pe commit-ul impins la fiecare
+> push pe `claude/**`, daca acela e mai nou. Deci cine cloneaza repo-ul ia
+> ultima forma. Pe `main` nu se commiteaza si nu se porneste lucrul;
+> `unelte/ultima-versiune` il sare cand alege ultima versiune.
 ---
 
 ## Unde suntem

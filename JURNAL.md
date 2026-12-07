@@ -3554,11 +3554,30 @@ push pe un branch vechi nu da `main` inapoi.
   (parolele scoase din istoric, 2026-11-17) si nu sunt descendente din
   `main`. Consecinta pe care o acceptam: un commit facut direct pe `main` se
   pierde la urmatoarea sincronizare. Pe `main` nu se lucreaza.
-- Istoria veche a lui `main` nu se pierde: e pastrata in tag-ul
-  `main-vechi-2026-12-07`.
+- Istoria veche a lui `main` (baseline-ul v3.4, varf `6749ec4`) nu se pierde:
+  e in continuare stramosul lui `claude/gmotion-v4`, care ramane pe origin.
 - Alternativa cantarita, `main` ca branch de integrare cu merge-uri
   adevarate: ar cere un merge de rezolvat la fiecare sesiune si doua locuri
   in care sa fie „ultima versiune". Scopul e fix invers — un singur loc.
 - Workflow separat de `ultima-versiune.yml`, nu un pas in el: sincronizarea
   lui `main` dureaza secunde si n-are de ce sa astepte un build de Windows de
   90 de minute.
+
+## 2026-12-07 — Starea `AMANATA` pentru o etapa pusa pe pauza
+
+**Context.** Etapa 40 (Upgrade CORE in fereastra) are patru criterii nebifate
+si asteapta doua raspunsuri de la Mihai. Lista de probleme din review a mutat
+lucrul in alta parte. Poarta cere **exact** o etapa `ACTIVA`, iar vocabularul
+avea doar `NEPORNITA`, `ACTIVA`, `INCHEIATA`, `ABANDONATA` — niciuna
+adevarata: `INCHEIATA` ar fi minti ca e gata (fix lucrul impotriva caruia e
+scrisa sectiunea 10 din `CLAUDE.md`), `ABANDONATA` ca nu se mai reia,
+`NEPORNITA` ca n-a inceput.
+
+**Decizie.** Stare noua `AMANATA`: etapa inceputa, neterminata, pusa pe pauza.
+Cere o linie `**Amanata:** <de ce si ce o reporneste>` imediat sub stare —
+poarta cade fara ea (probat: verificarea a fost vazuta cazand). Regula intra
+in `CLAUDE.md` §0 si in `etape/SABLON.md`, in acelasi commit cu codul portii,
+cum cere preambulul contractului.
+
+Alternativa cantarita — sa tinem doua etape `ACTIVA` — pica pe motivul pentru
+care verificarea exista: cu doua active nimeni nu mai stie unde suntem.

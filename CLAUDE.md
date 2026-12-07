@@ -61,7 +61,11 @@ spune, nu se ghiceste.
 
 O etapa noua se deschide copiind `etape/SABLON.md`. **Exact o etapa poate fi
 ACTIVA** — poarta verifica, fiindca doua etape active inseamna ca nimeni nu
-mai stie unde suntem.
+mai stie unde suntem. O etapa inceputa pe care o lasi in urma (asteapta un
+raspuns, sau lucrul s-a mutat) trece pe `AMANATA`, cu o linie
+`**Amanata:** <de ce si ce o reporneste>` sub stare — **nu** pe `INCHEIATA`:
+o etapa cu criterii nebifate nu e gata, oricat de incomod ar fi
+(2026-12-07, etapa 40).
 
 Scrie in `STARE.md` doar ce `git log` nu poate spune: intentii, blocaje, capcane.
 Nu rezuma commit-uri acolo.
