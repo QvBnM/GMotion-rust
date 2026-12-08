@@ -1,6 +1,7 @@
 # Etapa 42 — Redesign-ul A, ecran cu ecran (2026-12-08)
 
-**Stare:** ACTIVA
+**Stare:** AMANATA
+**Amanata:** asteapta „da"-ul lui Mihai pe lista; lucrul s-a mutat pe logo-ul D (etapa 43). Se reporneste cu raspunsul pe perechile lista / macheta.
 **Branch:** claude/clever-cerf-hjk2qh
 **Deschisa:** 2026-12-08 · **Incheiata:** —
 
