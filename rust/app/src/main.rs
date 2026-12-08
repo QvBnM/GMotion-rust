@@ -758,6 +758,27 @@ fn ruleaza() -> Result<(), String> {
     // o singura functie de redesenat: altfel un ecran ramane in urma celuilalt
     // N din „Cate N obiecte per fisier": din configurare, schimbabil din ecran
     let cate_per_fisier = Rc::new(std::cell::Cell::new(cfg.obiecte_per_script.max(1)));
+    // marca din capul barii (logo-ul D): imagine fixa in repaus, vie doar cat
+    // e mouse-ul pe dala (`gmotion_app::marca_bara`)
+    let marca_bara = {
+        let (a1, a2) = (aplicatie.as_weak(), aplicatie.as_weak());
+        gmotion_app::marca_bara::MarcaBara::noua(
+            move |i| {
+                if let Some(a) = a1.upgrade() {
+                    a.set_nucleu_bara(i);
+                }
+            },
+            move |i| {
+                if let Some(a) = a2.upgrade() {
+                    a.set_sfera_noua_bara(i);
+                }
+            },
+        )
+    };
+    {
+        let m = marca_bara.clone();
+        aplicatie.on_marca_hover(move |pe| m.hover(pe));
+    }
     let deseneaza_brut = {
         // **`Memorie`, nu `Cell` gol.** `deseneaza` se cloneaza la fiecare
         // legare de callback, iar un `Cell` captat se copiaza cu clona:
@@ -783,7 +804,7 @@ fn ruleaza() -> Result<(), String> {
         );
         // cerul se face o data per marime de fereastra, nu pe cadru
         let cer_facut = Memorie::noua((0u32, 0u32));
-        let sfera_barii = Memorie::noua(None::<(bool, bool)>);
+        let marca_bara = marca_bara.clone();
         let pasi_pornire = pasi_pornire.clone();
         let reface_actualizarea = reface_actualizarea.clone();
         move || {
@@ -939,7 +960,8 @@ fn ruleaza() -> Result<(), String> {
                 );
                 a.set_before_ok(b_ok);
                 a.set_after_ok(t_ok);
-                asigura_sfera_barii(a, b_ok, t_ok, &sfera_barii);
+                marca_bara.conexiuni(b_ok, t_ok);
+                marca_bara.scara(a.window().scale_factor());
             }
             if tinta == EcranAplicatie::Curand {
                 asigura_cerul(&m_ui, &cu_ui, &cer_facut);
@@ -2671,23 +2693,6 @@ fn leaga_actualizarea(a: &Aplicatie) -> LegaturaActualizare {
         pune_starea(a, &s);
     });
     (reporneste, reface)
-}
-
-/// Sfera din capul barii: aceeasi sfera ca marca, cu cupolele stinse cand
-/// partea lor nu e conectata. Se reface doar cand starea chiar s-a schimbat
-/// — altfel ar fi un desen de ~160x160 la fiecare redesenare.
-fn asigura_sfera_barii(
-    a: &gmotion_fereastra::Aplicatie,
-    before: bool,
-    after: bool,
-    facuta: &Memorie<Option<(bool, bool)>>,
-) {
-    if !facuta.s_a_schimbat(Some((before, after))) {
-        return;
-    }
-    a.set_sfera_bara(gmotion_fereastra::cer::sfera_stare(
-        160, 0.09, before, after,
-    ));
 }
 
 /// Cerul: o imagine facuta o data per marime de fereastra, nu un desen pe

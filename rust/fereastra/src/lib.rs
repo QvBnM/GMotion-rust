@@ -13,6 +13,7 @@ pub mod cer;
 pub mod dublu_clic;
 pub mod harta;
 pub mod jetoane;
+pub mod marca;
 pub mod model_arbore;
 pub mod model_conectare;
 pub mod model_deploy;
@@ -6812,6 +6813,69 @@ export component Ecran inherits Rectangle {
         );
         // stinsa, nu ia loc: capturile si harness-urile masoara ecranele
         assert!(s.contains("property <length> titlu-h: root.bara-titlu ? 30px : 0px;"));
+    }
+
+    /// Marca din capul barii (logo-ul D, etapa 43): mouse-ul pe dala anunta
+    /// Rust-ul, ca sa miste nucleul, si iesirea il anunta la fel — altfel
+    /// ceasul nucleului ar ramane pornit si aplicatia ar redesena mereu.
+    /// Cu bara stransa, zona care deschide bara acopera dala: hover-ul se
+    /// citeste prin ea, iar clicul tot deschide bara.
+    #[test]
+    fn hover_pe_dala_marcii_porneste_si_opreste_nucleul() {
+        use slint::platform::{PointerEventButton, WindowEvent};
+        use slint::LogicalPosition;
+        use std::cell::RefCell;
+        use std::rc::Rc;
+        let w = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        let _ = slint::platform::set_platform(Box::new(Platforma(w.clone())));
+        let a = Aplicatie::new().expect("fereastra");
+        aplica_tema(&a, Mod::Luminos);
+        aplica_limba(&a, texte::Limba::default());
+        a.set_zone_bara(std::rc::Rc::new(slint::VecModel::from(vec![ZonaUi::default()])).into());
+        a.set_ecran(0);
+        a.set_bara_lata(true);
+        a.window().set_size(slint::PhysicalSize::new(1440, 900));
+        a.show().expect("se arata");
+        let anunturi = Rc::new(RefCell::new(Vec::<bool>::new()));
+        let deschideri = Rc::new(RefCell::new(0));
+        {
+            let v = anunturi.clone();
+            a.on_marca_hover(move |h| v.borrow_mut().push(h));
+            let d = deschideri.clone();
+            a.on_deschide_bara(move || *d.borrow_mut() += 1);
+        }
+        let muta = |x: f32, y: f32| {
+            a.window().dispatch_event(WindowEvent::PointerMoved {
+                position: LogicalPosition::new(x, y),
+            });
+        };
+        // lata: pe nucleu, pe text, apoi in afara dalei
+        muta(31.0, 32.0);
+        muta(120.0, 32.0);
+        muta(700.0, 400.0);
+        assert_eq!(*anunturi.borrow(), vec![true, false], "lata");
+        // stransa: zona de deschidere e deasupra, dar hover-ul tot se vede
+        anunturi.borrow_mut().clear();
+        a.set_bara_lata(false);
+        muta(32.0, 32.0);
+        muta(32.0, 300.0);
+        assert_eq!(*anunturi.borrow(), vec![true, false], "stransa");
+        muta(32.0, 32.0);
+        let p = LogicalPosition::new(32.0, 32.0);
+        a.window().dispatch_event(WindowEvent::PointerPressed {
+            position: p,
+            button: PointerEventButton::Left,
+        });
+        a.window().dispatch_event(WindowEvent::PointerReleased {
+            position: p,
+            button: PointerEventButton::Left,
+        });
+        assert_eq!(
+            *deschideri.borrow(),
+            1,
+            "clicul pe dala, cu bara stransa, o deschide"
+        );
+        let _ = a.hide();
     }
 
     /// Jurnalul din fereastra nu arata server, baza, utilizator sau cai, si

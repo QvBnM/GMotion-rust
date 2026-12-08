@@ -60,7 +60,13 @@ fn bara<T: gmotion_fereastra::AreAplicatie>(
     ap.set_zone_bara_jos(jos);
     ap.set_zona_activa(modul::NUME.into());
     ap.set_bara_lata(true);
-    ap.set_sfera_bara(gmotion_fereastra::cer::sfera_stare(160, 0.09, true, true));
+    ap.set_nucleu_bara(gmotion_fereastra::marca::nucleu(
+        38,
+        gmotion_fereastra::marca::Poza::la(gmotion_fereastra::marca::T_REPAUS),
+        true,
+        true,
+    ));
+    ap.set_sfera_noua_bara(gmotion_fereastra::marca::sfera_noua(26, 0.0));
     ap.set_before_nume(before.into());
     ap.set_after_nume(after.into());
     ap.set_before_ok(true);

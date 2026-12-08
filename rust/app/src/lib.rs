@@ -9,6 +9,7 @@ pub mod actualizare;
 pub mod cadre;
 pub mod deploy;
 pub mod fir;
+pub mod marca_bara;
 pub mod memorie;
 pub mod meniu;
 pub mod monitor;

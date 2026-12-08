@@ -149,7 +149,13 @@ fn main() {
         ap.set_zona_activa(modul::NUME.into());
         // aceeasi regula ca aplicatia: sub 1200 px lista isi strange bara
         ap.set_bara_lata(!gmotion_app::stare::EcranAplicatie::Lista.bara_stransa(w < 1200));
-        ap.set_sfera_bara(gmotion_fereastra::cer::sfera_stare(160, 0.09, true, true));
+        ap.set_nucleu_bara(gmotion_fereastra::marca::nucleu(
+            38,
+            gmotion_fereastra::marca::Poza::la(gmotion_fereastra::marca::T_REPAUS),
+            true,
+            true,
+        ));
+        ap.set_sfera_noua_bara(gmotion_fereastra::marca::sfera_noua(26, 0.0));
         ap.set_before_nume(a[2].clone().into());
         ap.set_after_nume(tinta_baza.clone().into());
         ap.set_before_ok(true);

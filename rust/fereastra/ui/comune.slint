@@ -1591,7 +1591,13 @@ export component BaraLaterala inherits Rectangle {
     in property <[ZonaUi]> jos;
     // id-ul zonei deschise acum; gol daca niciuna
     in property <string> activa;
-    in property <image> sfera;
+    // marca D din capul barii, desenata in Rust (`fereastra::marca`): nucleul
+    // (si indicatorul conexiunii) si sfera noua dintre `g` si `Motion`
+    in property <image> nucleu;
+    in property <image> sfera-noua;
+    // mouse-ul a intrat pe dala / a iesit: nucleul se misca doar cat e acolo,
+    // ca in repaus sa nu se redeseneze nimic (Mihai, 2026-12-08)
+    callback marca-hover(bool);
     // bara e lata (cu etichete) sau stransa
     in property <bool> lata;
     // stransa, dar deschisa peste continut
@@ -1634,28 +1640,67 @@ export component BaraLaterala inherits Rectangle {
     VerticalLayout {
         alignment: stretch;
 
-        // capul barii: marca si butonul de ingustare
+        // capul barii: marca D pe dala si butonul de ingustare. Dala e aceeasi
+        // in ambele teme: marca se deseneaza mereu ca pe intunecat (pe alb,
+        // lumina adunata nu se vede). Lata: nucleul, `g`, sfera noua si
+        // `Motion`; stransa: doar nucleul, in acelasi loc, ca la ingustare sa
+        // dispara textul si nucleul sa nu se miste. Masurile:
+        // `cercetare/machete/logo-d/README.md`.
         Rectangle {
             height: 64px;
-            HorizontalLayout {
-                padding-left: root.cu-etichete ? 13px : 0;
-                padding-right: root.cu-etichete ? 8px : 0;
-                alignment: root.cu-etichete ? LayoutAlignment.stretch : LayoutAlignment.center;
-                VerticalLayout {
-                    alignment: center;
-                    horizontal-stretch: 1;
-                    // lata, capul barii poarta marca intreaga, ca in macheta;
-                    // stransa, ramane doar sfera, care e si indicatorul de
-                    // conexiune
-                    Marca {
-                        sfera: root.sfera;
-                        marime: root.cu-etichete ? 26px : 36px;
-                        bila: root.cu-etichete ? 0.9 : 1.0;
-                        doar-sfera: !root.cu-etichete;
-                        la-stanga: root.cu-etichete;
-                        pe-cer: false;
+            dala := Rectangle {
+                x: root.cu-etichete ? 12px : 13px;
+                y: 13px;
+                width: root.cu-etichete ? rand-marca.preferred-width : 38px;
+                height: 38px;
+                border-radius: 9px;
+                background: Spatiu.rand;
+                border-width: 1px;
+                border-color: Spatiu.linie;
+                Image {
+                    x: 0; y: 0;
+                    width: 38px; height: 38px;
+                    source: root.nucleu;
+                }
+                rand-marca := HorizontalLayout {
+                    visible: root.cu-etichete;
+                    padding-left: 38px;
+                    padding-right: 11px;
+                    Text {
+                        text: "g"; // text-permis: marca
+                        font-family: Tema.font-mono;
+                        font-size: 18px;
+                        font-weight: 500;
+                        color: Spatiu.accent;
+                        vertical-alignment: center;
+                    }
+                    // sfera are raza 0,42 din litera, iar inelul iese din ea
+                    // de 1,22 ori; imaginea are loc si pentru halou
+                    Rectangle {
+                        width: 3px + 18px * 0.42 * 1.22 * 2;
+                        Image {
+                            x: 3px + (parent.width - 3px - self.width) / 2;
+                            y: (parent.height - self.height) / 2 + 1px;
+                            width: 26px; height: 26px;
+                            source: root.sfera-noua;
+                        }
+                    }
+                    // 4 px dupa inel
+                    Rectangle { width: 4px; }
+                    Text {
+                        text: "Motion"; // text-permis: marca
+                        font-family: Tema.font-mono;
+                        font-size: 18px;
+                        font-weight: 500;
+                        color: Spatiu.text;
+                        vertical-alignment: center;
                     }
                 }
+                ta-dala := TouchArea { }
+            }
+            HorizontalLayout {
+                padding-right: root.cu-etichete ? 8px : 0;
+                alignment: end;
                 if root.cu-etichete: VerticalLayout {
                     alignment: center;
                     Rectangle {
@@ -1817,11 +1862,21 @@ export component BaraLaterala inherits Rectangle {
     // Bara stransa e toata un buton de deschidere. Zona asta sta **deasupra**
     // randurilor, deci apasarea nu ajunge la ele: prima apasare deschide, abia
     // a doua alege o zona.
-    if !root.lata && !root.deschisa: TouchArea {
+    // Pusa mereu, dar pornita doar cu bara stransa: asa i se poate citi
+    // mouse-ul si cand acopera dala (hover-ul nucleului, mai jos).
+    peste := TouchArea {
         x: 0; y: 0; width: parent.width; height: parent.height;
+        enabled: !root.lata && !root.deschisa;
         mouse-cursor: pointer;
         clicked => { root.deschide(); }
     }
+    // mouse-ul pe dala: direct pe ea cand bara e lata, prin zona de deasupra
+    // cand e stransa (zona acopera dala, deci dala nu-l vede)
+    property <bool> hover-marca: peste.enabled
+        ? peste.has-hover && peste.mouse-x >= dala.x && peste.mouse-x <= dala.x + dala.width
+            && peste.mouse-y >= dala.y && peste.mouse-y <= dala.y + dala.height
+        : ta-dala.has-hover;
+    changed hover-marca => { root.marca-hover(self.hover-marca); }
 }
 
 export component EticRol inherits HorizontalLayout {

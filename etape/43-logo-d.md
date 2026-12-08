@@ -54,4 +54,13 @@ barii. Machetele: `cercetare/machete/logo-d/` (README-ul are masurile).
   Alegerile lui Mihai: dala in ambele teme, nucleul viu doar la hover, intai
   bara, apoi intro-ul.
 
+- **2026-12-08** Pasul 1 facut, asteapta „da"-ul: `fereastra::marca` (nucleul
+  si sfera noua in pixeli, 0,5 ms un nucleu de 114 px), dala in capul barii,
+  `gmotion_app::marca_bara` (ceasul nucleului doar la hover, test pe el;
+  `hover_pe_dala_marcii_porneste_si_opreste_nucleul` vazut cazand fara
+  `changed hover-marca`). Doua lucruri iesite pe drum: imaginile desenate mai
+  mari si micsorate de Slint ieseau granulate, deci se deseneaza la marimea
+  fizica exacta (`MarcaBara::scara`); si nucleul a preluat rolul sferei vechi
+  de indicator al conexiunilor (jumatatea neconectata isi pierde culoarea).
+
 ## Ce a iesit altfel decat planul

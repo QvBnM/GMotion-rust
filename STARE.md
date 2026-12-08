@@ -48,6 +48,11 @@ iesirea logo-ului in cadranul barii, ecranul aplicatiei fara tranzitie.
 Desenul nucleului si al sferei noi: `fereastra::marca`, un singur motor
 pentru bara si intro. Nucleul tine si indicatorul de conexiune (jumatatea
 neconectata isi pierde culoarea), ca sfera veche.
+**Facut: pasul 1 (capul barii).** Urmeaza „da"-ul lui Mihai pe perechea
+macheta / aplicatie (`unelte` nu le pune automat: `captura_intrare` scrie
+`bara-lata.png` si `bara-stransa.png`), apoi pasul 2, intro-ul. Capcana:
+cu bara stransa, zona care o deschide acopera dala, deci hover-ul se citeste
+prin ea (`peste` in `BaraLaterala`); o zona noua pusa deasupra il rupe.
 
 **2026-12-08 — redesign-ul A, lista facuta.** Antetul listei are doua
 randuri ca in macheta A (file pentru stari, progres, Deploy; cautare, tipuri,
