@@ -39,6 +39,14 @@ cd rust && cargo build --release -p gmotion-cli
 
 ## Urmatorul pas concret
 
+**2026-12-08 — butonul „Compara" pus la loc pe conectare.** Lipsea din
+3d12861 (scos odata cu tabul Sesiuni, impreuna cu „ce lipseste", eroarea
+compararii si nota instantei); ramasese doar Ctrl+Enter. Il pazeste
+`butonul_compara_exista_si_porneste_compararea`, vazut cazand fara buton.
+Capcana: cand stergi un bloc conditionat de un tab, uita-te ce mai era in
+acelasi `if`. Redesign-ul ecranelor (lista, apoi conectarea) se face separat,
+in machete in afara repo-ului, pana spune Mihai altfel.
+
 **2026-12-07, noaptea — tema GitHub.** `INTUNECAT` si `LUMINOS` sunt acum
 GitHub Dark / Light, cu abaterile notate in `JURNAL.md`. Asteapta „da"-ul lui
 Mihai pe capturi. Capcana: accentul e albastru, dar sfera din marca si

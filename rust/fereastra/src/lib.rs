@@ -5389,6 +5389,77 @@ mod teste {
         assert!(apasat, "„Schimba” din Setari schimba certificatul");
     }
 
+    /// Butonul „Compara" exista si raspunde la clic, la toate rezolutiile
+    /// cerute de `STARE.md`; cat lipseste ceva, clicul nu porneste nimic.
+    /// Pe 2026-12-07 (3d12861) blocul lui a fost sters odata cu tabul
+    /// Sesiuni si nimic n-a cazut: compararea mai pornea doar cu Ctrl+Enter.
+    /// Butonul se cauta pe verticala, la mijlocul ferestrei, nu la o
+    /// coordonata fixa: ecranul se mai muta.
+    #[test]
+    fn butonul_compara_exista_si_porneste_compararea() {
+        use model_conectare::{Conectare, Parte, StareConexiune};
+        use slint::platform::{PointerEventButton, WindowEvent};
+        use slint::LogicalPosition;
+        use std::cell::Cell;
+        use std::rc::Rc;
+
+        let ui = fereastra_conectare();
+        let mut c = Conectare::noua();
+        c.sursa = Parte {
+            server: "SRV-DEV".into(),
+            baza: "Dev".into(),
+            baze: vec!["Dev".into(), "Prod".into()],
+            stare: StareConexiune::Conectat("conectat".into()),
+            auth_windows: true,
+            ..Parte::default()
+        };
+        c.sincronizeaza();
+        c.alege_baza_modificata("Prod");
+        incarca_conectare(&ui, &c);
+        assert_eq!(ui.get_ce_lipseste(), "", "formularul e complet");
+        ui.show().expect("fereastra se arata");
+
+        let comparari = Rc::new(Cell::new(0));
+        let n = comparari.clone();
+        ui.on_compara(move || n.set(n.get() + 1));
+        let clic = |x: f32, y: f32| {
+            let position = LogicalPosition::new(x, y);
+            ui.window()
+                .dispatch_event(WindowEvent::PointerMoved { position });
+            ui.window().dispatch_event(WindowEvent::PointerPressed {
+                position,
+                button: PointerEventButton::Left,
+            });
+            ui.window().dispatch_event(WindowEvent::PointerReleased {
+                position,
+                button: PointerEventButton::Left,
+            });
+        };
+        for (latime, inaltime) in [(1440u32, 900u32), (1366, 768), (1024, 768)] {
+            ui.window()
+                .set_size(slint::PhysicalSize::new(latime, inaltime));
+            ui.set_ce_lipseste("".into());
+            comparari.set(0);
+            let gasit = (0..inaltime).step_by(4).any(|y| {
+                clic(latime as f32 / 2.0, y as f32);
+                comparari.get() > 0
+            });
+            assert!(gasit, "{latime}x{inaltime}: niciun buton „Compara”");
+
+            // cat lipseste ceva, acelasi drum de clicuri nu compara
+            ui.set_ce_lipseste("alege baza".into());
+            comparari.set(0);
+            for y in (0..inaltime).step_by(4) {
+                clic(latime as f32 / 2.0, y as f32);
+            }
+            assert_eq!(
+                comparari.get(),
+                0,
+                "{latime}x{inaltime}: a comparat incomplet"
+            );
+        }
+    }
+
     /// Ecranul de comparare offline: cele doua surse de pe fiecare parte
     /// („Fisier .sql", „Instantaneu .json") si alegerea obiectului din
     /// instantaneu. Butoanele se cauta, nu se scriu la coordonate: ecranul

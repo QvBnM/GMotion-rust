@@ -182,3 +182,7 @@ Grupate ca in plan: bug-uri blocante, UX, diagnostic, vizual, performanta.
 - **`gmotion.exe` n-a fost un bug.** E binarul de linie de comanda; se
   inchidea pe loc la dublu-clic fiindca isi scrie ajutorul. Reparatia a fost
   o explicatie in README si in notele de release.
+- **Butonul „Compara" a disparut odata cu tabul Sesiuni** (3d12861) si nu l-a
+  prins nimic: niciun test nu apasa butonul, iar capturile s-au uitat la
+  carduri. Pus la loc pe 2026-12-08, cu test care il cauta si il apasa la
+  1440x900, 1366x768 si 1024x768.

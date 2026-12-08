@@ -1015,6 +1015,57 @@ export component FereastraConectare inherits Rectangle {
                     }
                 }
 
+                // Compara la mijloc; cat ruleaza, progresul in locul lui.
+                // Scos din greseala pe 2026-12-07 (3d12861) odata cu tabul
+                // Sesiuni: ramasese doar Ctrl+Enter, fara niciun buton.
+                if !root.ruleaza: VerticalLayout {
+                    vertical-stretch: 0;
+                    spacing: 6px;
+                    HorizontalLayout {
+                        alignment: center;
+                        Rectangle {
+                            height: 42px;
+                            width: 300px;
+                            border-radius: 10px;
+                            background: root.ce-lipseste == "" ? Tema.accent : Tema.strat;
+                            opacity: root.ce-lipseste == "" && zp.has-hover ? 0.88 : 1;
+                            Text {
+                                text: root.kit && root.kit-buton != "" ? root.kit-buton : Texte.compara;
+                                font-family: Tema.font-ui;
+                                font-size: 15px;
+                                font-weight: 600;
+                                color: root.ce-lipseste == "" ? Tema.pe-accent : Tema.text-tert;
+                            }
+                            zp := TouchArea {
+                                enabled: root.ce-lipseste == "";
+                                mouse-cursor: root.ce-lipseste == "" ? pointer : default;
+                                clicked => { root.compara(); }
+                            }
+                        }
+                    }
+                    Text {
+                        text: root.ce-lipseste == "" ? Texte.doar-citire-mesaj : root.ce-lipseste;
+                        font-family: Tema.font-ui;
+                        font-size: 12px;
+                        color: root.ce-lipseste == "" ? Tema.text-secundar : Tema.mod-text;
+                        horizontal-alignment: center;
+                    }
+                    if root.eroare-comparare != "": Text {
+                        text: root.eroare-comparare;
+                        font-family: Tema.font-ui;
+                        font-size: 12px;
+                        color: Tema.del-text;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+                    if root.nota-instanta != "": Text {
+                        text: root.nota-instanta;
+                        font-family: Tema.font-ui;
+                        font-size: 12px;
+                        color: Tema.mod-text;
+                        horizontal-alignment: center;
+                    }
+                }
                 // ultima sesiune: cea potrivita cu ce e ales acum, altfel cea
                 // mai noua; toate sunt in tabul Sesiuni (Mihai, 2026-11-25)
                 if !root.kit && !root.scund && root.recente.length > 0: VerticalLayout {
