@@ -6,7 +6,7 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-12-07 (noaptea) · etapa 41 ACTIVA (`etape/41-review-mihai.md`), lista de probleme din review · branch `claude/clever-cerf-hjk2qh` (adus pe varful lui `admiring-mccarthy`)
+**Actualizat:** 2026-12-08 · etapa 42 ACTIVA (`etape/42-redesign-a.md`), redesign-ul A ecran cu ecran; etapa 41 AMANATA · branch `claude/clever-cerf-hjk2qh`
 (acelasi commit ca `claude/friendly-darwin-c20mql`, adus pe varf pe 2026-12-07; etapa 40 AMANATA, asteapta raspunsurile lui Mihai)
 **Poarta:** verde, 974 de teste, wasm32 si windows-msvc incluse (tintele se instaleaza cu `rustup target add`; altfel poarta le sare si o spune).
 
@@ -38,6 +38,20 @@ cd rust && cargo build --release -p gmotion-cli
 ```
 
 ## Urmatorul pas concret
+
+**2026-12-08 — redesign-ul A, lista facuta.** Antetul listei are doua
+randuri ca in macheta A (file pentru stari, progres, Deploy; cautare, tipuri,
+„Filtre" cu panou, Harta, Recompara, „..."), iar bara laterala se strange
+singura in lista sub 1200 px. **Urmatorul pas:** „da"-ul lui Mihai pe
+perechile macheta / aplicatie, apoi conectarea (macheta A, fara „Deschide un
+instantaneu"), editorul (A, Ctrl P), deploy-ul (A, cu lista lunga si butonul
+Cauta). Machetele sunt artefacte in afara repo-ului; ce s-a ales e scris in
+etapa 42. Capcane: panoul „Filtre" e un strat peste ecran, nu `PopupWindow`
+(meniurile din el sunt ele insele popup-uri); ce adaugi pe randul 2 trebuie
+sa incapa la 1024 — `antetul_listei_incape_si_filtrele_se_deschid_cu_mouse_ul`
+cade altfel. Diferente ramase fata de macheta: panoul de detalii are latimea
+de dinainte (macheta: 400 px la 1366, 340 la 1024), deci la 1366 coloana
+Similar se ascunde.
 
 **2026-12-08 — butonul „Compara" pus la loc pe conectare.** Lipsea din
 3d12861 (scos odata cu tabul Sesiuni, impreuna cu „ce lipseste", eroarea

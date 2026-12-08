@@ -833,16 +833,14 @@ fn ruleaza() -> Result<(), String> {
             s.conectare.kit = s.meniu.zona().id == gmotion_app::meniu::ID_KIT;
             let tinta = s.ecran_tinta();
             // Bara laterala se aseaza dupa ecran: stransa in Editor si
-            // Deploy, lata in rest, pana cand omul apasa butonul de latime
+            // Deploy, in Lista doar pe fereastra ingusta, lata in rest, pana cand omul apasa butonul de latime
             // (atunci alegerea lui tine pana la urmatoarea schimbare de
             // ecran). Vezi `Meniu::aseaza_bara_pentru`.
             if ecran_aratat.s_a_schimbat(Some(tinta)) {
                 s.meniu.ecran_schimbat();
             }
-            s.meniu.aseaza_bara_pentru(matches!(
-                tinta,
-                EcranAplicatie::Editor | EcranAplicatie::Deploy
-            ));
+            s.meniu
+                .aseaza_bara_pentru(tinta.bara_stransa(c_ui.aplicatie().get_ingusta()));
             // limba aleasa ajunge si in textele facute in Rust (conectare,
             // ajutor); comutatorul cheama redesenarea dupa ce o schimba
             let limba = gmotion_fereastra::limba_curenta(&c_ui);
@@ -2438,6 +2436,10 @@ fn ruleaza() -> Result<(), String> {
         pe_stare!(aplicatie.on_deschide_bara(|st| st.meniu.deschide_bara()));
         pe_stare!(aplicatie.on_inchide_bara(|st| st.meniu.inchide_bara()));
         pe_stare!(aplicatie.on_comuta_latimea_barii(|st| st.meniu.comuta_latimea()));
+        // fereastra a trecut pragul de 1200 px: regula are iar cuvantul, ca
+        // la o schimbare de ecran, iar redesenarea reaseaza bara
+        // (`EcranAplicatie::bara_stransa`)
+        pe_stare!(aplicatie.on_ingustare_schimbata(|st| st.meniu.ecran_schimbat()));
         // Esc pe un ecran „in curand" duce in prima zona: altfel ramai pe un
         // ecran care nu face nimic
         pe_stare!(curand_ui.on_inapoi(|st| {

@@ -10,7 +10,7 @@
 // clicul pe harta, din `src/harta.rs`.
 
 import { ListView } from "std-widgets.slint";
-import { Texte, Tema, Buton, ButonPrincipal, Bifa, Card, Zona, Sapat, Chevron, Jumatate, RandUi, Ajutor, Despre, PanouSetari, CampText, ZonaSfat, Sfat, BaraDerulare } from "comune.slint";
+import { Texte, Tema, Buton, ButonPrincipal, ButonInchide, Bifa, Card, Zona, Sapat, Chevron, Jumatate, RandUi, Ajutor, Despre, PanouSetari, CampText, ZonaSfat, Sfat, BaraDerulare } from "comune.slint";
 
 export struct RandListaUi {
     // coloana din editor (etapa 16): un rand cu `antet` nevid e capul unui
@@ -330,55 +330,6 @@ component MeniuFiltru inherits Rectangle {
     }
 }
 
-// „Toate in plan", cu alegerea din v3.4: se includ si obiectele deja trimise
-// la deploy, sau se sar.
-component MeniuPlan inherits Rectangle {
-    callback alege(bool /* cu deployate */);
-    height: 30px;
-    width: et.preferred-width + 22px;
-    border-radius: 15px;
-    border-width: 1px;
-    border-color: Tema.linie;
-    background: zona.has-hover ? Tema.strat : transparent;
-    et := HorizontalLayout {
-        alignment: center;
-        spacing: 6px;
-        Text { text: Texte.toate-in-plan; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; vertical-alignment: center; }
-        VerticalLayout { alignment: center; Chevron { drum: "M 3 6 L 8 11 L 13 6"; culoare: Tema.text-tert; } }
-    }
-    zona := TouchArea { clicked => { meniu.show(); } }
-    meniu := PopupWindow {
-        y: root.height + 6px;
-        width: 260px;
-        Rectangle {
-            border-radius: 10px;
-            border-width: 1px;
-            border-color: Tema.linie;
-            background: Tema.suprafata;
-            drop-shadow-blur: 24px;
-            drop-shadow-offset-y: 8px;
-            drop-shadow-color: Tema.umbra-mica;
-            VerticalLayout {
-                padding: 6px;
-                for o in [
-                    { t: Texte.fara-deployate, cu: false },
-                    { t: Texte.include-deployate, cu: true },
-                ]: Rectangle {
-                    height: 32px;
-                    border-radius: 7px;
-                    background: z.has-hover ? Tema.strat : transparent;
-                    HorizontalLayout {
-                        padding-left: 8px;
-                        padding-right: 8px;
-                        Text { text: o.t; font-family: Tema.font-ui; font-size: 13px; color: Tema.text; vertical-alignment: center; }
-                    }
-                    z := TouchArea { clicked => { root.alege(o.cu); } }
-                }
-            }
-        }
-    }
-}
-
 // Un capat al intervalului de similaritate.
 component CampProcent inherits Rectangle {
     in-out property <string> valoare;
@@ -505,6 +456,11 @@ component RandTabel inherits Rectangle {
     callback deschide();
     // „+": acelasi obiect intr-un tab nou; tabul deschis ramane (etapa 33)
     callback deschide-tab-nou();
+    // mouse-ul pe Deschide / +: zona randului de dedesubt pierde hover-ul,
+    // iar butoanele n-au voie sa dispara chiar cand ajungi pe ele
+    property <bool> peste-butoane: zd.has-hover || zt.has-hover;
+    // Deschide / + se vad: randul ales sau sub mouse (testat)
+    out property <bool> butoane-vizibile: root.selectat || zona.has-hover || root.peste-butoane;
     height: 34px;
     border-radius: 8px;
     background: root.selectat ? Tema.strat : zona.has-hover ? Tema.suprafata : transparent;
@@ -562,10 +518,13 @@ component RandTabel inherits Rectangle {
             Text { x: 10px; text: root.r.tip-scurt; font-family: Tema.font-mono; font-size: 12px; color: Tema.text-secundar; vertical-alignment: center; }
             ZonaSfat { sfat: root.r.tip; clicked => { root.apasat(); } }
         }
-        // Deschide: in locul coloanei „Linii"
+        // Deschide: in locul coloanei „Linii". Se vede doar pe randul ales
+        // sau sub mouse (redesign-ul A): pe fiecare rand faceau un zid de
+        // butoane. Ascuns ramane pe loc, ca sa nu sara coloanele.
         HorizontalLayout {
             width: Coloane.linii + (root.arata-tab-nou ? Coloane.tab-nou : 0px);
             alignment: start;
+            opacity: root.butoane-vizibile ? 1 : 0;
             VerticalLayout {
                 alignment: center;
                 Rectangle {
@@ -581,7 +540,10 @@ component RandTabel inherits Rectangle {
                 }
             }
             if root.arata-tab-nou: Rectangle { width: 4px; }
-            if root.arata-tab-nou: VerticalLayout {
+            // nu un `if`: hover-ul lui `zt` tine butoanele aprinse
+            VerticalLayout {
+                visible: root.arata-tab-nou;
+                width: root.arata-tab-nou ? 24px : 0px;
                 alignment: center;
                 Rectangle {
                     height: 24px;
@@ -678,8 +640,8 @@ component Filtru inherits Rectangle {
     rand := HorizontalLayout {
         alignment: center;
         spacing: 6px;
-        Text { text: root.numar; font-family: Tema.font-mono; font-size: 12px; font-weight: 500; color: root.culoare-numar; vertical-alignment: center; }
         Text { text: root.text; font-family: Tema.font-ui; font-size: 12.5px; color: root.activ ? Tema.text : Tema.text-secundar; vertical-alignment: center; }
+        Text { text: root.numar; font-family: Tema.font-mono; font-size: 12px; font-weight: 500; color: root.culoare-numar; vertical-alignment: center; }
     }
     zona := TouchArea { clicked => { root.apasat(); } }
 }
@@ -809,6 +771,153 @@ export struct NodUi {
     pozitie: int,
 }
 
+// ---- antetul listei, redesign-ul A (Mihai, 2026-12-08): doua randuri in
+// loc de patru. Sus starile ca file, progresul si Deploy; dedesubt cautarea,
+// tipurile, „Filtre" si actiunile. **Se strica astfel:** un control nou pus
+// direct pe randul 2 il impinge peste marginea ferestrei la 1024; ce se
+// foloseste o data pe sesiune merge in meniul „..." sau in panoul de filtre.
+
+// O stare ca fila: punctul in culoarea ei, numele, numarul; activa e
+// subliniata cu accentul.
+component FilaStare inherits Rectangle {
+    in property <string> text;
+    in property <string> numar;
+    in property <color> culoare;
+    in property <bool> activ;
+    callback apasat();
+    height: 44px;
+    width: r.preferred-width + 20px;
+    r := HorizontalLayout {
+        alignment: center;
+        spacing: 7px;
+        VerticalLayout { alignment: center; Rectangle { width: 7px; height: 7px; border-radius: 3.5px; background: root.culoare; } }
+        Text {
+            text: root.text;
+            font-family: Tema.font-ui;
+            font-size: 13px;
+            font-weight: root.activ ? 600 : 400;
+            color: root.activ || zona.has-hover ? Tema.text : Tema.text-secundar;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                height: 18px;
+                width: n.preferred-width + 12px;
+                border-radius: 9px;
+                background: Tema.strat;
+                n := Text { text: root.numar; font-family: Tema.font-mono; font-size: 11.5px; color: Tema.text-secundar; }
+            }
+        }
+    }
+    if root.activ: Rectangle { y: parent.height - 2px; height: 2px; border-radius: 1px; background: Tema.accent; }
+    zona := TouchArea { mouse-cursor: pointer; clicked => { root.apasat(); } }
+}
+
+// Inelul progresului de revizuire: cercul stins, arcul plin cat s-a facut.
+component InelProgres inherits Rectangle {
+    in property <float> fractie;
+    property <angle> unghi: Math.min(Math.max(root.fractie, 0), 0.999) * 360deg;
+    width: 16px;
+    height: 16px;
+    Rectangle { x: 0.25px; y: 0.25px; width: 15.5px; height: 15.5px; border-radius: 7.75px; border-width: 2.5px; border-color: Tema.strat; }
+    if root.fractie > 0: Path {
+        width: 16px;
+        height: 16px;
+        viewbox-width: 16;
+        viewbox-height: 16;
+        stroke: Tema.ok;
+        stroke-width: 2.5px;
+        fill: transparent;
+        MoveTo { x: 8; y: 1.5; }
+        ArcTo {
+            x: 8 + 6.5 * Math.sin(root.unghi);
+            y: 8 - 6.5 * Math.cos(root.unghi);
+            radius-x: 6.5;
+            radius-y: 6.5;
+            large-arc: root.fractie > 0.5;
+            sweep: true;
+        }
+    }
+}
+
+// Buton cu pictograma, text optional si scurtatura stinsa (Harta, Recompara,
+// „..."). Fara text e patrat; numele vine atunci din sfat.
+component ButonActiune inherits Rectangle {
+    in property <string> text;
+    in property <string> tasta;
+    // comenzile `Path`, pe un patrat de 16
+    in property <string> pictograma;
+    in property <string> sfat;
+    callback apasat();
+    height: 32px;
+    width: root.text == "" ? 32px : r.preferred-width + 22px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: Tema.linie;
+    background: zona.pressed ? Tema.apasat : zona.has-hover ? Tema.linie : Tema.strat;
+    r := HorizontalLayout {
+        alignment: center;
+        spacing: 7px;
+        VerticalLayout {
+            alignment: center;
+            Path {
+                width: 15px; height: 15px; viewbox-width: 16; viewbox-height: 16;
+                commands: root.pictograma;
+                stroke: Tema.text; stroke-width: 1.4px; fill: transparent;
+            }
+        }
+        if root.text != "": Text { text: root.text; font-family: Tema.font-ui; font-size: 13px; color: Tema.text; vertical-alignment: center; }
+        if root.tasta != "": Text { text: root.tasta; font-family: Tema.font-mono; font-size: 10.5px; color: Tema.text-tert; vertical-alignment: center; }
+    }
+    zona := ZonaSfat { mouse-cursor: pointer; sfat: root.text == "" ? root.sfat : ""; clicked => { root.apasat(); } }
+}
+
+// Un filtru activ ca pastila: „Stare: Nerevizuite ×"; crucea il scoate.
+component PastilaActiva inherits Rectangle {
+    in property <string> eticheta;
+    in property <string> valoare;
+    callback scoate();
+    height: 30px;
+    width: r.preferred-width + 20px;
+    border-radius: 15px;
+    border-width: 1px;
+    border-color: Tema.accent;
+    background: Tema.strat;
+    r := HorizontalLayout {
+        alignment: center;
+        spacing: 5px;
+        Text { text: root.eticheta + ":"; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; vertical-alignment: center; }
+        Text { text: root.valoare; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text; vertical-alignment: center; }
+        VerticalLayout { alignment: center; ButonInchide { latura: 18px; cruce: 7px; apasat => { root.scoate(); } } }
+    }
+}
+
+// Un rand din meniul „...": textul si, optional, scurtatura la dreapta.
+component RandMeniu inherits Rectangle {
+    in property <string> text;
+    in property <string> tasta;
+    callback apasat();
+    height: 32px;
+    border-radius: 7px;
+    background: z.has-hover ? Tema.strat : transparent;
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        Text { text: root.text; font-family: Tema.font-ui; font-size: 13px; color: Tema.text; vertical-alignment: center; horizontal-stretch: 1; }
+        if root.tasta != "": Text { text: root.tasta; font-family: Tema.font-mono; font-size: 11px; color: Tema.text-tert; vertical-alignment: center; }
+    }
+    z := TouchArea { mouse-cursor: pointer; clicked => { root.apasat(); } }
+}
+
+// Un rand din panoul de filtre: eticheta in stanga, meniul in dreapta.
+component RandFiltru inherits HorizontalLayout {
+    in property <string> eticheta;
+    spacing: 12px;
+    Text { width: 84px; text: root.eticheta; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; vertical-alignment: center; }
+    @children
+}
+
 export component FereastraLista inherits Rectangle {
     // tastele vin aici cand ecranul devine vizibil (shell-ul cheama focus)
     forward-focus: taste;
@@ -835,6 +944,18 @@ export component FereastraLista inherits Rectangle {
     in property <int> tip-activ: -1;
 
     in property <string> rezumat-lista;       // „212 nerevizuite din 312"
+    // panoul de filtre: „6 din 20 obiecte"
+    in property <string> numar-filtrate;
+    in-out property <bool> arata-filtre: false;
+    // pragurile antetului (redesign-ul A), pe latimea ecranului fara bara:
+    // 1366 cu bara lata da ~1110, 1024 cu bara stransa ~960
+    property <bool> lat-med: root.latime-fereastra < 1150px;
+    property <bool> lat-ing: root.latime-fereastra < 1000px;
+    property <bool> scor-filtrat: root.scor-min != "0" || root.scor-max != "100";
+    // cate filtre din panou sunt active: numarul de pe „Filtre"
+    out property <int> filtre-active: (root.stare-activa >= 0 ? 1 : 0) + (root.impact-activ >= 0 ? 1 : 0)
+        + (root.operatie-activa >= 0 ? 1 : 0) + (root.creat-activ >= 0 ? 1 : 0)
+        + (root.modificat-activ >= 0 ? 1 : 0) + (root.scor-filtrat ? 1 : 0);
     // filtrul pe stare: indice in `stari`, -1 = toate
     in property <[string]> stari;
     in property <int> stare-activa: -1;
@@ -1083,6 +1204,11 @@ export component FereastraLista inherits Rectangle {
     // (clic pe harta, recomparare) nu se vedea deloc (V12).
     // derularea tabelului, doar pentru teste
     out property <length> derulare-tabel: tabel.content-y;
+    // unde sta „Filtre" si unde se termina randul 2, doar pentru teste:
+    // antetul trebuie sa incapa in fereastra la 1024 (redesign-ul A)
+    out property <length> x-filtre: buton-filtre.absolute-position.x - root.absolute-position.x;
+    out property <length> y-filtre: buton-filtre.absolute-position.y - root.absolute-position.y;
+    out property <length> capat-antet: buton-mai.absolute-position.x - root.absolute-position.x + buton-mai.width;
     public function arata-selectia() {
         if (root.selectat < 0) { return; }
         if (root.selectat * 34px < -tabel.content-y) {
@@ -1115,6 +1241,7 @@ export component FereastraLista inherits Rectangle {
                 return accept;
             }
             if (e.text == Key.Escape && root.arata-harta) { root.arata-harta = false; return accept; }
+            if (e.text == Key.Escape && root.arata-filtre) { root.arata-filtre = false; return accept; }
             if (root.arata-harta) { return reject; }
             // un dialog deschis (deconectarea, ajutorul) e modal si la
             // tastatura: Enter, Ctrl+I, Ctrl+R lucrau pe sub el (auditul
@@ -1149,130 +1276,65 @@ export component FereastraLista inherits Rectangle {
             // pe altul; cand nu incap alaturi, grupul trece dedesubt. Grupurile
             // din dreapta (actiunile, planul) stau lipite de margine cand au loc
             // pe randul lor.
-            Rectangle { height: 6px; }
-            bara := Rectangle {
-                property <length> util: self.width - 40px;
-                property <length> rand: 44px;
-                property <length> gol: 16px;
-                // randul starilor: actiunile alaturi sau dedesubt
-                property <bool> a-alaturi: g-stari.preferred-width + self.gol + g-actiuni.preferred-width <= self.util;
-                property <int> randuri-a: self.a-alaturi ? 1 : 2;
-                // randul cautarii: cautarea, filtrele si planul pe un rand; daca nu
-                // incap, cautarea si planul raman sus si filtrele trec dedesubt;
-                // altfel cate unul pe rand.
-                // Filtrele sunt doua grupuri (`g-fa` tipul si starile, `g-fb`
-                // datele, intervalul si resetarea): cand nu incap pe un rand,
-                // al doilea trece pe randul urmator. Pana pe 2026-12-07 erau
-                // un singur rand intr-un Flickable, deci la 1366x768
-                // „Similar" si „Reseteaza filtrele" ramaneau dincolo de
-                // marginea ferestrei si nu se putea da clic pe ele (Mihai:
-                // „butoanele nu sunt mereu accesibile").
-                property <length> l-filtre: g-fa.preferred-width + self.gol + g-fb.preferred-width;
-                property <bool> b-toate: g-cautare.preferred-width + self.gol + self.l-filtre + self.gol + g-plan.preferred-width <= self.util;
-                property <bool> b-cp: g-cautare.preferred-width + self.gol + g-plan.preferred-width <= self.util;
-                // filtrele incap pe un singur rand al lor
-                property <bool> f-un-rand: self.b-toate || self.l-filtre <= self.util;
-                property <int> randuri-filtre: self.b-toate ? 0 : self.f-un-rand ? 1 : 2;
-                property <int> randuri-b: (self.b-cp ? 1 : 2) + self.randuri-filtre;
-                property <length> y-b: self.randuri-a * self.rand;
-                // randul pe care incep filtrele, cand nu sunt pe randul cautarii
-                property <length> y-filtre: self.y-b + (self.b-cp ? self.rand : 2 * self.rand);
-                height: self.y-b + self.randuri-b * self.rand;
-
-                g-stari := HorizontalLayout {
-                    width: self.preferred-width;
-                    x: 24px;
-                    y: 0;
-                    height: bara.rand;
-                    spacing: 8px;
-                    for c[i] in root.categorii: VerticalLayout {
-                        alignment: center;
-                        Filtru {
-                            text: c.nume;
-                            numar: c.numar;
-                            culoare-numar: Stari.culoare(c.stare);
-                            activ: root.categorie-activa == i;
-                            apasat => { root.alege-categoria(root.categorie-activa == i ? -1 : i); }
-                        }
+            // ---- randul 1: starile ca file, progresul, Deploy
+            rand-file := HorizontalLayout {
+                height: 44px;
+                padding-left: 14px;
+                padding-right: 16px;
+                spacing: 12px;
+                HorizontalLayout {
+                    spacing: 2px;
+                    for c[i] in root.categorii: FilaStare {
+                        text: c.nume;
+                        numar: c.numar;
+                        culoare: Stari.culoare(c.stare);
+                        activ: root.categorie-activa == i;
+                        apasat => { root.alege-categoria(root.categorie-activa == i ? -1 : i); }
                     }
                 }
-                g-actiuni := HorizontalLayout {
-                    width: self.preferred-width;
-                    x: bara.a-alaturi ? bara.width - 16px - self.preferred-width : 24px;
-                    y: bara.a-alaturi ? 0 : bara.rand;
-                    height: bara.rand;
-                    spacing: 8px;
-                    VerticalLayout {
-                        alignment: center;
-                        spacing: 5px;
-                        width: 130px;
-                        HorizontalLayout {
-                            Text { text: root.progres-revizuite; font-family: Tema.font-mono; font-size: 12px; color: Tema.text; }
-                            Text { text: Texte.revizuite; font-family: Tema.font-ui; font-size: 12px; color: Tema.text-secundar; horizontal-alignment: right; horizontal-stretch: 1; }
-                        }
-                        Rectangle {
-                            height: 3px;
-                            border-radius: 1.5px;
-                            background: Tema.strat;
-                            Rectangle { x: 0; width: parent.width * Math.max(0.02, root.progres-fractie); border-radius: 1.5px; background: Tema.add-bara; }
-                        }
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        spacing: 5px;
-                        width: 110px;
-                        HorizontalLayout {
-                            Text { text: root.progres-deployate; font-family: Tema.font-mono; font-size: 12px; color: Tema.text; }
-                            Text { text: Texte.deploy-mic; font-family: Tema.font-ui; font-size: 12px; color: Tema.text-secundar; horizontal-alignment: right; horizontal-stretch: 1; }
-                        }
-                        Rectangle {
-                            height: 3px;
-                            border-radius: 1.5px;
-                            background: Tema.strat;
-                            Rectangle { x: 0; width: parent.width * Math.max(0.02, root.progres-deploy); border-radius: 1.5px; background: Tema.accent; }
-                        }
-                    }
-                    VerticalLayout { alignment: center; Buton { text: Texte.harta-tasta; apasat => { root.deschide-harta(); } } }
-                    if !root.recompara-ruleaza: VerticalLayout { alignment: center; Buton { text: Texte.recompara; apasat => { root.recompara(); } } }
-                    // cat ruleaza recompararea: ce se citeste, cat, si Anuleaza;
-                    // lista de dedesubt ramane cea de dinainte (etapa 25)
-                    if root.recompara-ruleaza: HorizontalLayout {
-                        spacing: 8px;
-                        VerticalLayout {
-                            alignment: center;
-                            spacing: 5px;
-                            width: 220px;
-                            Text { text: root.recompara-text; font-family: Tema.font-ui; font-size: 12px; color: Tema.text-secundar; overflow: elide; }
-                            Rectangle {
-                                height: 3px;
-                                border-radius: 1.5px;
-                                background: Tema.strat;
-                                Rectangle { x: 0; width: parent.width * Math.max(0.02, root.recompara-fractie); border-radius: 1.5px; background: Tema.accent; }
-                            }
-                        }
-                        VerticalLayout { alignment: center; Buton { text: Texte.opreste; apasat => { root.anuleaza-recompararea(); } } }
-                    }
-                    VerticalLayout { alignment: center; Buton { text: Texte.ajutor-tasta; apasat => { root.arata-ajutorul = true; root.ajutor(); } } }
-                    VerticalLayout { alignment: center; Buton { text: Texte.deconecteaza; apasat => { root.cere-deconectarea(); } } }
+                Rectangle { horizontal-stretch: 1; }
+                // progresul intr-un singur loc; trimisele la deploy, in sfat
+                progres := HorizontalLayout {
+                    spacing: 7px;
+                    VerticalLayout { alignment: center; InelProgres { fractie: root.progres-fractie; } }
+                    Text { text: root.progres-revizuite; font-family: Tema.font-mono; font-size: 12px; color: Tema.text; vertical-alignment: center; }
+                    if !root.lat-ing: Text { text: Texte.revizuite; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; vertical-alignment: center; }
+                    Text { text: "·"; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-tert; vertical-alignment: center; } // text-permis: separator
+                    Text { text: root.numar-deploy; font-family: Tema.font-mono; font-size: 12px; color: Tema.text; vertical-alignment: center; }
+                    Text { text: Texte.in-plan-mic; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; vertical-alignment: center; }
+                    ZonaSfat { sfat: Texte.sfat-progres-lista + " " + root.progres-deployate; }
                 }
-                g-cautare := HorizontalLayout {
-                    width: self.preferred-width;
-                    x: 24px;
-                    y: bara.y-b;
-                    height: bara.rand;
-                    spacing: 8px;
+                VerticalLayout { alignment: center; Rectangle { width: 1px; height: 20px; background: Tema.linie; } }
+                VerticalLayout {
+                    alignment: center;
+                    ButonPrincipal {
+                        text: Texte.deploy-paranteza + root.numar-deploy + ")";
+                        activ: root.numar-deploy != "0";
+                        apasat => { root.deschide-deploy(); }
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: Tema.linie; }
+            // ---- randul 2: cautarea, baza, tipurile, filtrele; actiunile la dreapta
+            rand-cautare := HorizontalLayout {
+                height: 52px;
+                padding-left: root.lat-ing ? 16px : 24px;
+                padding-right: 16px;
+                spacing: 8px;
+                VerticalLayout {
+                    alignment: center;
                     Rectangle {
-                        width: 320px;
-                        height: 34px;
-                        border-radius: 9px;
+                        width: root.lat-ing || root.recompara-ruleaza ? 200px : root.lat-med ? 260px : 320px;
+                        height: 32px;
+                        border-radius: 8px;
                         border-width: 1px;
                         border-color: camp.are-focus ? Tema.accent : Tema.linie;
-                        background: Tema.suprafata;
+                        background: Tema.sapat-adanc;
                         // un text lung nu iese din camp (sesizat de Mihai)
                         clip: true;
                         HorizontalLayout {
-                            padding-left: 12px;
-                            padding-right: 12px;
+                            padding-left: 11px;
+                            padding-right: 8px;
                             spacing: 8px;
                             Path {
                                 width: 14px; height: 14px; y: (parent.height - 14px) / 2; viewbox-width: 14; viewbox-height: 14;
@@ -1285,9 +1347,20 @@ export component FereastraLista inherits Rectangle {
                                 text <=> root.cautare;
                                 edited(t) => { root.cauta(t); }
                             }
+                            if !root.lat-ing: VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    height: 18px;
+                                    width: kc.preferred-width + 10px;
+                                    border-radius: 4px;
+                                    border-width: 1px;
+                                    border-color: Tema.linie;
+                                    kc := Text { text: Texte.tasta-cauta; font-family: Tema.font-mono; font-size: 10.5px; color: Tema.text-tert; }
+                                }
+                            }
                         }
                         if root.cautare == "" && !camp.are-focus: Text {
-                            x: 34px;
+                            x: 33px;
                             text: Texte.cauta-obiect;
                             font-family: Tema.font-ui;
                             font-size: 13px;
@@ -1295,187 +1368,163 @@ export component FereastraLista inherits Rectangle {
                             vertical-alignment: center;
                         }
                     }
-                    if root.mai-multe-baze: VerticalLayout {
-                        alignment: center;
-                        MeniuFiltru {
-                            eticheta: Texte.toate-bazele;
-                            optiuni: root.nume-baze;
-                            ales: root.baza-activa;
-                            alege(i) => { root.alege-baza(i); }
-                        }
+                }
+                // baza: filtru de prim rang, doar cand sunt mai multe
+                if root.mai-multe-baze: VerticalLayout {
+                    alignment: center;
+                    MeniuFiltru {
+                        eticheta: Texte.toate-bazele;
+                        optiuni: root.nume-baze;
+                        ales: root.baza-activa;
+                        alege(i) => { root.alege-baza(i); }
                     }
                 }
-                // Grupul 1 de filtre: tipul obiectului si starile. Sta pe
-                // randul cautarii cand incape tot, altfel pe primul rand al
-                // filtrelor. Flickable-ul ramane plasa de siguranta pentru
-                // ferestre foarte inguste (sub ~1000 px cu bara lata); cat
-                // incape, nu se vede.
-                fa-vizibil := Flickable {
-                    x: bara.b-toate ? 24px + g-cautare.preferred-width + bara.gol : 24px;
-                    y: bara.b-toate ? bara.y-b : bara.y-filtre;
-                    height: bara.rand;
-                    width: Math.min(g-fa.preferred-width, bara.width - self.x - 16px);
-                    content-width: g-fa.preferred-width;
-                    content-height: bara.rand;
-                g-fa := HorizontalLayout {
-                    width: self.preferred-width;
-                    height: bara.rand;
-                    spacing: 8px;
-                    for t[i] in root.tipuri: VerticalLayout {
-                        alignment: center;
-                        Filtru {
-                            text: t.nume;
-                            numar: t.numar;
-                            activ: root.tip-activ == i;
-                            apasat => { root.alege-tipul(root.tip-activ == i ? -1 : i); }
-                        }
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        MeniuFiltru {
-                            eticheta: Texte.toate-starile;
-                            optiuni: root.stari;
-                            ales: root.stare-activa;
-                            alege(i) => { root.alege-starea(i); }
-                        }
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        MeniuFiltru {
-                            eticheta: Texte.orice-impact;
-                            optiuni: root.impacturi;
-                            ales: root.impact-activ;
-                            alege(i) => { root.alege-impactul(i); }
-                        }
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        MeniuFiltru {
-                            eticheta: Texte.orice-operatie;
-                            optiuni: root.operatii;
-                            ales: root.operatie-activa;
-                            alege(i) => { root.alege-operatia(i); }
-                        }
+                for t[i] in root.tipuri: VerticalLayout {
+                    alignment: center;
+                    Filtru {
+                        text: t.nume;
+                        numar: t.numar;
+                        activ: root.tip-activ == i;
+                        apasat => { root.alege-tipul(root.tip-activ == i ? -1 : i); }
                     }
                 }
-                }
-                // Grupul 2: datele, intervalul de similaritate si resetarea.
-                fb-vizibil := Flickable {
-                    x: bara.b-toate
-                        ? fa-vizibil.x + g-fa.preferred-width + bara.gol
-                        : bara.f-un-rand ? 24px + g-fa.preferred-width + bara.gol : 24px;
-                    y: bara.b-toate
-                        ? bara.y-b
-                        : bara.f-un-rand ? bara.y-filtre : bara.y-filtre + bara.rand;
-                    height: bara.rand;
-                    width: Math.min(g-fb.preferred-width, bara.width - self.x - 16px);
-                    content-width: g-fb.preferred-width;
-                    content-height: bara.rand;
-                g-fb := HorizontalLayout {
-                    width: self.preferred-width;
-                    height: bara.rand;
-                    spacing: 8px;
-                    VerticalLayout {
-                        alignment: center;
-                        MeniuFiltru {
-                            eticheta: Texte.creat-oricand;
-                            optiuni: root.perioade-creat;
-                            ales: root.creat-activ;
-                            alege(i) => { root.alege-creat(i); }
-                        }
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        MeniuFiltru {
-                            eticheta: Texte.modificat-oricand;
-                            optiuni: root.perioade-modificat;
-                            ales: root.modificat-activ;
-                            alege(i) => { root.alege-modificat(i); }
-                        }
-                    }
-                    // intervalul de similaritate (v3.4: min–max %)
-                    VerticalLayout {
-                        alignment: center;
-                        Rectangle {
-                            height: 30px;
-                            width: sm.preferred-width + 22px;
-                            border-radius: 15px;
-                            border-width: 1px;
-                            border-color: root.scor-min != "0" || root.scor-max != "100" ? Tema.accent : Tema.linie;
-                            background: Tema.suprafata;
-                            sm := HorizontalLayout {
-                                padding-left: 11px;
-                                padding-right: 11px;
-                                spacing: 6px;
-                                Text { text: Texte.similar; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; vertical-alignment: center; }
-                                VerticalLayout {
-                                    alignment: center;
-                                    CampProcent {
-                                        valoare <=> root.scor-min;
-                                        schimbat(v) => { root.schimba-scorul(v, root.scor-max); }
-                                    }
+                VerticalLayout { alignment: center; Rectangle { width: 1px; height: 20px; background: Tema.linie; } }
+                // „Filtre": numarul celor active; panoul se deschide dedesubt
+                VerticalLayout {
+                    alignment: center;
+                    buton-filtre := Rectangle {
+                        height: 30px;
+                        width: rbf.preferred-width + 22px;
+                        border-radius: 15px;
+                        border-width: 1px;
+                        border-color: root.filtre-active > 0 || root.arata-filtre ? Tema.accent : Tema.linie;
+                        background: root.filtre-active > 0 || zbf.has-hover ? Tema.strat : transparent;
+                        rbf := HorizontalLayout {
+                            alignment: center;
+                            spacing: 6px;
+                            VerticalLayout {
+                                alignment: center;
+                                Path {
+                                    width: 14px; height: 14px; viewbox-width: 16; viewbox-height: 16;
+                                    commands: "M 2 3 L 14 3 M 4.5 8 L 11.5 8 M 7 13 L 9 13";
+                                    stroke: root.filtre-active > 0 ? Tema.accent-text : Tema.text-secundar; stroke-width: 1.5px; fill: transparent;
                                 }
-                                Text { text: "–"; font-family: Tema.font-mono; font-size: 12px; color: Tema.text-tert; vertical-alignment: center; }
-                                VerticalLayout {
-                                    alignment: center;
-                                    CampProcent {
-                                        valoare <=> root.scor-max;
-                                        schimbat(v) => { root.schimba-scorul(root.scor-min, v); }
-                                    }
-                                }
-                                Text { text: "%"; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-tert; vertical-alignment: center; }
                             }
+                            Text { text: Texte.filtre; font-family: Tema.font-ui; font-size: 12.5px; color: root.filtre-active > 0 ? Tema.accent-text : Tema.text-secundar; vertical-alignment: center; }
+                            if root.filtre-active > 0: Text { text: root.filtre-active; font-family: Tema.font-mono; font-size: 12px; font-weight: 500; color: Tema.accent-text; vertical-alignment: center; }
                         }
-                    }
-                    // „Reset filter": inapoi la Modificate, Similar crescator
-                    VerticalLayout {
-                        alignment: center;
-                        Rectangle {
-                            height: 30px;
-                            width: rf.preferred-width + 24px;
-                            border-radius: 15px;
-                            border-width: 1px;
-                            border-color: zrf.has-hover ? Tema.accent : Tema.linie;
-                            background: zrf.pressed ? Tema.apasat : zrf.has-hover ? Tema.strat : transparent;
-                            animate background, border-color { duration: 90ms; }
-                            rf := Text { text: Texte.reseteaza-filtrele; font-family: Tema.font-ui; font-size: 12.5px; font-weight: 500; color: zrf.has-hover ? Tema.accent-text : Tema.text-secundar; vertical-alignment: center; }
-                            zrf := ZonaSfat {
-                                mouse-cursor: pointer;
-                                sfat: Texte.sfat-reseteaza-filtrele;
-                                clicked => { root.reseteaza-filtrele(); }
-                            }
-                        }
+                        zbf := TouchArea { mouse-cursor: pointer; clicked => { root.arata-filtre = !root.arata-filtre; } }
                     }
                 }
+                // filtrele active ca pastile; ce nu incape se taie, nu impinge
+                // actiunile peste margine. La 1024 raman doar in numarul de pe
+                // „Filtre".
+                Rectangle {
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    clip: true;
+                    if !root.lat-ing: HorizontalLayout {
+                        x: 0;
+                        width: self.preferred-width;
+                        spacing: 6px;
+                        if root.stare-activa >= 0: VerticalLayout { alignment: center; PastilaActiva { eticheta: Texte.eticheta-stare; valoare: root.stari[root.stare-activa]; scoate => { root.alege-starea(-1); } } }
+                        if root.impact-activ >= 0: VerticalLayout { alignment: center; PastilaActiva { eticheta: Texte.eticheta-impact; valoare: root.impacturi[root.impact-activ]; scoate => { root.alege-impactul(-1); } } }
+                        if root.operatie-activa >= 0: VerticalLayout { alignment: center; PastilaActiva { eticheta: Texte.eticheta-operatie; valoare: root.operatii[root.operatie-activa]; scoate => { root.alege-operatia(-1); } } }
+                        if root.creat-activ >= 0: VerticalLayout { alignment: center; PastilaActiva { eticheta: Texte.eticheta-creat; valoare: root.perioade-creat[root.creat-activ]; scoate => { root.alege-creat(-1); } } }
+                        if root.modificat-activ >= 0: VerticalLayout { alignment: center; PastilaActiva { eticheta: Texte.eticheta-modificat; valoare: root.perioade-modificat[root.modificat-activ]; scoate => { root.alege-modificat(-1); } } }
+                        if root.scor-filtrat: VerticalLayout { alignment: center; PastilaActiva { eticheta: Texte.similar; valoare: root.scor-min + "–" + root.scor-max + "%"; scoate => { root.scor-min = "0"; root.scor-max = "100"; root.schimba-scorul("0", "100"); } } } // text-permis: interval
+                    }
                 }
-                g-plan := HorizontalLayout {
-                    width: self.preferred-width;
-                    x: bara.width - 16px - self.preferred-width;
-                    // langa cautare daca incape, altfel pe randul de sub ea;
-                    // filtrele vin dupa (`y-filtre`)
-                    y: bara.b-cp ? bara.y-b : bara.y-b + bara.rand;
-                    height: bara.rand;
+                if root.mesaj-csv != "": Text {
+                    max-width: 260px;
+                    text: root.mesaj-csv;
+                    font-family: Tema.font-ui;
+                    font-size: 12px;
+                    color: Tema.text-secundar;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    ButonActiune {
+                        text: root.lat-ing ? "" : Texte.harta-titlu;
+                        tasta: root.lat-med ? "" : Texte.tasta-harta;
+                        sfat: Texte.harta-titlu + "  " + Texte.tasta-harta;
+                        pictograma: "M 2 2 L 7 2 L 7 7 L 2 7 Z M 9 2 L 14 2 L 14 7 L 9 7 Z M 2 9 L 7 9 L 7 14 L 2 14 Z M 9 9 L 14 9 L 14 14 L 9 14 Z";
+                        apasat => { root.deschide-harta(); }
+                    }
+                }
+                if !root.recompara-ruleaza: VerticalLayout {
+                    alignment: center;
+                    ButonActiune {
+                        text: root.lat-ing ? "" : Texte.recompara;
+                        sfat: Texte.recompara;
+                        pictograma: "M 13 8 A 5 5 0 1 1 11.5 4.4 M 13 2.5 L 13 5.5 L 10 5.5";
+                        apasat => { root.recompara(); }
+                    }
+                }
+                // cat ruleaza recompararea: ce se citeste, cat, si Opreste, pe
+                // locul butonului; lista de dedesubt ramane cea de dinainte
+                if root.recompara-ruleaza: HorizontalLayout {
                     spacing: 8px;
                     VerticalLayout {
                         alignment: center;
-                        MeniuPlan { alege(cu) => { root.pune-vizibilele-in-plan(cu); } }
+                        spacing: 5px;
+                        width: root.lat-ing ? 150px : 220px;
+                        Text { text: root.recompara-text; font-family: Tema.font-ui; font-size: 12px; color: Tema.text-secundar; overflow: elide; }
+                        Rectangle {
+                            height: 3px;
+                            border-radius: 1.5px;
+                            background: Tema.strat;
+                            Rectangle { x: 0; width: parent.width * Math.max(0.02, root.recompara-fractie); border-radius: 1.5px; background: Tema.accent; }
+                        }
                     }
-                    VerticalLayout { alignment: center; Buton { text: Texte.export-csv; apasat => { root.exporta-csv(); } } }
-                    if root.mesaj-csv != "": VerticalLayout {
-                        alignment: center;
-                        Text { text: root.mesaj-csv; font-family: Tema.font-ui; font-size: 12px; color: Tema.text-secundar; overflow: elide; }
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        ButonPrincipal {
-                            text: Texte.deploy-paranteza + root.numar-deploy + ")";
-                            activ: root.numar-deploy != "0";
-                            apasat => { root.deschide-deploy(); }
+                    VerticalLayout { alignment: center; Buton { text: Texte.opreste; apasat => { root.anuleaza-recompararea(); } } }
+                }
+                // „...": ce se foloseste o data pe sesiune
+                VerticalLayout {
+                    alignment: center;
+                    buton-mai := Rectangle {
+                        width: 32px;
+                        height: 32px;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Tema.linie;
+                        background: zmai.pressed ? Tema.apasat : zmai.has-hover ? Tema.linie : Tema.strat;
+                        HorizontalLayout {
+                            alignment: center;
+                            spacing: 3px;
+                            for i in 3: VerticalLayout { alignment: center; Rectangle { width: 3px; height: 3px; border-radius: 1.5px; background: Tema.text; } }
+                        }
+                        zmai := ZonaSfat { mouse-cursor: pointer; sfat: Texte.mai-multe-actiuni; clicked => { meniu-mai.show(); } }
+                        meniu-mai := PopupWindow {
+                            x: parent.width - 250px;
+                            y: parent.height + 6px;
+                            width: 250px;
+                            Rectangle {
+                                border-radius: 10px;
+                                border-width: 1px;
+                                border-color: Tema.linie;
+                                background: Tema.suprafata;
+                                drop-shadow-blur: 24px;
+                                drop-shadow-offset-y: 8px;
+                                drop-shadow-color: Tema.umbra-mica;
+                                VerticalLayout {
+                                    padding: 6px;
+                                    HorizontalLayout { padding-left: 10px; height: 26px; Text { text: Texte.toate-in-plan; font-family: Tema.font-ui; font-size: 11px; font-weight: 600; color: Tema.text-tert; vertical-alignment: center; } }
+                                    RandMeniu { text: Texte.fara-deployate; apasat => { root.pune-vizibilele-in-plan(false); } }
+                                    RandMeniu { text: Texte.include-deployate; apasat => { root.pune-vizibilele-in-plan(true); } }
+                                    Rectangle { height: 9px; Rectangle { height: 1px; background: Tema.linie; } }
+                                    RandMeniu { text: Texte.export-csv; apasat => { root.exporta-csv(); } }
+                                    Rectangle { height: 9px; Rectangle { height: 1px; background: Tema.linie; } }
+                                    RandMeniu { text: Texte.ajutor; tasta: Texte.tasta-ajutor; apasat => { root.arata-ajutorul = true; root.ajutor(); } }
+                                    RandMeniu { text: Texte.deconecteaza; apasat => { root.cere-deconectarea(); } }
+                                }
+                            }
                         }
                     }
                 }
             }
-            Rectangle { height: 10px; }
             // santul dintre zona de sus si lista: o muchie, fara directie
             separator-sus := Rectangle { height: 1px; background: Sapat.muchie; }
             if root.banda-script.length > 0 && !root.banda-ascunsa: Rectangle {
@@ -2085,6 +2134,99 @@ export component FereastraLista inherits Rectangle {
                         Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Stari.harta(root.bula-stare); }
                     }
                     Text { text: root.bula; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text; vertical-alignment: center; }
+                }
+            }
+        }
+    }
+
+    // ---- panoul „Filtre": peste lista, sub buton. Un clic in afara il
+    // inchide, ca si Esc. Meniurile din el sunt cele de dinainte de
+    // redesign, doar mutate aici (o data pe sesiune, nu la fiecare obiect).
+    if root.arata-filtre: Rectangle {
+        TouchArea { clicked => { root.arata-filtre = false; } }
+        panou-filtre := Rectangle {
+            x: Math.min(buton-filtre.absolute-position.x - root.absolute-position.x, root.width - self.width - 16px);
+            y: buton-filtre.absolute-position.y - root.absolute-position.y + buton-filtre.height + 8px;
+            width: 420px;
+            height: pf.preferred-height;
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: Tema.linie;
+            background: Tema.suprafata;
+            drop-shadow-blur: 24px;
+            drop-shadow-offset-y: 8px;
+            drop-shadow-color: Tema.umbra-mica;
+            TouchArea { }
+            pf := VerticalLayout {
+                padding: 16px;
+                spacing: 10px;
+                Text { text: Texte.filtre; font-family: Tema.font-ui; font-size: 13px; font-weight: 600; color: Tema.text; }
+                RandFiltru {
+                    eticheta: Texte.eticheta-stare;
+                    MeniuFiltru { eticheta: Texte.toate-starile; optiuni: root.stari; ales: root.stare-activa; alege(i) => { root.alege-starea(i); } }
+                    Rectangle { }
+                }
+                RandFiltru {
+                    eticheta: Texte.eticheta-impact;
+                    MeniuFiltru { eticheta: Texte.orice-impact; optiuni: root.impacturi; ales: root.impact-activ; alege(i) => { root.alege-impactul(i); } }
+                    Rectangle { }
+                }
+                RandFiltru {
+                    eticheta: Texte.eticheta-operatie;
+                    MeniuFiltru { eticheta: Texte.orice-operatie; optiuni: root.operatii; ales: root.operatie-activa; alege(i) => { root.alege-operatia(i); } }
+                    Rectangle { }
+                }
+                RandFiltru {
+                    eticheta: Texte.eticheta-creat;
+                    MeniuFiltru { eticheta: Texte.creat-oricand; optiuni: root.perioade-creat; ales: root.creat-activ; alege(i) => { root.alege-creat(i); } }
+                    Rectangle { }
+                }
+                RandFiltru {
+                    eticheta: Texte.eticheta-modificat;
+                    MeniuFiltru { eticheta: Texte.modificat-oricand; optiuni: root.perioade-modificat; ales: root.modificat-activ; alege(i) => { root.alege-modificat(i); } }
+                    Rectangle { }
+                }
+                // intervalul de similaritate (v3.4: min–max %)
+                RandFiltru {
+                    eticheta: Texte.similar;
+                    VerticalLayout {
+                        alignment: center;
+                        CampProcent {
+                            valoare <=> root.scor-min;
+                            schimbat(v) => { root.schimba-scorul(v, root.scor-max); }
+                        }
+                    }
+                    Text { text: "–"; font-family: Tema.font-mono; font-size: 12px; color: Tema.text-tert; vertical-alignment: center; } // text-permis: interval
+                    VerticalLayout {
+                        alignment: center;
+                        CampProcent {
+                            valoare <=> root.scor-max;
+                            schimbat(v) => { root.schimba-scorul(root.scor-min, v); }
+                        }
+                    }
+                    Text { text: "%"; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-tert; vertical-alignment: center; } // text-permis: unitate
+                    Rectangle { }
+                }
+                Rectangle { height: 1px; background: Tema.linie; }
+                HorizontalLayout {
+                    spacing: 10px;
+                    // „Reset filter": inapoi la Modificate, Similar crescator
+                    Rectangle {
+                        height: 30px;
+                        width: rf.preferred-width + 24px;
+                        border-radius: 15px;
+                        border-width: 1px;
+                        border-color: zrf.has-hover ? Tema.accent : Tema.linie;
+                        background: zrf.pressed ? Tema.apasat : zrf.has-hover ? Tema.strat : transparent;
+                        animate background, border-color { duration: 90ms; }
+                        rf := Text { text: Texte.reseteaza-filtrele; font-family: Tema.font-ui; font-size: 12.5px; font-weight: 500; color: zrf.has-hover ? Tema.accent-text : Tema.text-secundar; vertical-alignment: center; }
+                        zrf := ZonaSfat {
+                            mouse-cursor: pointer;
+                            sfat: Texte.sfat-reseteaza-filtrele;
+                            clicked => { root.reseteaza-filtrele(); }
+                        }
+                    }
+                    Text { text: root.numar-filtrate; font-family: Tema.font-ui; font-size: 12px; color: Tema.text-tert; vertical-alignment: center; horizontal-alignment: right; horizontal-stretch: 1; }
                 }
             }
         }

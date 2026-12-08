@@ -371,6 +371,20 @@ pub enum EcranAplicatie {
     Deploy,
 }
 
+impl EcranAplicatie {
+    /// Bara laterala se strange singura pe ecranul asta? Mereu in Editor si
+    /// Deploy (doua panouri de cod, planul); in Lista doar cand fereastra e
+    /// ingusta (sub 1200 px logici, redesign-ul A: la 1024 tabelul si
+    /// panoul de detalii n-au loc langa bara lata).
+    pub fn bara_stransa(self, fereastra_ingusta: bool) -> bool {
+        match self {
+            EcranAplicatie::Editor | EcranAplicatie::Deploy => true,
+            EcranAplicatie::Lista => fereastra_ingusta,
+            _ => false,
+        }
+    }
+}
+
 /// Ce s-a intamplat cu compararea care rula, la o bataie de ceas.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Progres {
@@ -1940,6 +1954,18 @@ mod teste {
     use std::path::PathBuf;
 
     /// Douazeci de clicuri in doua secunde = o singura scriere, dupa ultimul.
+    #[test]
+    fn bara_se_strange_in_lista_doar_pe_fereastra_ingusta() {
+        use EcranAplicatie::*;
+        assert!(Editor.bara_stransa(false) && Deploy.bara_stransa(false));
+        assert!(!Lista.bara_stransa(false), "lista lata: bara lata");
+        assert!(Lista.bara_stransa(true), "lista la 1024: bara stransa");
+        assert!(
+            !Conectare.bara_stransa(true),
+            "conectarea ramane cu bara lata"
+        );
+    }
+
     #[test]
     fn salvarea_amanata_grupeaza_clicurile_rapide() {
         use std::time::{Duration, Instant};

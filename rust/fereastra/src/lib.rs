@@ -1994,6 +1994,16 @@ pub fn incarca_lista(ui: &FereastraLista, antet: &AntetLista, lista: &model_list
     );
     let (nerevizuite, vizibile) = lista.rezumat_vizibile();
     ui.set_rezumat_lista(format!("{nerevizuite} {} {vizibile}", t.get_nerevizuite_din()).into());
+    // panoul de filtre: cate obiecte trec de filtre, din cate sunt
+    ui.set_numar_filtrate(
+        format!(
+            "{vizibile} {} {} {}",
+            t.get_din(),
+            lista.obiecte().len(),
+            t.get_din_obiecte()
+        )
+        .into(),
+    );
     ui.set_coloana_sortata(cod_ordine(lista.ordine()));
     ui.set_sens_descrescator(lista.descrescator());
     ui.set_stari(ModelRc::new(VecModel::from(
@@ -3597,6 +3607,71 @@ mod teste {
                 );
             }
         }
+    }
+
+    /// Antetul listei (redesign-ul A) incape la 1024, 1366 si 1440: „..."
+    /// (ultimul de pe randul 2) se termina inainte de marginea ferestrei.
+    /// Iar „Filtre" se apasa cu mouse-ul: deschide panoul, un clic in afara
+    /// il inchide, Esc la fel.
+    #[test]
+    fn antetul_listei_incape_si_filtrele_se_deschid_cu_mouse_ul() {
+        use slint::platform::{Key, PointerEventButton, WindowEvent};
+        use slint::LogicalPosition;
+        let w = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        let _ = slint::platform::set_platform(Box::new(Platforma(w.clone())));
+        let ui = fereastra_lista();
+        incarca_lista(&ui, &antet_lista(), &lista_de_proba());
+        ui.show().expect("fereastra se arata");
+        let deseneaza = |latime: u32, inaltime: u32| {
+            w.request_redraw();
+            let mut buf = vec![
+                slint::platform::software_renderer::PremultipliedRgbaColor::default();
+                (latime * inaltime) as usize
+            ];
+            w.draw_if_needed(|rd| {
+                rd.render(&mut buf, latime as usize);
+            });
+        };
+        for (latime, inaltime) in [(1024u32, 768u32), (1366, 768), (1440, 900)] {
+            ui.window()
+                .set_size(slint::PhysicalSize::new(latime, inaltime));
+            deseneaza(latime, inaltime);
+            let capat = ui.get_capat_antet();
+            assert!(
+                capat > 0.0 && capat <= latime as f32,
+                "{latime}x{inaltime}: antetul se termina la {capat} px"
+            );
+        }
+        let clic = |x: f32, y: f32| {
+            let position = LogicalPosition::new(x, y);
+            ui.window()
+                .dispatch_event(WindowEvent::PointerMoved { position });
+            ui.window().dispatch_event(WindowEvent::PointerPressed {
+                position,
+                button: PointerEventButton::Left,
+            });
+            ui.window().dispatch_event(WindowEvent::PointerReleased {
+                position,
+                button: PointerEventButton::Left,
+            });
+        };
+        assert_eq!(ui.get_filtre_active(), 0, "fara filtre la pornire");
+        clic(ui.get_x_filtre() + 10.0, ui.get_y_filtre() + 10.0);
+        assert!(ui.get_arata_filtre(), "clicul pe „Filtre\" deschide panoul");
+        deseneaza(1440, 900);
+        clic(20.0, 880.0);
+        assert!(!ui.get_arata_filtre(), "clicul in afara il inchide");
+        clic(ui.get_x_filtre() + 10.0, ui.get_y_filtre() + 10.0);
+        assert!(ui.get_arata_filtre());
+        ui.window().dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Escape.into(),
+        });
+        assert!(!ui.get_arata_filtre(), "Esc il inchide");
+
+        // un filtru activ se numara pe buton
+        ui.set_impact_activ(1);
+        ui.set_scor_min("40".into());
+        assert_eq!(ui.get_filtre_active(), 2);
     }
 
     /// actiunile lor, prin mouse si tastatura adevarate (nu prin `invoke_`):
@@ -6435,14 +6510,14 @@ mod teste {
         tasta(Key::Escape.into());
         assert!(!ui.get_arata_harta(), "Esc inchide harta");
 
-        // butonul din bara: primul buton din dreapta progresului. Randul e
-        // primul din ecran: lista nu mai are antet propriu (bara laterala
-        // poarta marca si bazele), deci banda incepe de sus.
+        // butonul din bara: pe randul al doilea al antetului (redesign-ul
+        // A): randul filelor are 44 px + muchia, randul cautarii 52, deci
+        // mijlocul lui e la ~71 px.
         let x = (600..1440)
             .step_by(4)
             .map(|x| x as f32)
             .find(|&x| {
-                clic(x, 6.0 + 22.0);
+                clic(x, 45.0 + 26.0);
                 ui.get_arata_harta()
             })
             .expect("butonul Harta raspunde la clic");

@@ -393,6 +393,11 @@ pub fn shell_slint(
     s.push_str("    callback deschide-bara();\n");
     s.push_str("    callback inchide-bara();\n");
     s.push_str("    callback comuta-latimea-barii();\n");
+    // fereastra sub 1200 px logici: lista isi strange bara singura, ca in
+    // Editor si Deploy (redesign-ul A, Mihai 2026-12-08). Se anunta doar la
+    // trecerea pragului, nu la fiecare pixel de redimensionare.
+    s.push_str("    out property <bool> ingusta;\n");
+    s.push_str("    callback ingustare-schimbata();\n");
     // Fara categorii bara n-are ce arata, deci nu ocupa nimic: asa ecranele
     // raman la toata latimea in harness-urile de test si in capturile de
     // ecran singur, iar in aplicatie bara apare pentru ca lista vine de la
@@ -456,7 +461,7 @@ pub fn shell_slint(
     s.push_str("    MonitorCadre { x: 0; y: 0; width: root.width; height: root.height; }\n");
     // o fereastra redimensionata muta totul de sub mouse: sfatul ar ramane
     // pe locul vechi, cu textul altui rand (2026-11-25)
-    s.push_str("    changed width => { Sfat.goleste(); }\n");
+    s.push_str("    changed width => {\n        Sfat.goleste();\n        if ((self.width < 1200px) != root.ingusta) { root.ingusta = self.width < 1200px; root.ingustare-schimbata(); }\n    }\n");
     s.push_str("    changed height => { Sfat.goleste(); }\n");
     // tastele merg pe ecranul vizibil; un sfat ramas de pe ecranul vechi pleaca
     s.push_str("    changed ecran => {\n        Sfat.goleste();\n");

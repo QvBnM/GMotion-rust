@@ -2,7 +2,7 @@
 //! adevarata dintr-un instantaneu.
 //!
 //!   cargo run --release -p gmotion-app --example captura_lista -- \
-//!       instantaneu.json SURSA BAZE iesire.png [schema.obiect-selectat] [--tema intunecat|luminos] [--limba ro|en] [--toate] [--latime 960] [--inaltime 900] [--harta] [--recompara] [--despre]
+//!       instantaneu.json SURSA BAZE iesire.png [schema.obiect-selectat] [--tema intunecat|luminos] [--limba ro|en] [--toate] [--latime 960] [--inaltime 900] [--harta] [--recompara] [--despre] [--panou-filtre]
 //!
 //! `BAZE` poate fi o lista separata prin virgula: asa se fotografiaza si
 //! coloana „Baza".
@@ -147,7 +147,8 @@ fn main() {
         ap.set_zone_bara(lucru);
         ap.set_zone_bara_jos(jos);
         ap.set_zona_activa(modul::NUME.into());
-        ap.set_bara_lata(true);
+        // aceeasi regula ca aplicatia: sub 1200 px lista isi strange bara
+        ap.set_bara_lata(!gmotion_app::stare::EcranAplicatie::Lista.bara_stransa(w < 1200));
         ap.set_sfera_bara(gmotion_fereastra::cer::sfera_stare(160, 0.09, true, true));
         ap.set_before_nume(a[2].clone().into());
         ap.set_after_nume(tinta_baza.clone().into());
@@ -194,6 +195,10 @@ fn main() {
         ui.set_recompara_ruleaza(true);
         ui.set_recompara_text("Citesc CharismaERP_Client2_Prod (3 din 4) · 0:07".into());
         ui.set_recompara_fractie(0.5);
+    }
+    // `--panou-filtre`: panoul „Filtre" deschis (redesign-ul A)
+    if a.iter().any(|x| x == "--panou-filtre") {
+        ui.set_arata_filtre(true);
     }
     // `--despre`: ecranul „Despre" (etapa 25)
     if a.iter().any(|x| x == "--despre") {
