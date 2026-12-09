@@ -223,6 +223,13 @@ export global Texte {
     in-out property <string> cauta-mic;
     in-out property <string> harta-tasta;
     in-out property <string> harta-titlu;
+    in-out property <string> intro-before;
+    in-out property <string> intro-tagline;
+    in-out property <string> intro-after;
+    in-out property <string> intro-construiesc;
+    in-out property <string> intro-citesc;
+    in-out property <string> intro-compar;
+    in-out property <string> intro-gata;
     in-out property <string> deploy-spre;
     in-out property <string> doar-scripturi-scurt;
     in-out property <string> planul;
@@ -1647,6 +1654,10 @@ export component BaraLaterala inherits Rectangle {
     // (si indicatorul conexiunii) si sfera noua dintre `g` si `Motion`
     in property <image> nucleu;
     in property <image> sfera-noua;
+    // finalul intro-ului: logo-ul iese din cadranul lui, desenat in Rust
+    // (`intro::logo_iesind`) peste capul barii; cat iese, dala nu se arata
+    in property <image> iesire;
+    in property <bool> iesire-activa;
     // mouse-ul a intrat pe dala / a iesit: nucleul se misca doar cat e acolo,
     // ca in repaus sa nu se redeseneze nimic (Mihai, 2026-12-08)
     callback marca-hover(bool);
@@ -1701,6 +1712,7 @@ export component BaraLaterala inherits Rectangle {
         Rectangle {
             height: 64px;
             dala := Rectangle {
+                visible: !root.iesire-activa;
                 x: root.cu-etichete ? 12px : 13px;
                 y: 13px;
                 width: root.cu-etichete ? rand-marca.preferred-width : 38px;
@@ -1929,6 +1941,14 @@ export component BaraLaterala inherits Rectangle {
             && peste.mouse-y >= dala.y && peste.mouse-y <= dala.y + dala.height
         : ta-dala.has-hover;
     changed hover-marca => { root.marca-hover(self.hover-marca); }
+    // logo-ul care iese din cadranul lui, la capatul intro-ului: peste tot,
+    // cu lumina din jurul lui (iese putin din bara)
+    if root.iesire-activa: Image {
+        x: 0; y: 0;
+        width: 260px; height: 110px;
+        source: root.iesire;
+        image-fit: fill;
+    }
 }
 
 export component EticRol inherits HorizontalLayout {

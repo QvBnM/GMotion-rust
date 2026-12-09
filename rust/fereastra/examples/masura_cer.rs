@@ -1,20 +1,14 @@
-//! Cat costa cerul pe fiecare cadru, in randare software.
+//! Cat costa un cadru al intrarii, in randare software, cap la cap.
 //!
-//! Primul criteriu al etapei 34: cifra decide varianta, nu invers. Masoara
-//! acelasi ecran de intrare in trei feluri:
-//!
-//!   1. fara cer        — doar fondul plin, ca pe ecranele de lucru
-//!   2. cer ca imagine  — o imagine facuta o data si desenata la fiecare cadru
-//!   3. cer refacut     — imaginea se genereaza din nou inaintea fiecarui cadru
-//!
-//! A treia nu e o varianta de folosit, e martorul: arata cat ar costa un cer
-//! care se misca.
+//! Intrarea D o deseneaza Rust (`intro::cadru`), iar Slint pune peste ea
+//! doar textele. Cifra care conteaza e suma: imaginea plus randarea Slint,
+//! la fiecare cadru din poveste. Peste 16 ms media, animatia sacadeaza.
 //!
 //!   cargo run --release -p gmotion-fereastra --example masura_cer [-- 1920 1080]
 use std::rc::Rc;
 use std::time::Instant;
 
-use gmotion_fereastra::{aplica_tema, FereastraIntrare};
+use gmotion_fereastra::{aplica_tema, intro, FereastraIntrare};
 use slint::platform::software_renderer::{
     MinimalSoftwareWindow, PremultipliedRgbaColor, RepaintBufferType, TargetPixel,
 };
@@ -43,74 +37,42 @@ fn main() {
     let ui = FereastraIntrare::new().expect("ecranul nu se creeaza");
     aplica_tema(&ui, gmotion_fereastra::Mod::default());
     gmotion_fereastra::aplica_limba(&ui, Default::default());
-    ui.set_sfera(gmotion_fereastra::cer::sfera(120, 0.09));
+    ui.set_activ(true);
     ui.show().expect("ecranul nu se arata");
     fereastra.set_size(slint::PhysicalSize::new(w, h));
 
     let mut buf = vec![PremultipliedRgbaColor::background(); (w * h) as usize];
-    let mut cadru = || {
-        let t = Instant::now();
+    let (mut imagine, mut slint_ms) = (Vec::new(), Vec::new());
+    let mut t = 0.0f32;
+    while t < intro::T_APLICATIE {
+        let p = Instant::now();
+        let c = intro::cadru(t, w as f32, h as f32, 1.0);
+        imagine.push(p.elapsed().as_secs_f64() * 1000.0);
+        ui.set_cadru(c.imagine);
+        ui.set_scara(c.texte.scara);
+        ui.set_x0(c.texte.x0);
+        ui.set_y0(c.texte.y0);
+        ui.set_alfa(c.texte.alfa);
+        ui.set_tagline(c.texte.tagline);
+        ui.set_stare(c.texte.stare);
+        let p = Instant::now();
         fereastra.request_redraw();
         fereastra.draw_if_needed(|r| {
             r.render(&mut buf, w as usize);
         });
-        t.elapsed().as_secs_f64() * 1000.0
-    };
-
-    // cat tine facerea cerului, o singura data
-    let t = Instant::now();
-    let imaginea = gmotion_fereastra::cer::cer(w, h);
-    let facerea = t.elapsed().as_secs_f64() * 1000.0;
-
-    // cat tine o sfera in timpul asamblarii: ea decide daca intrarea coace
-    // cadrele dinainte sau le deseneaza pe loc (etapa 34, pasul 3)
-    let mut sf = Vec::new();
-    for k in 0..20 {
-        let t = Instant::now();
-        let im = gmotion_fereastra::cer::sfera_asamblare(160, 0.09, true, true, k as f32 / 19.0);
-        sf.push(t.elapsed().as_secs_f64() * 1000.0);
-        std::hint::black_box(im);
+        slint_ms.push(p.elapsed().as_secs_f64() * 1000.0);
+        t += 0.1;
     }
-    let sfera_medie = sf.iter().sum::<f64>() / sf.len() as f64;
-
-    // si panglicile, care tin locul vechiului praf
-    let t = Instant::now();
-    std::hint::black_box(gmotion_fereastra::cer::panglici(w, h));
-    let panglici = t.elapsed().as_secs_f64() * 1000.0;
-
     println!("intrare {w}x{h}, randare software, profilul de compilare curent");
-    println!("facerea cerului (o data, la pornire si la redimensionare): {facerea:.1} ms");
-    println!("facerea panglicilor (o data, la fel): {panglici:.1} ms");
-    println!("o sfera de 160 px in asamblare (daca se deseneaza pe cadru): {sfera_medie:.1} ms");
-    println!();
-    println!(
-        "{:<22} {:>9} {:>9} {:>9}",
-        "varianta", "mediu", "p95", "maxim"
-    );
-
-    for varianta in 0..3 {
-        match varianta {
-            0 => ui.set_cer(slint::Image::default()),
-            _ => ui.set_cer(imaginea.clone()),
-        }
-        // doua cadre de incalzire: primul deseneaza tot, inclusiv fonturile
-        cadru();
-        cadru();
-        let n = 40;
-        let mut v: Vec<f64> = Vec::with_capacity(n);
-        for _ in 0..n {
-            if varianta == 2 {
-                ui.set_cer(gmotion_fereastra::cer::cer(w, h));
-            }
-            // fara o schimbare, Slint nu are ce redesena
-            ui.set_progres(if ui.get_progres() > 0.5 { 0.2 } else { 0.8 });
-            v.push(cadru());
-        }
+    println!("{:<18} {:>8} {:>8} {:>8}", "parte", "mediu", "p95", "maxim");
+    for (nume, mut v) in [("imaginea (Rust)", imagine), ("textele (Slint)", slint_ms)] {
+        // primul cadru face fondul: se raporteaza separat
+        let primul = v.remove(0);
         v.sort_by(f64::total_cmp);
+        let n = v.len();
         let mediu = v.iter().sum::<f64>() / n as f64;
-        let nume = ["fara cer", "cer ca imagine", "cer refacut la cadru"][varianta];
         println!(
-            "{nume:<22} {mediu:>8.1}  {:>8.1}  {:>8.1}",
+            "{nume:<18} {mediu:>7.1}  {:>7.1}  {:>7.1}   (primul cadru {primul:.1})",
             v[n * 95 / 100],
             v[n - 1]
         );

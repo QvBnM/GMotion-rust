@@ -4,11 +4,9 @@
 //!
 //!   cargo run --release -p gmotion-app --example captura_intrare -- \
 //!       /tmp [--latime 1440] [--inaltime 900] [--limba ro|en] [--tema intunecat|luminos]
-//!       [--film <secunde>]
+//!       [--t 1.0,3.0,13.4]
 //!
-//! `--film` scrie in plus `film-NN.png`, cate un cadru la 500 ms, atatea
-//! secunde cate i se cer: asa se vede daca animatiile ambientale chiar se
-//! misca. Ceasul animatiilor e cel adevarat, deci filmul tine exact atat.
+//! `--t` alege timpii (secunde de la pornire) la care se scrie intrarea.
 //!
 //! Zonele vin pe acelasi drum ca in aplicatie (`meniu::zone_ui`, pornit de la
 //! numele modulelor inregistrate): o captura care si-ar construi singura
@@ -70,15 +68,15 @@ fn main() {
     m.show().expect("intrarea nu se arata");
     fereastra.set_size(slint::PhysicalSize::new(w, h));
 
-    let cer = gmotion_fereastra::cer::cer(w, h);
-    m.set_cer(cer.clone());
-    c.set_cer(cer);
-    m.set_sfera(gmotion_fereastra::cer::sfera(160, 0.09));
-    m.set_panglici(gmotion_fereastra::cer::panglici(w, h));
-    m.set_stea(gmotion_fereastra::cer::stea(210));
-    // capturile arata intrarea asa cum o vede cineva care se uita la ea:
-    // straturile care se misca exista doar cat ecranul e activ
+    c.set_cer(gmotion_fereastra::cer::cer(w, h));
     m.set_activ(true);
+    {
+        use gmotion_fereastra::intro::CULORI;
+        let cul = |i: usize| slint::Color::from_rgb_u8(CULORI[i][0], CULORI[i][1], CULORI[i][2]);
+        m.set_c_before(cul(0));
+        m.set_c_after(cul(1));
+        m.set_c_tert(cul(2));
+    }
 
     let meniu = Meniu::nou(&[modul::NUME]);
 
@@ -111,16 +109,6 @@ fn main() {
         image::save_buffer(&cale, &pixeli, w, h, image::ColorType::Rgba8).expect("PNG-ul se scrie");
         println!("{} {w}x{h}", cale.display());
     };
-    // al treilea pas din cinci, ca bara de progres sa aiba ce arata
-    m.set_progres(0.6);
-    m.set_pas(
-        format!(
-            "{}  \u{00b7}  4 ms",
-            gmotion_fereastra::texte::pas_pornire("sesiuni", limba)
-        )
-        .into(),
-    );
-
     // zonele vin pe acelasi drum ca in aplicatie (`meniu::zone_ui`): o
     // captura care si-ar construi singura randurile ar putea arata altceva
     let (lucru, jos) = gmotion_app::meniu::zone_ui(&meniu, limba, &[]);
@@ -165,29 +153,57 @@ fn main() {
         }
     };
 
-    // intrarea, in cei trei timpi ai machetei (`?faza=0,1,2`): nucleul
-    // singur, celulele care vin, marca intreaga
-    for (nume, asamblare, progres) in [
-        ("intrare-faza0.png", 0.30f32, 0.0f32),
-        ("intrare-faza1.png", 0.74, 0.6),
-        ("intrare-faza2.png", 1.0, 1.0),
-    ] {
-        m.aplicatie().set_ecran(FereastraIntrare::ECRAN);
-        m.set_aparitie(asamblare);
-        m.set_progres(progres);
-        m.set_sfera(gmotion_fereastra::cer::sfera_asamblare(
-            160, 0.09, true, true, asamblare,
-        ));
-        desen(&mut buf, 6);
-        scrie(&buf, nume);
+    // intrarea D: cadrele Rust plus textele Slint, la timpii din foile de
+    // comparatie cu macheta (`capturi/intro-cadre.png`)
+    let pune_cadru = |t: f32| {
+        let k = gmotion_fereastra::intro::cadru(t, w as f32, h as f32, 1.0);
+        m.set_cadru(k.imagine);
+        m.set_scara(k.texte.scara);
+        m.set_x0(k.texte.x0);
+        m.set_y0(k.texte.y0);
+        m.set_alfa(k.texte.alfa);
+        m.set_tagline(k.texte.tagline);
+        m.set_stare(k.texte.stare);
+    };
+    let timpi: Vec<f32> = argument("--t")
+        .map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect())
+        .unwrap_or_else(|| vec![1.0, 3.0, 5.6, 8.4, 10.0, 11.6, 12.4, 13.4, 14.0]);
+    m.aplicatie().set_ecran(FereastraIntrare::ECRAN);
+    for t in &timpi {
+        pune_cadru(*t);
+        desen(&mut buf, 1);
+        scrie(&buf, &format!("intro-{:05.2}.png", t));
     }
-    m.set_aparitie(1.0);
-    m.set_sfera(gmotion_fereastra::cer::sfera(160, 0.09));
-    m.set_progres(0.6);
+    // iesirea in bara: aplicatia pe ecranul de lucru, logo-ul crescand din
+    // dala, lata si stransa
+    {
+        use gmotion_fereastra::intro;
+        let a = m.aplicatie();
+        a.set_ecran(0);
+        for lata in [true, false] {
+            a.set_bara_lata(lata);
+            for dt in [0.05f32, 0.2, 0.4, 0.7] {
+                let t = intro::T_APLICATIE + dt;
+                let (sc, lum) = intro::iesire_in_bara(t);
+                a.set_iesire_marca(intro::logo_iesind(lata, 1.0, sc, lum, true, false));
+                a.set_iesire_marca_activa(true);
+                desen(&mut buf, 1);
+                scrie(
+                    &buf,
+                    &format!(
+                        "iesire-{}-{:.2}.png",
+                        if lata { "lata" } else { "stransa" },
+                        dt
+                    ),
+                );
+            }
+        }
+        a.set_iesire_marca_activa(false);
+        a.set_bara_lata(true);
+    }
 
     // intrarea, apoi fiecare stare a barii pe un ecran de lucru
     for (nume, ecran, lata, deschisa) in [
-        ("intrare.png", FereastraIntrare::ECRAN, true, false),
         ("bara-lata.png", 0, true, false),
         ("bara-stransa.png", 0, false, false),
         ("bara-deschisa.png", 0, false, true),
@@ -228,24 +244,5 @@ fn main() {
         }
         g.set_disponibila(false);
         a.set_bara_lata(true);
-    }
-
-    // filmul: intrarea, cadru la fiecare 500 ms
-    if let Some(sec) = argument("--film").and_then(|s| s.parse::<u32>().ok()) {
-        m.aplicatie().set_ecran(FereastraIntrare::ECRAN);
-        // steaua trece la 17 s in aplicatie; in film o cerem la 3 s, altfel
-        // un film scurt n-ar prinde-o si n-am sti daca se deseneaza
-        m.set_stea_la(3000);
-        for i in 0..sec * 2 {
-            for _ in 0..10 {
-                slint::platform::update_timers_and_animations();
-                fereastra.request_redraw();
-                fereastra.draw_if_needed(|r| {
-                    r.render(&mut buf, w as usize);
-                });
-                std::thread::sleep(std::time::Duration::from_millis(50));
-            }
-            scrie(&buf, &format!("film-{i:02}.png"));
-        }
     }
 }

@@ -1,16 +1,13 @@
-// Intrarea aplicatiei: marca mare pe cer, cu pasii de pornire dedesubt.
-// Se arata o data pe sesiune si se sare cu orice tasta sau clic; dupa ea se
-// intra direct intr-o zona, fiindca meniul de pe tot ecranul s-a scos
-// (Mihai, 2026-12-05). Nicio data din baza pe ecranul asta — de-aia isi
-// poate permite decorul, spre deosebire de ecranele de lucru (JURNAL.md,
-// 2026-11-28).
+// Intrarea aplicatiei: intro-ul D (etapa 43). Animatia e o imagine pe
+// cadru, desenata in Rust (`fereastra::intro`); aici se pun doar textele
+// pentru om de sub logo (tagline-ul, starea, indicatia de sarit), din
+// `Texte`, la locul si marimea pe care le spune intro-ul. Se arata o data pe
+// sesiune si se sare cu orice tasta sau clic.
 //
-// Se strica astfel: cerul se deseneaza din elemente si se plateste la
-// fiecare cadru, in loc sa fie o imagine facuta o data (`fereastra::cer`).
+// Se strica astfel: textele nu stau unde le pune macheta (scara sau
+// originea primite gresit), sau ecranul cere cadre si cand nu e pe ecran.
 
-import { Texte, Tema, Spatiu, Marca } from "comune.slint";
-
-
+import { Texte, Tema } from "comune.slint";
 
 export component FereastraIntrare inherits Rectangle {
     out property <string> titlu: "gmotion"; // text-permis: marca
@@ -18,156 +15,101 @@ export component FereastraIntrare inherits Rectangle {
     preferred-height: 900px;
     min-width: 900px;
     min-height: 560px;
-    background: Spatiu.rand;
-
-    // cerul si sfera, facute in Rust (`fereastra::cer`) si puse aici
-    in property <image> cer;
-    in property <image> sfera;
-    // straturile de deasupra cerului: panglicile (fundalul cerut de macheta)
-    // si steaua cazatoare. Tot imagini facute o data in Rust: ce se schimba
-    // pe cadru e doar pozitia lor.
-    in property <image> panglici;
-    in property <image> stea;
-    // cat de rar trece steaua. Capturile o cer mai des, ca sa o prinda intr-un
-    // film scurt: cu 17 s, un film de 20 s o rateaza intre cadre.
-    in property <duration> stea-la: 17s;
-    // Intrarea e pe ecran. **Animatiile ambientale exista numai cat e adevarat**:
-    // shell-ul tine toate ecranele in arbore (doar le stinge), iar o legatura
-    // la `animation-tick()` face aplicatia sa deseneze in fiecare cadru, pe
-    // orice ecran — pe RDP, fara placa video, exact ce nu vrem. `if` scoate
-    // straturile din arbore si ceasul nu mai are cine sa-l ceara.
+    // Intrarea e pe ecran (shell-ul tine toate ecranele in arbore).
     in property <bool> activ;
-    // ceasul ambiental, in milisecunde de la pornire. Nu se citeste direct:
-    // mai jos e impartit pe perioade.
-    property <float> ceas: root.activ ? animation-tick() / 1ms : 0;
-    // respiratia haloului sferei: 0..1, perioada 5,2 s
-    property <float> puls: root.activ
-        ? (1 + sin(root.ceas / 5200 * 360deg)) / 2
-        : 0;
-    // 0..1, cat din pasii de pornire s-au aratat
-    in property <float> progres;
-    // 0..1, cat s-a asamblat marca. Sfera vine gata asamblata din Rust
-    // (`cer::sfera_asamblare`); aici se aprind in jurul ei celelalte parti.
-    in property <float> aparitie: 1.0;
-    // ce pas s-a facut ultima data, cu durata lui adevarata
-    in property <string> pas;
+    // cadrul de acum, la pixelii fizici ai ferestrei
+    in property <image> cadru;
+    // unde si cat de mari sunt textele: un pixel al machetei (1440 x 900)
+    // inseamna `scara` pixeli logici, cu originea machetei in `x0`, `y0`
+    in property <float> scara: 1;
+    in property <length> x0;
+    in property <length> y0;
+    // cat se vad textele (se sting cand vine dala) si aparitia tagline-ului
+    in property <float> alfa: 1;
+    in property <float> tagline;
+    // 0 construiesc motorul, 1 citesc Before si After, 2 compar, 3 gata
+    in property <int> stare;
+    // culorile lumii intro-ului (chihlimbar = Before, turcoaz = After, textul
+    // tert), aceleasi ca in desenul din Rust: le pune Rust (`intro::CULORI`)
+    in property <color> c-before;
+    in property <color> c-after;
+    in property <color> c-tert;
     // orice tasta sau clic in timpul intrarii
     callback sari();
     public function intra() { taste.focus(); }
+
+    // Geist Mono: linia de baza e la 1,005 em sub marginea de sus a randului
+    property <length> mijloc: root.x0 + 720px * root.scara;
 
     Image {
         x: 0; y: 0;
         width: root.width;
         height: root.height;
-        source: root.cer;
+        source: root.cadru;
         image-fit: fill;
     }
 
-    // Panglicile: fundalul machetei, doua manunchiuri de fire care curg de
-    // la chihlimbar (Before) spre turcoaz (After). Imaginea e facuta o data
-    // in Rust; aici se leagana abia simtit, cativa pixeli, ca sa nu stea
-    // moarta. **Nu deriva**: degradeul spune care capat e Before si care
-    // After, iar plimbarea lui ar sterge tocmai asta.
-    if root.activ: Image {
-        source: root.panglici;
-        // desenata cu o margine de 9 px de jur imprejur, ca leganarea sa nu
-        // scoata la iveala muchia imaginii
-        x: -9px + 6px * sin(root.ceas / 21000 * 360deg);
-        y: -9px + 5px * sin(root.ceas / 34000 * 360deg);
-        width: root.width + 18px;
-        height: root.height + 18px;
-        image-fit: fill;
-        opacity: 0.9;
-    }
-
-    // Steaua cazatoare: o data la 17 s, o traversare de 1,1 s pe diagonala.
-    // Deocamdata pe ceas; cand firul de fundal va avea lucrari (etapa 34,
-    // pasul 7), steaua se leaga de o lucrare terminata, nu de cronometru.
-    // Trece **pe deasupra**, prin banda goala de sus, nu peste marca: peste
-    // text arata ca o zgarietura, nu ca o stea (vazut in film, 2026-12-04).
-    // De-aia si dunga e intinsa, mai culcata decat la 45 de grade.
-    if root.activ: Image {
-        property <float> faza: min(mod(root.ceas, root.stea-la / 1ms) / 1100, 1.0);
-        source: root.stea;
-        width: 320px;
-        height: 104px;
-        image-fit: fill;
-        x: root.width * (0.08 + 0.80 * self.faza) - self.width / 2;
-        y: marca.y * (0.10 + 0.42 * self.faza);
-        // se aprinde repede, se stinge lung, si dispare intre traversari
-        opacity: self.faza >= 1.0
-            ? 0
-            : min(self.faza / 0.10, (1.0 - self.faza) / 0.45);
-    }
-
-    // Marca, mare, in mijlocul ecranului. Cand intrarea se termina, ecranul
-    // se stinge si bara laterala isi ia marca mica — nu se mai muta aceeasi
-    // (meniul de pe tot ecranul s-a scos, 2026-12-05).
-    marca := Marca {
-        sfera: root.sfera;
-        puls: root.puls;
-        aparitie: root.aparitie;
-        marime: 88px;
+    // tagline-ul, in trei culori: before // motor de diferente t-sql // after
+    HorizontalLayout {
+        property <length> marime: 10px * root.scara;
         width: self.preferred-width;
-        height: self.preferred-height;
-        x: (root.width - self.width) / 2;
-        y: root.height / 2 - self.height / 2 - 34px;
-    }
-
-    // tagline-ul de sub marca: ce face aplicatia, scris ca un antet de
-    // fisier sql.
-    tagline := Text {
-        x: 0;
-        y: marca.y + marca.height + 10px;
-        width: root.width;
-        horizontal-alignment: center;
-        text: Texte.meniu-tagline;
-        font-family: Tema.font-mono;
-        font-size: 9.5px;
-        letter-spacing: 1.4px;
-        color: Spatiu.text-tert;
-        opacity: 0.85;
-    }
-
-    // pasii de pornire, sub marca
-    VerticalLayout {
-        x: (root.width - self.width) / 2;
-        y: tagline.y + tagline.height + 26px;
-        width: min(360px, root.width * 0.5);
-        height: self.preferred-height;
-        spacing: 9px;
-        Rectangle {
-            height: 2px;
-            background: Spatiu.linie;
-            Rectangle {
-                x: 0;
-                width: parent.width * root.progres;
-                height: parent.height;
-                background: Spatiu.accent;
-                animate width { duration: 220ms; easing: ease-out; }
-            }
+        x: root.mijloc - self.preferred-width / 2;
+        y: root.y0 + (550.8px + (1 - root.tagline) * 6px) * root.scara - 1.005 * self.marime;
+        height: self.marime * 1.3;
+        opacity: root.alfa;
+        Text {
+            text: Texte.intro-before;
+            font-family: Tema.font-mono;
+            font-size: parent.marime;
+            letter-spacing: 1.6px * root.scara;
+            color: root.c-before;
+            opacity: root.tagline * 0.95;
         }
         Text {
-            text: root.pas;
+            text: Texte.intro-tagline;
             font-family: Tema.font-mono;
-            font-size: 10.5px;
-            letter-spacing: 1.8px;
-            color: Spatiu.text-tert;
-            horizontal-alignment: center;
+            font-size: parent.marime;
+            letter-spacing: 1.6px * root.scara;
+            color: root.c-tert;
+            opacity: root.tagline * 0.8;
+        }
+        Text {
+            text: Texte.intro-after;
+            font-family: Tema.font-mono;
+            font-size: parent.marime;
+            letter-spacing: 1.6px * root.scara;
+            color: root.c-after;
+            opacity: root.tagline * 0.95;
         }
     }
 
-    // in intrare, indicatia „orice tasta sare peste", jos pe mijloc
+    // starea, sub bara de progres (bara o deseneaza Rust)
     Text {
-        x: 0;
-        y: root.height - self.preferred-height - 22px;
-        width: root.width;
-        horizontal-alignment: center;
+        property <length> marime: 10.5px * root.scara;
+        x: root.mijloc - self.preferred-width / 2;
+        y: root.y0 + 594.8px * root.scara - 1.005 * self.marime;
+        text: root.stare == 0 ? Texte.intro-construiesc
+            : root.stare == 1 ? Texte.intro-citesc
+            : root.stare == 2 ? Texte.intro-compar
+            : Texte.intro-gata;
+        font-family: Tema.font-mono;
+        font-size: self.marime;
+        letter-spacing: 1.8px * root.scara;
+        color: root.c-tert;
+        opacity: 0.9 * root.alfa;
+    }
+
+    // orice tasta sare peste, jos pe mijloc
+    Text {
+        property <length> marime: 10.5px * root.scara;
+        x: root.mijloc - self.preferred-width / 2;
+        y: root.y0 + 878px * root.scara - 1.005 * self.marime;
         text: Texte.meniu-sari;
         font-family: Tema.font-mono;
-        font-size: 10.5px;
-        letter-spacing: 1.6px;
-        color: Spatiu.text-tert;
+        font-size: self.marime;
+        letter-spacing: 1.8px * root.scara;
+        color: root.c-tert;
+        opacity: 0.55 * root.alfa;
     }
 
     // un clic oriunde sare peste intrare

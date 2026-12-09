@@ -382,19 +382,6 @@ fn scrie_jurnalul(text: &str) -> Result<std::path::PathBuf, String> {
     Ok(cale)
 }
 
-/// Cat tine un pas al intrarii. Pasii de pornire sunt masurati adevarat si
-/// sunt putini (sub 10 ms cu totii), deci intrarea ar trece inainte sa apuce
-/// cineva sa o vada. Nu umflam pasii — ei raman cat au tinut — ci lasam
-/// intrarea pe ecran cel putin [`MINIM_INTRARE_MS`], impartit la cati pasi
-/// sunt. Oricum se sare cu orice tasta sau clic.
-fn pas_intrare_ms(pasi: usize) -> u64 {
-    MINIM_INTRARE_MS.div_ceil(pasi.max(1) as u64).max(190)
-}
-
-/// Cat sta intrarea pe ecran, cel putin. Sub o secunda logo-ul apare si
-/// dispare, si pornirea pare o clipire (Mihai, 2026-12-07).
-const MINIM_INTRARE_MS: u64 = 1100;
-
 /// Pasul actualizarii ca numere pentru bara de progres: cati pasi s-au
 /// terminat, din cati, si numele fisierului de acum (`None` la final).
 /// Descarcarea e prima jumatate a drumului, inlocuirea a doua.
@@ -462,12 +449,10 @@ fn ruleaza() -> Result<(), String> {
         tracing::error!(target: "gmotion::app", cadere = %info, "aplicatia a cazut");
         vechi(info);
     }));
-    // Pasii de pornire, cu duratele lor adevarate: intrarea ii arata pe
-    // rand. Nu sunt inventati si nu se umfla — daca pornirea tine 12 ms,
-    // atat scrie.
-    let mut pasi_pornire: Vec<(&'static str, u128)> = Vec::new();
-    let mut masoara = |nume: &'static str, t: std::time::Instant| {
-        pasi_pornire.push((nume, t.elapsed().as_millis()));
+    // Pasii de pornire, cu duratele lor adevarate, in jurnal: cand pornirea
+    // se simte lenta, de aici se vede care pas e de vina.
+    let masoara = |nume: &'static str, t: std::time::Instant| {
+        tracing::debug!(target: "gmotion::app", pas = nume, ms = t.elapsed().as_millis() as u64, "pornire");
     };
     masoara("jurnal", pornit_la);
     let t = std::time::Instant::now();
@@ -805,7 +790,6 @@ fn ruleaza() -> Result<(), String> {
         // cerul se face o data per marime de fereastra, nu pe cadru
         let cer_facut = Memorie::noua((0u32, 0u32));
         let marca_bara = marca_bara.clone();
-        let pasi_pornire = pasi_pornire.clone();
         let reface_actualizarea = reface_actualizarea.clone();
         move || {
             // o redesenare cheama uneori alta din interiorul ei: un `changed`
@@ -892,18 +876,7 @@ fn ruleaza() -> Result<(), String> {
             // zonelor care nu exista inca. Conectarea ramane exact ce era,
             // mai jos.
             if tinta == EcranAplicatie::Intrare {
-                asigura_cerul(&m_ui, &cu_ui, &cer_facut);
-                let n = pasi_pornire.len().max(1);
-                let facuti = s.meniu.pas().min(pasi_pornire.len());
-                m_ui.set_progres(facuti as f32 / n as f32);
-                let text = match facuti.checked_sub(1).and_then(|i| pasi_pornire.get(i)) {
-                    Some((id, ms)) => format!(
-                        "{}  \u{00b7}  {ms} ms",
-                        gmotion_fereastra::texte::pas_pornire(id, limba)
-                    ),
-                    None => String::new(),
-                };
-                m_ui.set_pas(text.into());
+                // intro-ul isi deseneaza singur cadrele (ceasul de mai jos)
                 arata(m_ui.aplicatie(), FereastraIntrare::ECRAN);
                 return;
             }
@@ -964,7 +937,7 @@ fn ruleaza() -> Result<(), String> {
                 marca_bara.scara(a.window().scale_factor());
             }
             if tinta == EcranAplicatie::Curand {
-                asigura_cerul(&m_ui, &cu_ui, &cer_facut);
+                asigura_cerul(&cu_ui, &cer_facut);
                 if let Some(z) = s.meniu.in_curand() {
                     let t = z.texte(limba);
                     cu_ui.set_nume(t.titlu.into());
@@ -2261,64 +2234,86 @@ fn ruleaza() -> Result<(), String> {
             });
         }};
     }
-    // intrarea: un pas la fiecare bataie, apoi meniul. Ceasul se opreste
-    // singur; `sari` il scurtcircuiteaza.
+    // Intro-ul D (`fereastra::intro`): un cadru la fiecare bataie cat e pe
+    // ecran. La `T_APLICATIE` ecranul aplicatiei apare pe loc, fara
+    // tranzitie, iar logo-ul iese in capul barii pana la `T_GATA`; apoi
+    // ceasul se opreste. Orice tasta sau clic sare direct la iesirea in bara.
     let ceas_intrare = Rc::new(slint::Timer::default());
-    let pas_intrare = std::time::Duration::from_millis(pas_intrare_ms(pasi_pornire.len()));
-    {
+    // s-a cerut saritul (tasta sau clic); ceasul il face la bataia urmatoare
+    let sari_intrarea = Rc::new(std::cell::Cell::new(false));
+    if stare.borrow().meniu.unde == gmotion_app::meniu::Pornire::Intrare {
+        let (m, a) = (meniu_ui.as_weak(), aplicatie.as_weak());
         let s = stare.clone();
         let d = deseneaza.clone();
-        let n = pasi_pornire.len();
         let ceas = ceas_intrare.clone();
+        let sari = sari_intrarea.clone();
+        let salt = std::cell::Cell::new(0f32);
         let c = ceas_intrare.clone();
-        c.start(slint::TimerMode::Repeated, pas_intrare, move || {
-            let mai_sunt = s.borrow_mut().meniu.bate(n);
-            if !mai_sunt {
-                ceas.stop();
-            }
-            d();
-        });
-    }
-    // Asamblarea marcii, in trei timpi, cat tin pasii de pornire: nucleul se
-    // aprinde, celulele vin din departare, carcasa se inchide peste ele
-    // (`cer::sfera_asamblare`). Sfera se deseneaza la fiecare bataie, nu se
-    // coc zeci de cadre inainte: una de 160 px tine sub o milisecunda
-    // (`masura_cer`), iar intrarea n-are altceva de desenat. La capat,
-    // ceasul se opreste si ramane sfera intreaga.
-    let ceas_marca = Rc::new(slint::Timer::default());
-    if stare.borrow().meniu.unde == gmotion_app::meniu::Pornire::Intrare {
-        let m = meniu_ui.as_weak();
-        let ceas = ceas_marca.clone();
-        let c = ceas_marca.clone();
         // Ceasul porneste la **prima bataie**, nu aici: intre `start` si
         // primul cadru trece crearea ferestrei, care pe Windows poate tine
-        // cateva sute de milisecunde. Masurata de aici, asamblarea era deja
-        // pe la jumatate cand aparea fereastra, si intrarea „trecea
-        // instant" (Mihai, 2026-12-07).
+        // cateva sute de milisecunde (Mihai, 2026-12-07).
         let inceput: std::cell::Cell<Option<std::time::Instant>> = std::cell::Cell::new(None);
-        let durata = pas_intrare.as_secs_f32() * pasi_pornire.len().max(1) as f32;
+        let [cb, ca, ct] =
+            gmotion_fereastra::intro::CULORI.map(|c| slint::Color::from_rgb_u8(c[0], c[1], c[2]));
+        if let Some(m) = m.upgrade() {
+            m.set_c_before(cb);
+            m.set_c_after(ca);
+            m.set_c_tert(ct);
+        }
         c.start(
             slint::TimerMode::Repeated,
-            std::time::Duration::from_millis(40),
+            std::time::Duration::from_millis(16),
             move || {
-                let Some(m) = m.upgrade() else {
+                let (Some(m), Some(a)) = (m.upgrade(), a.upgrade()) else {
                     ceas.stop();
                     return;
                 };
-                let t0 = match inceput.get() {
-                    Some(t) => t,
-                    None => {
-                        let t = std::time::Instant::now();
-                        inceput.set(Some(t));
-                        t
-                    }
-                };
-                let asamblare = (t0.elapsed().as_secs_f32() / durata).min(1.0);
-                m.set_aparitie(asamblare);
-                m.set_sfera(gmotion_fereastra::cer::sfera_asamblare(
-                    160, 0.09, true, true, asamblare,
+                let t0 = *inceput.get().get_or_insert_with(std::time::Instant::now);
+                inceput.set(Some(t0));
+                let scurs = t0.elapsed().as_secs_f32();
+                if sari.replace(false) && scurs + salt.get() < gmotion_fereastra::intro::T_APLICATIE
+                {
+                    salt.set(gmotion_fereastra::intro::T_APLICATIE - scurs);
+                }
+                let t = scurs + salt.get();
+                let dpi = a.window().scale_factor();
+                if t < gmotion_fereastra::intro::T_APLICATIE {
+                    let z = a.window().size();
+                    let c = gmotion_fereastra::intro::cadru(
+                        t,
+                        z.width as f32 / dpi,
+                        z.height as f32 / dpi,
+                        dpi,
+                    );
+                    m.set_cadru(c.imagine);
+                    m.set_scara(c.texte.scara);
+                    m.set_x0(c.texte.x0);
+                    m.set_y0(c.texte.y0);
+                    m.set_alfa(c.texte.alfa);
+                    m.set_tagline(c.texte.tagline);
+                    m.set_stare(c.texte.stare);
+                    return;
+                }
+                // ecranul aplicatiei, pe loc
+                if s.borrow_mut().meniu.sari_intrarea() {
+                    a.set_durata_tranzitie(0);
+                    d();
+                    m.set_cadru(slint::Image::default());
+                }
+                let (sc, lum) = gmotion_fereastra::intro::iesire_in_bara(t);
+                a.set_iesire_marca(gmotion_fereastra::intro::logo_iesind(
+                    a.get_bara_lata(),
+                    dpi,
+                    sc,
+                    lum,
+                    a.get_before_ok(),
+                    a.get_after_ok(),
                 ));
-                if asamblare >= 1.0 {
+                a.set_iesire_marca_activa(true);
+                if t >= gmotion_fereastra::intro::T_GATA {
+                    a.set_iesire_marca_activa(false);
+                    a.set_iesire_marca(slint::Image::default());
+                    a.set_durata_tranzitie(DURATA_TRANZITIE_MS);
                     ceas.stop();
                 }
             },
@@ -2326,22 +2321,14 @@ fn ruleaza() -> Result<(), String> {
     }
     {
         let s = stare.clone();
-        let d = deseneaza.clone();
-        let ceas = ceas_intrare.clone();
-        let ceas_m = ceas_marca.clone();
-        let m = meniu_ui.as_weak();
+        let sari = sari_intrarea.clone();
         meniu_ui.on_sari(move || {
-            if s.borrow_mut().meniu.sari_intrarea() {
-                actiune("meniu", "sari_intrarea", "", false);
-                ceas.stop();
-                // marca ramane intreaga: bara laterala o ia de aici
-                ceas_m.stop();
-                if let Some(m) = m.upgrade() {
-                    m.set_aparitie(1.0);
-                    m.set_sfera(gmotion_fereastra::cer::sfera(160, 0.09));
-                }
-                d();
+            if s.borrow().meniu.unde != gmotion_app::meniu::Pornire::Intrare {
+                return;
             }
+            actiune("meniu", "sari_intrarea", "", false);
+            // ceasul intro-ului sare la iesirea in bara, la bataia urmatoare
+            sari.set(true);
         });
     }
     {
@@ -2490,7 +2477,9 @@ fn ruleaza() -> Result<(), String> {
 
     deseneaza();
     // primul ecran apare pe loc; de aici incolo ecranele trec unul in altul
-    {
+    // (cu intro, tranzitiile pornesc abia dupa el: aplicatia apare din intro
+    // fara tranzitie, ca in macheta; le porneste ceasul intro-ului)
+    if stare.borrow().meniu.unde != gmotion_app::meniu::Pornire::Intrare {
         let a = aplicatie.as_weak();
         slint::Timer::single_shot(std::time::Duration::from_millis(400), move || {
             if let Some(a) = a.upgrade() {
@@ -2701,52 +2690,24 @@ fn leaga_actualizarea(a: &Aplicatie) -> LegaturaActualizare {
     (reporneste, reface)
 }
 
-/// Cerul: o imagine facuta o data per marime de fereastra, nu un desen pe
-/// fiecare cadru. La 1920x1080 facerea tine ~50 ms, iar desenarea imaginii
-/// costa ~2,7 ms pe cadru fata de un fond plin (`masura_cer`, 2026-11-28).
-/// De-aia ecranele de lucru n-o primesc: acolo se si deruleaza.
-fn asigura_cerul(m: &FereastraIntrare, c: &FereastraCurand, facut: &Memorie<(u32, u32)>) {
-    let d = m.window().size();
+/// Cerul ecranului „in curand": o imagine facuta o data per marime de
+/// fereastra, nu un desen pe fiecare cadru. La 1920x1080 facerea tine
+/// ~50 ms, iar desenarea imaginii costa ~2,7 ms pe cadru fata de un fond
+/// plin (`masura_cer`, 2026-11-28). De-aia ecranele de lucru n-o primesc.
+fn asigura_cerul(c: &FereastraCurand, facut: &Memorie<(u32, u32)>) {
+    let d = c.window().size();
     let (w, h) = (d.width.max(16), d.height.max(16));
-    let intai = facut.ia() == (0, 0);
     if !facut.s_a_schimbat((w, h)) {
         return;
     }
     let t = std::time::Instant::now();
-    let imagine = gmotion_fereastra::cer::cer(w, h);
-    m.set_cer(imagine.clone());
-    c.set_cer(imagine);
-    // panglicile peste cer, in intrare: tot o imagine facuta o data
-    m.set_panglici(gmotion_fereastra::cer::panglici(w, h));
-    if intai {
-        // sfera e litera „o" din marca; nu depinde de marimea ferestrei
-        m.set_sfera(gmotion_fereastra::cer::sfera(160, 0.09));
-        // steaua cazatoare: nici ea nu tine de marimea ferestrei
-        m.set_stea(gmotion_fereastra::cer::stea(210));
-    }
+    c.set_cer(gmotion_fereastra::cer::cer(w, h));
     tracing::debug!(target: "gmotion::app", latime = w, inaltime = h, ms = t.elapsed().as_millis(), "cerul facut");
 }
 
 #[cfg(test)]
 mod teste {
     use super::*;
-
-    #[test]
-    fn intrarea_sta_pe_ecran_cel_putin_o_secunda() {
-        for pasi in 1..12usize {
-            let total = pas_intrare_ms(pasi) * pasi as u64;
-            assert!(
-                total >= MINIM_INTRARE_MS,
-                "cu {pasi} pasi intrarea tine {total} ms, sub minimul {MINIM_INTRARE_MS}"
-            );
-        }
-    }
-
-    #[test]
-    fn un_pas_al_intrarii_nu_coboara_sub_ritmul_de_baza() {
-        // multi pasi: ritmul ramane cel din macheta, intrarea e doar mai lunga
-        assert_eq!(pas_intrare_ms(40), 190);
-    }
 
     #[test]
     fn progresul_actualizarii_creste_pana_la_capat() {

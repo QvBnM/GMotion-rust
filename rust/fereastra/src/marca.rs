@@ -11,12 +11,12 @@ use std::sync::OnceLock;
 
 /// Culorile lumii spatiale: marca se deseneaza mereu ca pe intunecat (pe
 /// dala bleumarin), deci nu depinde de tema. Chihlimbarul e `Spatiu.accent`.
-const CHIHLIMBAR: [f32; 3] = [251.0, 191.0, 36.0];
-const TURCOAZ: [f32; 3] = [34.0, 211.0, 238.0];
-const FATA_SUS: [f32; 3] = [245.0, 158.0, 11.0];
-const FATA_JOS: [f32; 3] = [6.0, 182.0, 212.0];
-const MUCHIE: [f32; 3] = [255.0, 248.0, 200.0];
-const ALB: [f32; 3] = [255.0, 255.0, 255.0];
+pub(crate) const CHIHLIMBAR: [f32; 3] = [251.0, 191.0, 36.0];
+pub(crate) const TURCOAZ: [f32; 3] = [34.0, 211.0, 238.0];
+pub(crate) const FATA_SUS: [f32; 3] = [245.0, 158.0, 11.0];
+pub(crate) const FATA_JOS: [f32; 3] = [6.0, 182.0, 212.0];
+pub(crate) const MUCHIE: [f32; 3] = [255.0, 248.0, 200.0];
+pub(crate) const ALB: [f32; 3] = [255.0, 255.0, 255.0];
 const ELECTRON_3: [f32; 3] = [235.0, 240.0, 255.0];
 
 fn cl(x: f32) -> f32 {
@@ -54,25 +54,33 @@ fn hs(i: f32) -> f32 {
 
 /// Pixeli RGBA cu alfa premultiplicat, in 0..1. Doua feluri de a pune
 /// culoare: `peste` (acopera, ca o vopsea) si `aduna` (lumina peste lumina).
-struct Panza {
-    lat: usize,
-    inalt: usize,
-    p: Vec<[f32; 4]>,
+pub(crate) struct Panza {
+    pub(crate) lat: usize,
+    pub(crate) inalt: usize,
+    pub(crate) p: Vec<[f32; 4]>,
+    /// dreptunghiul in care se poate desena (x0, y0, x1, y1), daca e taiat
+    pub(crate) taiere: Option<[i32; 4]>,
 }
 
 impl Panza {
-    fn noua(lat: u32, inalt: u32) -> Self {
+    pub(crate) fn noua(lat: u32, inalt: u32) -> Self {
         let (lat, inalt) = (lat.max(1) as usize, inalt.max(1) as usize);
         Panza {
             lat,
             inalt,
             p: vec![[0.0; 4]; lat * inalt],
+            taiere: None,
         }
     }
 
-    fn pune(&mut self, x: i32, y: i32, c: [f32; 3], a: f32, aduna: bool) {
+    pub(crate) fn pune(&mut self, x: i32, y: i32, c: [f32; 3], a: f32, aduna: bool) {
         if a <= 0.0 || x < 0 || y < 0 || x >= self.lat as i32 || y >= self.inalt as i32 {
             return;
+        }
+        if let Some([x0, y0, x1, y1]) = self.taiere {
+            if x < x0 || y < y0 || x >= x1 || y >= y1 {
+                return;
+            }
         }
         let a = a.min(1.0);
         let px = &mut self.p[y as usize * self.lat + x as usize];
@@ -89,7 +97,7 @@ impl Panza {
     }
 
     /// O linie cu capete rotunde, netezita dupa distanta pana la segment.
-    fn linie(
+    pub(crate) fn linie(
         &mut self,
         a: (f32, f32),
         b: (f32, f32),
@@ -130,7 +138,14 @@ impl Panza {
     /// O linie frinta, trasa dintr-o bucata: unde segmentele se ating,
     /// acoperirea e cea mai mare dintre ele, nu suma lor (altfel, adunata,
     /// linia iese punctata la fiecare imbinare).
-    fn polilinie(&mut self, puncte: &[(f32, f32)], gros: f32, c: [f32; 3], alfa: f32, aduna: bool) {
+    pub(crate) fn polilinie(
+        &mut self,
+        puncte: &[(f32, f32)],
+        gros: f32,
+        c: [f32; 3],
+        alfa: f32,
+        aduna: bool,
+    ) {
         if puncte.len() < 2 || alfa <= 0.0 {
             return;
         }
@@ -181,7 +196,7 @@ impl Panza {
     }
 
     /// Un triunghi plin, netezit pe margini.
-    fn triunghi(&mut self, v: [(f32, f32); 3], c: [f32; 3], alfa: f32) {
+    pub(crate) fn triunghi(&mut self, v: [(f32, f32); 3], c: [f32; 3], alfa: f32) {
         let arie = (v[1].0 - v[0].0) * (v[2].1 - v[0].1) - (v[1].1 - v[0].1) * (v[2].0 - v[0].0);
         if arie.abs() < 1e-4 {
             return;
@@ -213,7 +228,7 @@ impl Panza {
 
     /// Un disc de lumina care se stinge spre margine: opririle sunt
     /// (pozitie 0..1, culoare, alfa), ca un gradient radial.
-    fn halou(&mut self, cx: f32, cy: f32, r: f32, opriri: &[(f32, [f32; 3], f32)]) {
+    pub(crate) fn halou(&mut self, cx: f32, cy: f32, r: f32, opriri: &[(f32, [f32; 3], f32)]) {
         let ri = r.ceil() as i32 + 1;
         for dy in -ri..=ri {
             for dx in -ri..=ri {
@@ -234,7 +249,7 @@ impl Panza {
         }
     }
 
-    fn disc(&mut self, cx: f32, cy: f32, r: f32, c: [f32; 3], alfa: f32, aduna: bool) {
+    pub(crate) fn disc(&mut self, cx: f32, cy: f32, r: f32, c: [f32; 3], alfa: f32, aduna: bool) {
         let ri = r.ceil() as i32 + 1;
         for dy in -ri..=ri {
             for dx in -ri..=ri {
@@ -248,8 +263,109 @@ impl Panza {
         }
     }
 
+    /// Un poligon convex plin, netezit pe margini (fagurii globului din
+    /// intro). Varfurile pot fi in orice sens.
+    pub(crate) fn poligon(&mut self, v: &[(f32, f32)], c: [f32; 3], alfa: f32, aduna: bool) {
+        if v.len() < 3 || alfa <= 0.0 {
+            return;
+        }
+        let mut arie = 0.0;
+        for i in 0..v.len() {
+            let (a, b) = (v[i], v[(i + 1) % v.len()]);
+            arie += a.0 * b.1 - b.0 * a.1;
+        }
+        if arie.abs() < 1e-4 {
+            return;
+        }
+        let semn = arie.signum();
+        // muchiile ca (punct, directie unitara), o data
+        let muchii: Vec<(f32, f32, f32, f32)> = (0..v.len())
+            .filter_map(|i| {
+                let (a, b) = (v[i], v[(i + 1) % v.len()]);
+                let (ex, ey) = (b.0 - a.0, b.1 - a.1);
+                let l = ex.hypot(ey);
+                (l > 1e-6).then_some((a.0, a.1, ex / l, ey / l))
+            })
+            .collect();
+        let x0 = (v.iter().map(|p| p.0).fold(f32::MAX, f32::min).floor() as i32 - 1).max(0);
+        let x1 = (v.iter().map(|p| p.0).fold(f32::MIN, f32::max).ceil() as i32 + 1)
+            .min(self.lat as i32 - 1);
+        let y0 = (v.iter().map(|p| p.1).fold(f32::MAX, f32::min).floor() as i32 - 1).max(0);
+        let y1 = (v.iter().map(|p| p.1).fold(f32::MIN, f32::max).ceil() as i32 + 1)
+            .min(self.inalt as i32 - 1);
+        for y in y0..=y1 {
+            for x in x0..=x1 {
+                let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
+                let mut d_min = f32::MAX;
+                for &(ax, ay, ux, uy) in &muchii {
+                    d_min = d_min.min(semn * (ux * (py - ay) - uy * (px - ax)));
+                }
+                let acop = cl(d_min + 0.5);
+                if acop > 0.0 {
+                    self.pune(x, y, c, alfa * acop, aduna);
+                }
+            }
+        }
+    }
+
+    /// Un dreptunghi plin, cu marginile netezite (subpixeli).
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn dreptunghi(
+        &mut self,
+        x0: f32,
+        y0: f32,
+        x1: f32,
+        y1: f32,
+        c: [f32; 3],
+        alfa: f32,
+        aduna: bool,
+    ) {
+        if alfa <= 0.0 || x1 <= x0 || y1 <= y0 {
+            return;
+        }
+        let ix0 = (x0.floor() as i32).max(0);
+        let ix1 = (x1.ceil() as i32).min(self.lat as i32);
+        let iy0 = (y0.floor() as i32).max(0);
+        let iy1 = (y1.ceil() as i32).min(self.inalt as i32);
+        for y in iy0..iy1 {
+            let fy = cl((y as f32 + 1.0).min(y1) - (y as f32).max(y0));
+            for x in ix0..ix1 {
+                let fx = cl((x as f32 + 1.0).min(x1) - (x as f32).max(x0));
+                self.pune(x, y, c, alfa * fx * fy, aduna);
+            }
+        }
+    }
+
+    /// Imaginea Slint a unei panze opace (fundalul intro-ului): fara
+    /// impartirea la alfa, deci mai ieftina pe un ecran intreg.
+    pub(crate) fn imagine_opaca(&self) -> Image {
+        let mut buf =
+            SharedPixelBuffer::<slint::Rgb8Pixel>::new(self.lat as u32, self.inalt as u32);
+        // pe un ecran intreg sunt milioane de pixeli: pe mai multe fire
+        let fire = std::thread::available_parallelism().map_or(4, |n| n.get());
+        let bucata = (self.lat * self.inalt.div_ceil(fire)).max(1);
+        std::thread::scope(|sc| {
+            for (d, s) in buf
+                .make_mut_slice()
+                .chunks_mut(bucata)
+                .zip(self.p.chunks(bucata))
+            {
+                sc.spawn(move || {
+                    for (d, s) in d.iter_mut().zip(s) {
+                        *d = slint::Rgb8Pixel {
+                            r: (s[0] * 255.0).clamp(0.0, 255.0) as u8,
+                            g: (s[1] * 255.0).clamp(0.0, 255.0) as u8,
+                            b: (s[2] * 255.0).clamp(0.0, 255.0) as u8,
+                        };
+                    }
+                });
+            }
+        });
+        Image::from_rgb8(buf)
+    }
+
     /// Imaginea Slint: din premultiplicat in culoare dreapta.
-    fn imagine(&self) -> Image {
+    pub(crate) fn imagine(&self) -> Image {
         let mut buf = SharedPixelBuffer::<Rgba8Pixel>::new(self.lat as u32, self.inalt as u32);
         for (d, s) in buf.make_mut_slice().iter_mut().zip(&self.p) {
             let a = s[3];
@@ -401,7 +517,7 @@ impl Poza {
 /// Poza in repaus: nucleul din bara cat nu e mouse-ul pe el.
 pub const T_REPAUS: f32 = 2.3;
 
-const OV: [[f32; 3]; 6] = [
+pub(crate) const OV: [[f32; 3]; 6] = [
     [0.0, -1.25, 0.0],
     [1.0, 0.0, 0.0],
     [0.0, 0.0, 1.0],
@@ -409,7 +525,7 @@ const OV: [[f32; 3]; 6] = [
     [0.0, 0.0, -1.0],
     [0.0, 1.25, 0.0],
 ];
-const OE: [[usize; 2]; 12] = [
+pub(crate) const OE: [[usize; 2]; 12] = [
     [0, 1],
     [0, 2],
     [0, 3],
@@ -424,7 +540,7 @@ const OE: [[usize; 2]; 12] = [
     [5, 4],
 ];
 /// fetele: trei varfuri si daca e in jumatatea de sus (Before)
-const OF: [([usize; 3], bool); 8] = [
+pub(crate) const OF: [([usize; 3], bool); 8] = [
     ([0, 2, 1], true),
     ([0, 3, 2], true),
     ([0, 4, 3], true),
@@ -456,7 +572,31 @@ pub fn nucleu(latura: u32, poza: Poza, before: bool, after: bool) -> Image {
     let l = latura.max(8);
     let mut p = Panza::noua(l, l);
     let u = l as f32 / 38.0;
-    let (cx, cy, rc) = (l as f32 / 2.0, l as f32 / 2.0, 8.3 * u);
+    nucleu_pe(
+        &mut p,
+        l as f32 / 2.0,
+        l as f32 / 2.0,
+        u,
+        poza,
+        before,
+        after,
+    );
+    p.imagine()
+}
+
+/// Nucleul pe o panza data, cu centrul in `(cx, cy)`; `u` e cati pixeli are
+/// un pixel logic al barii (8,3 px raza cristalului). Il folosesc `nucleu`
+/// si iesirea logo-ului in bara, la finalul intro-ului.
+pub(crate) fn nucleu_pe(
+    p: &mut Panza,
+    cx: f32,
+    cy: f32,
+    u: f32,
+    poza: Poza,
+    before: bool,
+    after: bool,
+) {
+    let rc = 8.3 * u;
     let e_r = 1.8f32;
     // grosimile din macheta sunt in pixeli logici, la nucleul de 8,3 px
     let s = 8.3f32 / 68.0;
@@ -531,7 +671,7 @@ pub fn nucleu(latura: u32, poza: Poza, before: bool, after: bool) -> Image {
             );
         }
     };
-    electroni(&mut p, true);
+    electroni(p, true);
     p.halou(
         cx,
         cy,
@@ -594,8 +734,7 @@ pub fn nucleu(latura: u32, poza: Poza, before: bool, after: bool) -> Image {
             false,
         );
     }
-    electroni(&mut p, false);
-    p.imagine()
+    electroni(p, false);
 }
 
 /// Icosfera: icosaedrul subdivizat de `n` ori, cu varfurile pe sfera, si
@@ -688,6 +827,11 @@ fn icosfera_fina() -> &'static Plasa {
     I.get_or_init(|| icosfera(2))
 }
 
+/// Icosfera fina, pentru sfera noua din intro (acolo e mereu mare).
+pub(crate) fn icosfera_pentru_intro() -> &'static Plasa {
+    icosfera_fina()
+}
+
 /// Sfera noua: punctul dintre `g` si `Motion`. Icosfera cu muchiile in
 /// gradient de la chihlimbar (sus) la turcoaz (jos) si un singur inel, intr-o
 /// imagine patrata de `latura` pixeli; sfera are raza `latura / 3.4` (loc
@@ -697,9 +841,20 @@ fn icosfera_fina() -> &'static Plasa {
 pub fn sfera_noua(latura: u32, rotire: f32) -> Image {
     let l = latura.max(8);
     let mut p = Panza::noua(l, l);
-    let (x, y) = (l as f32 / 2.0, l as f32 / 2.0);
-    let r = l as f32 / 3.4;
-    let u = l as f32 / 26.0;
+    sfera_noua_pe(
+        &mut p,
+        l as f32 / 2.0,
+        l as f32 / 2.0,
+        l as f32 / 26.0,
+        rotire,
+    );
+    p.imagine()
+}
+
+/// Sfera noua pe o panza data, cu centrul in `(x, y)`; `u` e cati pixeli
+/// are un pixel logic al barii (imaginea din bara are 26 px).
+pub(crate) fn sfera_noua_pe(p: &mut Panza, x: f32, y: f32, u: f32, rotire: f32) {
+    let r = 26.0 * u / 3.4;
     let (v, muchii) = if r / u < 18.0 {
         icosfera_mica()
     } else {
@@ -771,7 +926,6 @@ pub fn sfera_noua(latura: u32, rotire: f32) -> Image {
             true,
         );
     }
-    p.imagine()
 }
 
 #[cfg(test)]

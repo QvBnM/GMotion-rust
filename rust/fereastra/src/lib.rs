@@ -11,7 +11,9 @@
 
 pub mod cer;
 pub mod dublu_clic;
+pub mod glife;
 pub mod harta;
+pub mod intro;
 pub mod jetoane;
 pub mod marca;
 pub mod model_arbore;
