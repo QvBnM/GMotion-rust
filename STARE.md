@@ -6,7 +6,7 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-12-09 · etapa 42 ACTIVA (`etape/42-redesign-a.md`), redesign-ul A: lista aprobata; conectarea, editorul si deploy-ul facute, asteapta „da"-ul pe perechi; etapa 43 AMANATA (logo-ul D, pasul 1 asteapta „da"-ul) · branch `claude/clever-cerf-hjk2qh`
+**Actualizat:** 2026-12-09 · etapa 43 ACTIVA (`etape/43-logo-d.md`), logo-ul D: pasul 1 (bara) asteapta „da"-ul pe capturi; etapa 42 (redesign-ul A) INCHEIATA · branch `claude/clever-cerf-hjk2qh`
 (acelasi commit ca `claude/friendly-darwin-c20mql`, adus pe varf pe 2026-12-07; etapa 40 AMANATA, asteapta raspunsurile lui Mihai)
 **Poarta:** verde, 1003 teste, wasm32 si windows-msvc incluse (tintele se instaleaza cu `rustup target add`; altfel poarta le sare si o spune).
 
@@ -39,12 +39,11 @@ cd rust && cargo build --release -p gmotion-cli
 
 ## Urmatorul pas concret
 
-**2026-12-09 — redesign-ul A aplicat pe toate cele patru ecrane.** Lista are
-„da"-ul lui Mihai; conectarea, editorul si deploy-ul sunt facute dupa
-machetele A, cu abaterile scrise in etapa 42. **Astept de la Mihai:** „da" pe
-perechile conectarii, editorului si deploy-ului (sau ce difera). Dupa „da",
-etapa 42 se inchide. **Urmatorul pas** fara raspuns: nimic nou pe redesign;
-etapa 43 (logo-ul) asteapta si ea raspunsul.
+**2026-12-09 — redesign-ul A incheiat (etapa 42), cu „da"-ul lui Mihai pe
+toate perechile.** Etapa 43 (logo-ul D) e din nou ACTIVA. **Astept de la
+Mihai:** „da" pe capturile barii cu logo-ul (pasul 1 din etapa 43).
+**Urmatorul pas** dupa raspuns: pasul 2, intro-ul de pornire (animatia D).
+Capcanele redesign-ului, valabile mai departe:
 Deploy: scriptul si numele fisierelor de pe ecran vin din acelasi cod ca
 scrierea (`diff-obiecte::deploy::{text_pas, nume_fisiere, problema}`); o
 problema pe un pas stinge butonul. Capturile deploy-ului: `captura_deploy

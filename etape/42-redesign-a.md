@@ -1,8 +1,8 @@
 # Etapa 42 — Redesign-ul A, ecran cu ecran (2026-12-08)
 
-**Stare:** ACTIVA
+**Stare:** INCHEIATA
 **Branch:** claude/clever-cerf-hjk2qh
-**Deschisa:** 2026-12-08 · **Incheiata:** —
+**Deschisa:** 2026-12-08 · **Incheiata:** 2026-12-09
 
 ## Scop
 
@@ -59,7 +59,7 @@ se scot.
       scrie nimic" sau ce lipseste), sesiunea anterioara cu Continua /
       Ignora, Compara cu „Ctrl+Enter"; eroarea compararii si nota de instanta
       tot acolo.
-- [ ] perechile gata 1440 / gol 1440 / doua servere 1366 / eroare 1024
+- [x] perechile gata 1440 / gol 1440 / doua servere 1366 / eroare 1024
       (Light) langa macheta; „da" de la Mihai. Diferente de aprobat: fara
       bara mica de progres la sesiune (textul progresului in locul ei),
       parola nu se inroseste la eroare (eroarea nu spune ca e parola),
@@ -86,7 +86,7 @@ se scot.
       Shift+F7, ca pana acum): macheta avea Ctrl P pe amandoua.
 - [x] linia de jos: Ctrl J K obiect, Ctrl N ⇧N diferenta, Ctrl R revizuit,
       Ctrl I in plan, Ctrl B lista, Ctrl P cauta obiect; dreapta pozitia.
-- [ ] perechi 1440 (normal, Light editat), 1366 (meniul), 1024 (taburi)
+- [x] perechi 1440 (normal, Light editat), 1366 (meniul), 1024 (taburi)
       langa macheta; „da" de la Mihai.
 
 **Deploy (macheta A, cu lista lunga si butonul Cauta)**
@@ -120,7 +120,7 @@ se scot.
       mare „Scrie N fisiere" + „Nimic nu se ruleaza; fisierele le rulezi tu".
 - [x] dupa scriere: caseta verde „Scrise N fisiere in …" si butonul mare
       devine „Deschide folderul".
-- [ ] perechi 1440 (5 pasi, 42 de pasi, 2 baze, Light), 1366 (problema),
+- [x] perechi 1440 (5 pasi, 42 de pasi, 2 baze, Light), 1366 (problema),
       1024 (42 de pasi, scris) langa macheta; „da" de la Mihai.
       Abateri anuntate: fara cipul „Sterse" (deploy-ul nu sterge obiecte,
       cele doar in baza sunt sarite); numele fisierelor sunt cele reale
@@ -187,5 +187,23 @@ se scot.
   sarite, problema ignorata, linia `GO` fara deplasare, revenire inversata,
   filtru fara cautare, linie de problema decalata, inaltimea mesajului).
 
+- **2026-12-09** „Da"-ul lui Mihai pe toate perechile (conectare, editor,
+  deploy), cu abaterile anuntate. Incheiata.
+
 ## Ce a iesit altfel decat planul
 
+- **Ecranele nu se puteau desena doar dupa macheta.** Fiecare a cerut
+  ceva in motor sau in model: conectarea `baze_ordonate` si `deconecteaza`,
+  editorul `fara_baza_unica`, deploy-ul functii noi in `diff-obiecte::deploy`
+  (`problema`, `text_pas`, `nume_fisiere`), ca ecranul sa arate ce se scrie
+  si nu ce desena macheta. Planul spunea „ecran cu ecran", nu „ecran si
+  motor".
+- **Machetele aveau date inventate** (antetul scriptului, numele
+  fisierelor, cipul „Sterse"); s-au anuntat ca abateri inainte de pereche,
+  nu explicate dupa.
+- **Capturile au cerut unelte noi** la fiecare ecran (`--scara`,
+  `--situatie`, `--taburi`, `--meniu`, `--cate`, `--ales`, `--deschis`) si
+  un instantaneu sintetic de 42 de pasi: cel de previzualizare era prea mic
+  pentru planul lung.
+- **Ctrl P din macheta era pe doua actiuni** in editor; s-a rezolvat cu
+  Ctrl Shift N pentru diferenta anterioara, intrebat inainte.
