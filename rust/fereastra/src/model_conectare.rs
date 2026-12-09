@@ -179,6 +179,15 @@ impl Parte {
         self.baza = self.alese.first().cloned().unwrap_or_default();
     }
 
+    /// „Deconecteaza" (redesign-ul A): uita bazele citite si starea, ca
+    /// partea sa arate din nou pasii pana la o baza. Serverul, contul si
+    /// baza aleasa raman, ca reconectarea sa fie un singur clic.
+    pub fn deconecteaza(&mut self) {
+        self.baze.clear();
+        self.alese.clear();
+        self.stare = StareConexiune::Neincercat;
+    }
+
     pub fn e_aleasa(&self, nume: &str) -> bool {
         self.alese.iter().any(|b| b == nume) || (self.alese.is_empty() && self.baza == nume)
     }
@@ -282,6 +291,9 @@ pub struct Recenta {
     /// „124 din 336 revizuite", sau gol daca nu s-a revizuit nimic.
     pub progres: String,
 }
+
+/// Cate baze recente se pun deasupra listei, la fiecare parte.
+pub const MAX_RECENTE: usize = 3;
 
 /// Starea ecranului.
 #[derive(Debug, Clone, Default)]
@@ -414,6 +426,41 @@ impl Conectare {
             }
         }
         Some((0, false))
+    }
+
+    /// Bazele unei parti in ordinea listei (redesign-ul A): intai cele
+    /// folosite la ultimele comparari (cel mult `MAX_RECENTE`, cea mai noua
+    /// prima), apoi restul, in ordinea serverului. Intoarce si cate sunt
+    /// recente, ca lista sa le puna titlu. Doar baze care exista pe server:
+    /// o sesiune veche pe alt server nu aduce nume straine.
+    pub fn baze_ordonate(&self, sursa: bool) -> (Vec<String>, usize) {
+        let parte = if sursa { &self.sursa } else { &self.baza };
+        let mut recente: Vec<String> = Vec::new();
+        for r in &self.recente {
+            let nume: Vec<&String> = if sursa {
+                vec![&r.sursa]
+            } else {
+                std::iter::once(&r.baza).chain(r.baze.iter()).collect()
+            };
+            for n in nume {
+                if recente.len() < MAX_RECENTE
+                    && !n.is_empty()
+                    && parte.baze.contains(n)
+                    && !recente.contains(n)
+                {
+                    recente.push(n.clone());
+                }
+            }
+        }
+        let numar = recente.len();
+        let rest: Vec<String> = parte
+            .baze
+            .iter()
+            .filter(|b| !recente.contains(b))
+            .cloned()
+            .collect();
+        recente.extend(rest);
+        (recente, numar)
     }
 
     pub fn reia(&mut self, r: &Recenta) {
@@ -612,6 +659,47 @@ mod teste {
 
     /// In Kit, After e scriptul: lipseste conexiunea Before, baza ei sau
     /// scriptul, in ordinea asta; partea After nu conteaza.
+    #[test]
+    fn deconectarea_uita_bazele_dar_pastreaza_serverul_si_alegerea() {
+        let mut p = Parte {
+            server: "SRV".into(),
+            baza: "A".into(),
+            baze: vec!["A".into(), "B".into()],
+            alese: vec!["A".into()],
+            stare: StareConexiune::Conectat("conectat".into()),
+            ..Parte::default()
+        };
+        p.deconecteaza();
+        assert!(p.baze.is_empty() && p.alese.is_empty());
+        assert_eq!(p.stare, StareConexiune::Neincercat);
+        assert_eq!((p.server.as_str(), p.baza.as_str()), ("SRV", "A"));
+    }
+
+    #[test]
+    fn bazele_recente_vin_primele_fara_dubluri_si_doar_de_pe_server() {
+        let mut c = Conectare::default();
+        c.sursa.baze = ["A", "B", "C", "D"].map(String::from).to_vec();
+        c.baza.baze = c.sursa.baze.clone();
+        let rec = |sursa: &str, baza: &str| Recenta {
+            sursa: sursa.into(),
+            baza: baza.into(),
+            ..Default::default()
+        };
+        c.recente = vec![rec("C", "D"), rec("C", "X"), rec("A", "B")];
+        assert_eq!(
+            c.baze_ordonate(true),
+            (["C", "A", "B", "D"].map(String::from).to_vec(), 2),
+            "Before: C si A recente, fara dubluri"
+        );
+        assert_eq!(
+            c.baze_ordonate(false),
+            (["D", "B", "A", "C"].map(String::from).to_vec(), 2),
+            "After: X nu e pe server, deci nu apare"
+        );
+        c.recente.clear();
+        assert_eq!(c.baze_ordonate(true).1, 0, "fara sesiuni, nicio recenta");
+    }
+
     #[test]
     fn in_kit_lipseste_before_baza_apoi_scriptul() {
         let mut c = Conectare::noua();

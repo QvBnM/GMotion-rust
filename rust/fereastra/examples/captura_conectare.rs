@@ -3,7 +3,7 @@
 //!
 //!   cargo run --release -p gmotion-fereastra --example captura_conectare -- iesire.png \
 //!       [--tema intunecat|luminos] [--limba ro|en] [--alta] [--latime N --inaltime N] [--sistem 1.5]
-//!       [--servere N [--filtru TEXT]]
+//!       [--servere N [--filtru TEXT]] [--scara K] [--situatie gol|eroare]
 //!
 //! `--servere N`: N servere gasite in retea sub campul martorului (etapa 33:
 //! 15 la Mihai); `--filtru` e textul din campul de server.
@@ -50,6 +50,7 @@ fn main() {
         "CharismaB2B_Dev",
         "Charisma_Raportare",
         "master_copie",
+        "Arhiva_2023",
     ]
     .iter()
     .map(|b| b.to_string())
@@ -116,17 +117,46 @@ fn main() {
             baza: "CharismaProd".into(),
             cand: "ieri, 17:40".into(),
             progres: "124 din 336 revizuite".into(),
+            baze: vec!["CharismaProd".into(), "Charisma_Copy".into()],
             ..Default::default()
         },
         Recenta {
-            sursa: "CharismaDev".into(),
+            sursa: "CharismaTest".into(),
             server: "SRV01".into(),
-            baza: "CharismaTest".into(),
+            baza: "CharismaProd".into(),
             cand: "luni, 10:12".into(),
             progres: "deploy facut".into(),
             ..Default::default()
         },
     ];
+
+    // `--situatie gol|eroare`: starile din macheta A (2026-12-09) — nimic
+    // completat, sau parola gresita la Before
+    match a
+        .iter()
+        .position(|x| x == "--situatie")
+        .and_then(|i| a.get(i + 1))
+        .map(String::as_str)
+    {
+        Some("gol") => {
+            c = Conectare::noua();
+            c.sursa.auth_windows = false;
+            c.pune_aceeasi_conexiune(true);
+        }
+        Some("eroare") => {
+            let recente = std::mem::take(&mut c.recente);
+            c = Conectare::noua();
+            c.recente = recente;
+            c.sursa.server = "SRV-DEV\\SQL2019".into();
+            c.sursa.auth_windows = false;
+            c.sursa.acreditari = Acreditari::noi("deploy_ro", "gresita");
+            c.sursa.stare = StareConexiune::Eroare(
+                "GM-DB-002 · Login esuat pentru \"deploy_ro\". Verifica parola.".into(),
+            );
+            c.pune_aceeasi_conexiune(true);
+        }
+        _ => {}
+    }
 
     // `--latime N` / `--inaltime N`: ecranul se fotografiaza si la rezolutii
     // mici (1366x768 e cel mai comun laptop), ca sa se vada ce iese din el
@@ -189,7 +219,17 @@ fn main() {
         .and_then(|i| a.get(i + 1))
         .and_then(|v| v.parse().ok())
         .unwrap_or(1.0);
-    let k = gmotion_fereastra::scara::scara(w as f32 / sistem, h as f32 / sistem, sistem);
+    // `--scara K`: scara impusa. Cu `--latime` = latimea ferestrei minus
+    // bara laterala, ecranul iese exact ca zona lui din aplicatie (scara se
+    // calculeaza acolo pe toata fereastra), de pus langa macheta decupata.
+    let k = a
+        .iter()
+        .position(|x| x == "--scara")
+        .and_then(|i| a.get(i + 1))
+        .and_then(|v| v.parse::<f32>().ok())
+        .unwrap_or_else(|| {
+            gmotion_fereastra::scara::scara(w as f32 / sistem, h as f32 / sistem, sistem)
+        });
     let factor = sistem * k;
     ui.window()
         .dispatch_event(slint::platform::WindowEvent::ScaleFactorChanged {

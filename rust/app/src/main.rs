@@ -1400,6 +1400,7 @@ fn ruleaza() -> Result<(), String> {
         );
         pe_stare!(conectare_ui.on_baza_schimbata(|st, sursa, text| st.baza_schimbata(sursa, &text)));
         pe_stare!(conectare_ui.on_cere_bazele(|st, sursa| st.cere_bazele(sursa)));
+        pe_stare!(conectare_ui.on_deconecteaza(|st, sursa| st.deconecteaza_partea(sursa)));
         let timeout = std::time::Duration::from_millis(cfg.timeout_descoperire_ms);
         pe_stare!(conectare_ui.on_cauta_servere(|st, sursa| st.cauta_servere(sursa, timeout)));
         pe_stare!(conectare_ui.on_server_ales(|st, sursa, server| st.server_ales(sursa, &server)));

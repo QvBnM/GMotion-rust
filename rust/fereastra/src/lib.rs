@@ -2691,41 +2691,45 @@ pub fn incarca_conectare(ui: &FereastraConectare, c: &model_conectare::Conectare
         StareConexiune::Conectat(_) => 2,
         StareConexiune::Eroare(_) => 3,
     };
-    let parte = |p: &model_conectare::Parte, eticheta: &str, rol: &str| ParteUi {
-        eticheta: eticheta.into(),
-        rol: rol.into(),
-        server: p.server.as_str().into(),
-        auth_windows: p.auth_windows,
-        utilizator: p.acreditari.utilizator.as_str().into(),
-        // campul de parola arata doar cat de lunga e, niciodata continutul
-        parola: "•"
-            .repeat(if p.acreditari.are_parola() { 10 } else { 0 })
-            .into(),
-        baza: p.baza.as_str().into(),
-        baze: ModelRc::new(VecModel::from(
-            p.baze
-                .iter()
-                .map(|b| SharedString::from(b.as_str()))
-                .collect::<Vec<_>>(),
-        )),
-        alese: ModelRc::new(VecModel::from(
-            p.baze.iter().map(|b| p.e_aleasa(b)).collect::<Vec<bool>>(),
-        )),
-        eticheta_baze: eticheta_baze(p, limba_curenta(ui)).into(),
-        stare: p.stare.text_in(limba_curenta(ui)).into(),
-        fel_stare: fel(&p.stare),
-        se_cauta: matches!(p.stare, StareConexiune::SeCauta),
-        servere_total: p.servere_gasite.len() as i32,
-        servere_gasite: ModelRc::new(VecModel::from(
-            p.servere_filtrate()
-                .into_iter()
-                .map(|s| ServerGasitUi {
-                    nume: s.nume.as_str().into(),
-                    cluster: s.cluster,
-                    implicita: s.implicita,
-                })
-                .collect::<Vec<_>>(),
-        )),
+    let parte = |p: &model_conectare::Parte, e_sursa: bool, eticheta: &str, rol: &str| {
+        // recentele intai, cu titlul lor in lista (redesign-ul A)
+        let (baze, numar_recente) = c.baze_ordonate(e_sursa);
+        ParteUi {
+            eticheta: eticheta.into(),
+            rol: rol.into(),
+            server: p.server.as_str().into(),
+            auth_windows: p.auth_windows,
+            utilizator: p.acreditari.utilizator.as_str().into(),
+            // campul de parola arata doar cat de lunga e, niciodata continutul
+            parola: "•"
+                .repeat(if p.acreditari.are_parola() { 10 } else { 0 })
+                .into(),
+            baza: p.baza.as_str().into(),
+            baze: ModelRc::new(VecModel::from(
+                baze.iter()
+                    .map(|b| SharedString::from(b.as_str()))
+                    .collect::<Vec<_>>(),
+            )),
+            alese: ModelRc::new(VecModel::from(
+                baze.iter().map(|b| p.e_aleasa(b)).collect::<Vec<bool>>(),
+            )),
+            numar_recente: numar_recente as i32,
+            eticheta_baze: eticheta_baze(p, limba_curenta(ui)).into(),
+            stare: p.stare.text_in(limba_curenta(ui)).into(),
+            fel_stare: fel(&p.stare),
+            se_cauta: matches!(p.stare, StareConexiune::SeCauta),
+            servere_total: p.servere_gasite.len() as i32,
+            servere_gasite: ModelRc::new(VecModel::from(
+                p.servere_filtrate()
+                    .into_iter()
+                    .map(|s| ServerGasitUi {
+                        nume: s.nume.as_str().into(),
+                        cluster: s.cluster,
+                        implicita: s.implicita,
+                    })
+                    .collect::<Vec<_>>(),
+            )),
+        }
     };
     let recente: Vec<RecentaUi> = c
         .recente
@@ -2745,7 +2749,7 @@ pub fn incarca_conectare(ui: &FereastraConectare, c: &model_conectare::Conectare
     } else {
         t.get_martor_explicatie()
     };
-    ui.set_sursa(parte(&c.sursa, &t.get_martor(), &rol_before));
+    ui.set_sursa(parte(&c.sursa, true, &t.get_martor(), &rol_before));
     ui.set_kit(c.kit);
     // Kit SQL: in locul campurilor conexiunii, de unde vine (starea ei se
     // vede langa, din `sursa`)
@@ -2756,6 +2760,7 @@ pub fn incarca_conectare(ui: &FereastraConectare, c: &model_conectare::Conectare
     });
     ui.set_baza(parte(
         &c.baza,
+        false,
         &t.get_modificata(),
         &t.get_modificata_explicatie(),
     ));
@@ -5469,8 +5474,9 @@ mod teste {
     /// cerute de `STARE.md`; cat lipseste ceva, clicul nu porneste nimic.
     /// Pe 2026-12-07 (3d12861) blocul lui a fost sters odata cu tabul
     /// Sesiuni si nimic n-a cazut: compararea mai pornea doar cu Ctrl+Enter.
-    /// Butonul se cauta pe verticala, la mijlocul ferestrei, nu la o
-    /// coordonata fixa: ecranul se mai muta.
+    /// Butonul se cauta pe verticala, nu la o coordonata fixa: ecranul se mai
+    /// muta. Din redesign-ul A (2026-12-09) sta in bara de jos, la dreapta,
+    /// deci linia cautarii e la 100 px de marginea dreapta.
     #[test]
     fn butonul_compara_exista_si_porneste_compararea() {
         use model_conectare::{Conectare, Parte, StareConexiune};
@@ -5517,7 +5523,7 @@ mod teste {
             ui.set_ce_lipseste("".into());
             comparari.set(0);
             let gasit = (0..inaltime).step_by(4).any(|y| {
-                clic(latime as f32 / 2.0, y as f32);
+                clic(latime as f32 - 100.0, y as f32);
                 comparari.get() > 0
             });
             assert!(gasit, "{latime}x{inaltime}: niciun buton „Compara”");
@@ -5526,7 +5532,7 @@ mod teste {
             ui.set_ce_lipseste("alege baza".into());
             comparari.set(0);
             for y in (0..inaltime).step_by(4) {
-                clic(latime as f32 / 2.0, y as f32);
+                clic(latime as f32 - 100.0, y as f32);
             }
             assert_eq!(
                 comparari.get(),

@@ -1043,6 +1043,16 @@ impl Stare {
         ));
     }
 
+    /// „Deconecteaza" de pe o parte: lista bazelor se goleste, serverul si
+    /// alegerea raman. Cu „Aceeasi conexiune", After urmeaza la desenare.
+    pub fn deconecteaza_partea(&mut self, sursa: bool) {
+        tracing::info!(target: "gmotion::app", sursa, "deconectez");
+        if let Some(p) = self.parte(sursa) {
+            p.deconecteaza();
+        }
+        self.conectare.sincronizeaza();
+    }
+
     /// „Testeaza conexiunea", pe alt fir.
     pub fn testeaza(&mut self, sursa: bool) {
         let c = self.conectare.clone();
@@ -2641,6 +2651,21 @@ mod teste {
         std::fs::write(&cale, "{ stricat").unwrap();
         salveaza_in_configurare(&cale, "tema", |c| c.tema = "intunecat".into());
         assert_eq!(std::fs::read_to_string(&cale).unwrap(), "{ stricat");
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn deconectarea_goleste_bazele_si_after_urmeaza_cu_aceeasi_conexiune() {
+        let (mut s, d) = stare("deconecteaza");
+        // pe un server, nu pe instantaneu: acolo „Aceeasi conexiune" n-are rost
+        s.conectare.instantaneu = None;
+        s.conectare.sursa.baze = vec!["Client".into(), "Ref".into()];
+        s.conectare.sursa.stare = StareConexiune::Conectat("conectat".into());
+        s.conectare.pune_aceeasi_conexiune(true);
+        assert_eq!(s.conectare.baza.baze.len(), 2);
+        s.deconecteaza_partea(true);
+        assert!(s.conectare.sursa.baze.is_empty() && s.conectare.baza.baze.is_empty());
+        assert_eq!(s.conectare.baza.stare, StareConexiune::Neincercat);
         std::fs::remove_dir_all(&d).ok();
     }
 

@@ -1,7 +1,8 @@
 // Ecranul de conectare: ce se compara cu ce. Dupa macheta
 // `cercetare/machete/conectare-noua/` (etapa 17): martorul si modificata
 // alaturi, simetrice, fiecare cu conexiunea lui sus si lista bazelor
-// dedesubt; Compara la mijloc; comparatiile recente jos. Jurnalul nu mai e
+// dedesubt; jos, bara cu drumul Before -> After, ultima sesiune si Compara
+// (redesign-ul A, 2026-12-09). Jurnalul nu mai e
 // aici: sta in panoul din bara laterala, de unde se vede de pe orice ecran
 // (etapa 41).
 //
@@ -33,6 +34,8 @@ export struct ParteUi {
     baze: [string],
     // ce e ales, in aceeasi ordine ca `baze`
     alese: [bool],
+    // primele atatea din `baze` sunt recente (titlul RECENTE / TOATE)
+    numar-recente: int,
     // ce scrie cand e o singura baza aleasa: numele ei
     eticheta-baze: string,
     stare: string,
@@ -257,127 +260,196 @@ component Segment inherits Rectangle {
     }
 }
 
-// Lista bazelor unei parti: un rand pe baza, cu cerc, derulabila. O singura
-// baza aleasa. `blocata` e baza martorului in lista modificatei, cand
-// conexiunea e aceeasi: se vede, dar nu se poate alege.
+// Lista bazelor unei parti (redesign-ul A): filtru sus cu numarul lor,
+// recentele intai (titlu RECENTE / TOATE), randuri de 30 px. Goala, arata
+// cei trei pasi pana la o baza, cu cel de acum aprins.
 component ListaBaze inherits Rectangle {
     in property <[string]> baze;
     in property <[bool]> alese;
+    in property <int> numar-recente;
     in property <string> blocata;
     in property <string> gol;
     in property <bool> se-incarca;
-    in property <bool> poate-cere;
     in property <bool> fara-servere;
+    // pasul de acum, in lista goala: 0 serverul, 1 conectarea, 2 baza
+    in property <int> pas;
+    // „sau deschide un instantaneu", sub pasi (doar la Before)
+    in property <bool> cu-instantaneu;
+    // pasii au rost doar unde se face conectarea (nu la After cu „Aceeasi")
+    in property <bool> cu-pasi: true;
     callback aleasa(string);
+    callback deschide-instantaneu();
+    // dintr-un instantaneu bazele se aduc cu butonul lor (fara conexiune)
     callback cere();
+    in-out property <string> filtru;
+    property <string> filtru-mic: root.filtru.to-lowercase();
+    property <bool> cu-titluri: root.numar-recente > 0 && root.filtru == "";
     min-height: 104px;
     vertical-stretch: 1;
     border-radius: 8px;
     border-width: 1px;
     border-color: Tema.linie;
-    background: Tema.fundal;
+    background: Tema.sapat-adanc;
     clip: true;
-    // goala: cat se citesc, rotitorul; altfel butonul explicit „Adu bazele"
-    // (Mihai, 2026-11-25: nu se mai incarca singure la un clic pe lista)
-    if root.baze.length == 0: VerticalLayout {
-        alignment: center;
-        spacing: 12px;
-        padding: 16px;
-        if root.se-incarca: Rotitor { }
-        if !root.se-incarca: HorizontalLayout {
-            alignment: center;
-            Rectangle {
-                height: 36px;
-                width: ta.preferred-width + 36px;
-                border-radius: 9px;
-                background: root.poate-cere ? Tema.accent : Tema.strat;
-                opacity: root.poate-cere && za.has-hover ? 0.88 : 1;
-                animate opacity { duration: 90ms; }
-                ta := Text {
-                    text: Texte.adu-bazele;
-                    font-family: Tema.font-ui;
-                    font-size: 13px;
-                    font-weight: 600;
-                    color: root.poate-cere ? Tema.pe-accent : Tema.text-tert;
-                }
-                za := TouchArea {
-                    enabled: root.poate-cere;
-                    mouse-cursor: root.poate-cere ? pointer : default;
-                    clicked => { root.cere(); }
-                }
-            }
-        }
-        Text {
-            text: root.gol;
-            font-family: Tema.font-ui;
-            font-size: 12.5px;
-            color: Tema.text-tert;
-            horizontal-alignment: center;
-            wrap: word-wrap;
-        }
-    }
-    lista-baze := ListView {
-        for b[i] in root.baze: rb := Rectangle {
-            property <bool> e-aleasa: root.alese[i];
-            property <bool> e-blocata: b == root.blocata;
-            height: 34px;
-            background: rb.e-aleasa ? Tema.mod-fundal : zr.has-hover && !rb.e-blocata ? Tema.strat : transparent;
-            if rb.e-aleasa: Rectangle { x: 0; width: 3px; background: Tema.accent; }
-            Rectangle { y: parent.height - 1px; height: 1px; background: Tema.linie-slaba; }
+    VerticalLayout {
+        // filtrul, cu numarul bazelor; fara baze n-are ce filtra
+        if root.baze.length > 0: Rectangle {
+            height: 36px;
             HorizontalLayout {
-                padding-left: 14px;
-                padding-right: 14px;
-                spacing: 12px;
-                VerticalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                spacing: 8px;
+                Path {
+                    width: 13px; height: 13px; y: (parent.height - 13px) / 2; viewbox-width: 14; viewbox-height: 14;
+                    commands: "M 6 1.5 A 4.5 4.5 0 1 1 5.99 1.5 M 9.3 9.3 L 12.5 12.5";
+                    stroke: Tema.text-tert; stroke-width: 1.5px; fill: transparent;
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                    cf := TextInput {
+                        text <=> root.filtru;
+                        font-family: Tema.font-ui;
+                        font-size: 13px;
+                        color: Tema.text;
+                        vertical-alignment: center;
+                        single-line: true;
+                    }
+                    if root.filtru == "" && !cf.has-focus: Text {
+                        x: 0;
+                        text: Texte.filtreaza-bazele;
+                        font-family: Tema.font-ui;
+                        font-size: 13px;
+                        color: Tema.text-tert;
+                        vertical-alignment: center;
+                    }
+                }
+                Text { text: root.baze.length; font-family: Tema.font-mono; font-size: 11.5px; color: Tema.text-tert; vertical-alignment: center; }
+            }
+            Rectangle { y: parent.height - 1px; height: 1px; background: Tema.linie; }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            // goala: cat se citesc, rotitorul; altfel pasii pana la o baza
+            if root.baze.length == 0: VerticalLayout {
+                alignment: center;
+                spacing: 10px;
+                padding: 16px;
+                if root.se-incarca: HorizontalLayout { alignment: center; Rotitor { } }
+                if !root.se-incarca && root.fara-servere: HorizontalLayout {
                     alignment: center;
-                    Rectangle {
-                        width: 14px;
-                        height: 14px;
-                        border-radius: 7px;
-                        border-width: 1.2px;
-                        border-color: rb.e-aleasa ? Tema.accent : Tema.text-tert;
-                        opacity: rb.e-blocata ? 0.4 : 1;
-                        if rb.e-aleasa: Rectangle {
-                            width: 6px;
-                            height: 6px;
-                            border-radius: 3px;
-                            background: Tema.accent;
+                    ButonPrincipal { text: Texte.adu-bazele; apasat => { root.cere(); } }
+                }
+                if !root.se-incarca && !root.fara-servere && root.cu-pasi: HorizontalLayout {
+                    alignment: center;
+                    VerticalLayout {
+                        spacing: 8px;
+                        for t[i] in [Texte.pas-server, Texte.pas-conecteaza, Texte.pas-baza]: HorizontalLayout {
+                            spacing: 10px;
+                            Rectangle {
+                                width: 22px;
+                                height: 22px;
+                                border-radius: 11px;
+                                border-width: 1px;
+                                border-color: i < root.pas ? Tema.ok : i == root.pas ? Tema.accent : Tema.text-tert;
+                                background: i < root.pas ? Tema.ok : transparent;
+                                Text { text: i < root.pas ? "✓" : i + 1; font-family: Tema.font-ui; font-size: 11px; font-weight: 600; color: i < root.pas ? Tema.pe-accent : i == root.pas ? Tema.accent-text : Tema.text-tert; }
+                            }
+                            Text { text: t; font-family: Tema.font-ui; font-size: 13px; color: i == root.pas ? Tema.text : Tema.text-tert; vertical-alignment: center; }
                         }
                     }
                 }
                 Text {
-                    text: b;
-                    font-family: Tema.font-mono;
-                    font-size: 13px;
-                    color: rb.e-aleasa ? Tema.accent-text : rb.e-blocata ? Tema.text-tert : Tema.text;
-                    vertical-alignment: center;
-                    horizontal-stretch: 1;
-                    overflow: elide;
-                }
-                if rb.e-blocata: Text {
-                    text: Texte.e-martorul;
+                    text: root.gol;
                     font-family: Tema.font-ui;
-                    font-size: 12px;
+                    font-size: 12.5px;
                     color: Tema.text-tert;
-                    vertical-alignment: center;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+                if root.cu-instantaneu && !root.se-incarca: HorizontalLayout {
+                    alignment: center;
+                    Legatura { text: Texte.sau-instantaneu; culoare: Tema.accent-text; marime: 12.5px; apasat => { root.deschide-instantaneu(); } }
                 }
             }
-            zr := TouchArea {
-                enabled: !rb.e-blocata;
-                clicked => { root.aleasa(b); }
+            lista-baze := ListView {
+                for b[i] in root.baze: rb := VerticalLayout {
+                    property <bool> e-aleasa: root.alese[i];
+                    property <bool> e-blocata: b == root.blocata;
+                    property <bool> trece: root.filtru == "" || b.to-lowercase().replace-all(root.filtru-mic, "") != b.to-lowercase();
+                    height: !rb.trece ? 0px : (root.cu-titluri && (i == 0 || i == root.numar-recente) ? 56px : 30px);
+                    visible: rb.trece;
+                    if root.cu-titluri && (i == 0 || i == root.numar-recente): Rectangle {
+                        height: 26px;
+                        Text {
+                            x: 12px;
+                            text: i == 0 ? Texte.grup-recente : Texte.grup-toate;
+                            font-family: Tema.font-mono;
+                            font-size: 10.5px;
+                            letter-spacing: 1.2px;
+                            color: Tema.text-tert;
+                            vertical-alignment: bottom;
+                        }
+                    }
+                    Rectangle {
+                        height: 30px;
+                        background: rb.e-aleasa ? Tema.accent.transparentize(0.86) : zr.has-hover && !rb.e-blocata ? Tema.strat : transparent;
+                        if rb.e-aleasa: Rectangle { x: 0; width: 3px; background: Tema.accent; }
+                        Rectangle { y: parent.height - 1px; height: 1px; background: Tema.linie-slaba; }
+                        HorizontalLayout {
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            spacing: 10px;
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 13px;
+                                    height: 13px;
+                                    border-radius: 6.5px;
+                                    border-width: 1.2px;
+                                    border-color: rb.e-aleasa ? Tema.accent : Tema.text-tert;
+                                    opacity: rb.e-blocata ? 0.4 : 1;
+                                    if rb.e-aleasa: Rectangle { width: 6px; height: 6px; border-radius: 3px; background: Tema.accent; }
+                                }
+                            }
+                            Text {
+                                text: b;
+                                font-family: Tema.font-mono;
+                                font-size: 12.5px;
+                                color: rb.e-aleasa ? Tema.text : rb.e-blocata ? Tema.text-tert : Tema.text;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                                overflow: elide;
+                            }
+                            if rb.e-blocata: Text {
+                                text: Texte.e-martorul;
+                                font-family: Tema.font-ui;
+                                font-size: 12px;
+                                color: Tema.text-tert;
+                                vertical-alignment: center;
+                            }
+                        }
+                        zr := TouchArea {
+                            enabled: !rb.e-blocata;
+                            clicked => { root.aleasa(b); }
+                        }
+                    }
+                }
+            }
+            BaraDerulare {
+                x: parent.width - self.width;
+                height: parent.height;
+                pozitie <=> lista-baze.content-y;
+                continut: lista-baze.content-height;
+                vizibil: lista-baze.visible-height;
             }
         }
     }
-    BaraDerulare {
-        x: parent.width - self.width;
-        height: parent.height;
-        pozitie <=> lista-baze.content-y;
-        continut: lista-baze.content-height;
-        vizibil: lista-baze.visible-height;
-    }
 }
 
-// O parte (martorul sau modificata): sus conexiunea, dedesubt bazele.
+// O parte (Before sau After): sus conexiunea, dedesubt bazele. Dupa macheta
+// A (redesign-ul din 2026-12-08): conexiunea pe doua randuri, „Conecteaza"
+// face proba si aduce bazele dintr-o data, iar cu „Aceeasi conexiune"
+// After se strange intr-un rand.
 component PanouParte inherits Zona {
     in property <ParteUi> p;
     in property <bool> fara-servere;
@@ -385,27 +457,28 @@ component PanouParte inherits Zona {
     // in locul campurilor, un rand cu serverul si starea
     in property <bool> doar-baze;
     in property <string> subtitlu;
-    // doar la modificata: bifa „Aceeasi conexiune"
+    // doar la After: bifa „Aceeasi conexiune"
     in property <bool> are-bifa;
     in property <bool> aceeasi;
     in property <string> server-martor;
     in property <string> blocata;
     in property <bool> strans;
-    // ca zona „aceeasi conexiune" sa fie cat conexiunea martorului, si
-    // listele sa inceapa la aceeasi linie
-    in property <length> inaltime-aceeasi;
-    out property <length> inaltime-conexiune: interior.preferred-height;
+    // „sau deschide un instantaneu", in lista goala a lui Before
+    in property <bool> cu-instantaneu;
     property <bool> arata-conexiune: !root.fara-servere && !root.doar-baze && !(root.are-bifa && root.aceeasi);
+    // culoarea rolului, ca in bara laterala si in lista
+    property <color> culoare-rol: root.doar-baze || !root.are-bifa ? Tema.before : Tema.after;
     callback server-schimbat(string);
     callback auth-schimbat(bool);
     callback utilizator-schimbat(string);
     callback parola-schimbata(string);
     callback baza-aleasa(string);
     callback cere-bazele();
-    callback testeaza();
     callback cauta-servere();
     callback server-ales(string);
     callback aceeasi-comutat();
+    callback deschide-instantaneu();
+    callback deconecteaza();
     min-width: 360px;
     clip: true;
 
@@ -423,21 +496,22 @@ component PanouParte inherits Zona {
                 tt := Text { text: p.eticheta; font-family: Tema.font-ui; font-size: 17px; font-weight: 600; color: Tema.text; vertical-alignment: center; letter-spacing: -0.3px; }
                 ZonaSfat { sfat: root.are-bifa ? Texte.sfat-after : Texte.sfat-before; }
             }
-            // baza aleasa, langa rol: „Martor · CharismaERP_GetsBet"
-            if p.eticheta-baze != "": VerticalLayout {
+            // baza aleasa, langa rol, in culoarea rolului
+            // (nealeasa: cenusie)
+            VerticalLayout {
                 alignment: center;
                 Rectangle {
                     height: 22px;
                     width: Math.min(eb.preferred-width + 16px, 320px);
-                    border-radius: root.doar-baze ? 4px : 11px;
-                    background: root.doar-baze ? Tema.before.transparentize(0.85) : root.are-bifa ? Tema.mod-fundal : Tema.add-fundal;
+                    border-radius: 6px;
+                    background: p.eticheta-baze == "" ? Tema.strat : root.culoare-rol.transparentize(0.86);
                     eb := Text {
                         x: 8px;
                         width: parent.width - 16px;
-                        text: p.eticheta-baze;
+                        text: p.eticheta-baze == "" ? Texte.nealeasa : p.eticheta-baze;
                         font-family: Tema.font-mono;
                         font-size: 12px;
-                        color: root.doar-baze ? Tema.before : root.are-bifa ? Tema.mod-text : Tema.add-text;
+                        color: p.eticheta-baze == "" ? Tema.text-tert : root.culoare-rol;
                         vertical-alignment: center;
                         overflow: elide;
                     }
@@ -458,215 +532,171 @@ component PanouParte inherits Zona {
             if p.stare == "": Rectangle { horizontal-stretch: 1; }
         }
 
-        // o singura zona, cat conexiunea martorului: fie campurile, fie
-        // „Aceeasi conexiune ca martorul". Doua elemente separate ar fi adus
-        // un spatiu in plus si listele n-ar mai incepe la aceeasi linie.
-        conexiune := Rectangle {
+        // „Aceeasi conexiune": un singur rand, cu drumul inapoi
+        if root.are-bifa && root.aceeasi && !root.fara-servere && !root.doar-baze: Rectangle {
+            height: 36px;
             border-radius: 8px;
             border-width: 1px;
             border-color: Tema.linie;
-            background: root.arata-conexiune ? Tema.fundal : transparent;
-            height: root.arata-conexiune ? interior.preferred-height : root.fara-servere || root.doar-baze ? 0px : root.inaltime-aceeasi;
-            visible: !root.fara-servere && !root.doar-baze;
-            clip: true;
-            if !root.arata-conexiune && !root.fara-servere && !root.doar-baze: VerticalLayout {
-                alignment: center;
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
                 spacing: 6px;
-                Text { text: Texte.aceeasi-conexiune-ca; font-family: Tema.font-ui; font-size: 13px; color: Tema.text-secundar; horizontal-alignment: center; }
-                Text { text: root.server-martor; font-family: Tema.font-mono; font-size: 12.5px; color: Tema.text-secundar; horizontal-alignment: center; overflow: elide; }
+                Text { text: Texte.aceeasi-conexiune-ca + " ·"; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; vertical-alignment: center; }
+                Text { text: root.server-martor; font-family: Tema.font-mono; font-size: 12.5px; color: Tema.text; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                Legatura { height: 36px; text: Texte.alta-conexiune; culoare: Tema.accent-text; marime: 12.5px; apasat => { root.aceeasi-comutat(); } }
             }
-            interior := VerticalLayout {
-                visible: root.arata-conexiune;
-                padding: root.strans ? 8px : 10px;
-                spacing: root.strans ? 6px : 8px;
+        }
+
+        if root.arata-conexiune: VerticalLayout {
+            spacing: root.strans ? 6px : 8px;
+            HorizontalLayout {
+                spacing: 8px;
+                Segment {
+                    min-width: 150px;
+                    max-width: 200px;
+                    horizontal-stretch: 1;
+                    windows: p.auth-windows;
+                    ales(w) => { root.auth-schimbat(w); }
+                }
+                Camp {
+                    horizontal-stretch: 3;
+                    text: p.server;
+                    mono: true;
+                    cauta: true;
+                    lucreaza: p.se-cauta;
+                    gol: Texte.exemplu-server;
+                    schimbat(t) => { root.server-schimbat(t); }
+                    la-cautare => { root.cauta-servere(); }
+                }
+            }
+            // ce a gasit cautarea in retea; un clic pune serverul in camp.
+            // Cel mult 5 randuri, cu derulare, filtrata de ce scrii in camp.
+            if p.servere-total > 0: VerticalLayout {
+                spacing: 4px;
                 HorizontalLayout {
-                    spacing: 10px;
-                    Segment {
-                        min-width: 150px;
-                        max-width: 200px;
-                        horizontal-stretch: 1;
-                        windows: p.auth-windows;
-                        ales(w) => { root.auth-schimbat(w); }
-                    }
-                    Camp {
-                        horizontal-stretch: 3;
-                        text: p.server;
-                        mono: true;
-                        cauta: true;
-                        lucreaza: p.se-cauta;
-                        gol: Texte.exemplu-server;
-                        schimbat(t) => { root.server-schimbat(t); }
-                        la-cautare => { root.cauta-servere(); }
-                    }
+                    spacing: 6px;
+                    Text { text: p.servere-gasite.length + " / " + p.servere-total; font-family: Tema.font-mono; font-size: 11.5px; color: Tema.text-secundar; vertical-alignment: center; }
+                    Text { text: Texte.servere-filtru; font-family: Tema.font-ui; font-size: 11.5px; color: Tema.text-tert; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
                 }
-                // ce a gasit cautarea in retea; un clic pune serverul in camp.
-                // Etapa 33: cu 15 gasite lista impingea formularul afara din
-                // ecran. Acum: cel mult 5 randuri, cu derulare, filtrata de
-                // ce scrii in camp, si cate se vad din cate s-au gasit.
-                if p.servere-total > 0: VerticalLayout {
-                    spacing: 4px;
-                    HorizontalLayout {
-                        spacing: 6px;
-                        Text { text: p.servere-gasite.length + " / " + p.servere-total; font-family: Tema.font-mono; font-size: 11.5px; color: Tema.text-secundar; vertical-alignment: center; }
-                        Text { text: Texte.servere-filtru; font-family: Tema.font-ui; font-size: 11.5px; color: Tema.text-tert; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
-                    }
-                    if p.servere-gasite.length > 0: Rectangle {
-                        height: Math.min(p.servere-gasite.length, 5) * 28px + 8px;
-                        border-radius: 8px;
-                        border-width: 1px;
-                        border-color: Tema.linie;
-                        background: Tema.suprafata;
-                        clip: true;
-                        gasite := ListView {
-                            x: 4px;
-                            y: 4px;
-                            width: parent.width - 8px;
-                            height: parent.height - 8px;
-                            for s in p.servere-gasite: Rectangle {
-                                height: 28px;
-                                border-radius: 6px;
-                                background: zs.has-hover ? Tema.strat : transparent;
-                                HorizontalLayout {
-                                    padding-left: 10px;
-                                    padding-right: 14px;
-                                    spacing: 6px;
-                                    Text { text: s.nume; font-family: Tema.font-mono; font-size: 12.5px; color: Tema.text; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
-                                    if s.implicita: EticServer { text: Texte.server-implicit; }
-                                    if s.cluster: EticServer { text: Texte.server-cluster; culoare: Tema.mod-text; }
-                                }
-                                zs := TouchArea { clicked => { root.server-ales(s.nume); } }
+                if p.servere-gasite.length > 0: Rectangle {
+                    height: Math.min(p.servere-gasite.length, 5) * 28px + 8px;
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: Tema.linie;
+                    background: Tema.suprafata;
+                    clip: true;
+                    gasite := ListView {
+                        x: 4px;
+                        y: 4px;
+                        width: parent.width - 8px;
+                        height: parent.height - 8px;
+                        for s in p.servere-gasite: Rectangle {
+                            height: 28px;
+                            border-radius: 6px;
+                            background: zs.has-hover ? Tema.strat : transparent;
+                            HorizontalLayout {
+                                padding-left: 10px;
+                                padding-right: 14px;
+                                spacing: 6px;
+                                Text { text: s.nume; font-family: Tema.font-mono; font-size: 12.5px; color: Tema.text; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                                if s.implicita: EticServer { text: Texte.server-implicit; }
+                                if s.cluster: EticServer { text: Texte.server-cluster; culoare: Tema.mod-text; }
                             }
+                            zs := TouchArea { clicked => { root.server-ales(s.nume); } }
                         }
-                        if p.servere-gasite.length > 5: BaraDerulare {
-                            x: parent.width - self.width - 2px;
-                            y: 4px;
-                            height: parent.height - 8px;
-                            pozitie <=> gasite.content-y;
-                            continut: gasite.content-height;
-                            vizibil: gasite.visible-height;
-                        }
+                    }
+                    if p.servere-gasite.length > 5: BaraDerulare {
+                        x: parent.width - self.width - 2px;
+                        y: 4px;
+                        height: parent.height - 8px;
+                        pozitie <=> gasite.content-y;
+                        continut: gasite.content-height;
+                        vizibil: gasite.visible-height;
                     }
                 }
-                // la autentificarea Windows randul ramane, cu acelasi rost:
-                // cine se conecteaza. Asa cele doua carduri au aceeasi inaltime.
-                if !p.auth-windows: HorizontalLayout {
-                    spacing: 10px;
-                    Camp {
-                        horizontal-stretch: 1;
-                        text: p.utilizator;
-                        gol: Texte.utilizator;
-                        schimbat(t) => { root.utilizator-schimbat(t); }
-                    }
-                    Camp {
-                        horizontal-stretch: 1;
-                        text: p.parola;
-                        ascuns: true;
-                        gol: Texte.parola;
-                        schimbat(t) => { root.parola-schimbata(t); }
-                    }
+            }
+            // cine se conecteaza, si butonul care face tot: proba + bazele
+            HorizontalLayout {
+                spacing: 8px;
+                if !p.auth-windows: Camp {
+                    horizontal-stretch: 1;
+                    text: p.utilizator;
+                    gol: Texte.utilizator;
+                    schimbat(t) => { root.utilizator-schimbat(t); }
+                }
+                if !p.auth-windows: Camp {
+                    horizontal-stretch: 1;
+                    text: p.parola;
+                    ascuns: true;
+                    gol: Texte.parola;
+                    schimbat(t) => { root.parola-schimbata(t); }
                 }
                 if p.auth-windows: Rectangle {
+                    horizontal-stretch: 2;
                     height: 36px;
                     border-radius: 8px;
                     border-width: 1px;
                     border-color: Tema.linie-slaba;
-                    Text {
-                        x: 12px;
-                        text: Texte.cont-windows;
-                        font-family: Tema.font-ui;
-                        font-size: 13px;
-                        color: Tema.text-tert;
-                        vertical-alignment: center;
+                    Text { x: 12px; text: Texte.cont-windows; font-family: Tema.font-ui; font-size: 13px; color: Tema.text-tert; vertical-alignment: center; }
+                }
+                // neconectat: butonul principal al cardului; conectat, unul
+                // obisnuit, ca sa nu concureze cu Compara
+                if p.fel-stare == 2: Buton {
+                    inalt: 36px;
+                    text: Texte.reconecteaza-btn;
+                    apasat => { root.cere-bazele(); }
+                }
+                if p.fel-stare != 2: ButonPrincipal {
+                    height: 36px;
+                    text: Texte.conecteaza-btn;
+                    // fara server, apasarea spune ce lipseste (sub campuri)
+                    activ: p.fel-stare != 1;
+                    apasat => { root.cere-bazele(); }
+                }
+            }
+            // starea conexiunii; eroarea, in rosu, cu codul ei
+            HorizontalLayout {
+                spacing: 8px;
+                min-height: 18px;
+                VerticalLayout {
+                    alignment: start;
+                    padding-top: 5px;
+                    Rectangle {
+                        width: 7px;
+                        height: 7px;
+                        border-radius: 3.5px;
+                        background: p.fel-stare == 3 ? Tema.del-bara : p.fel-stare == 2 ? Tema.add-bara : Tema.text-tert;
                     }
                 }
-                HorizontalLayout {
-                    spacing: 8px;
-                    height: 22px;
-                    if p.stare != "": VerticalLayout {
-                        alignment: center;
-                        Rectangle {
-                            width: 7px;
-                            height: 7px;
-                            border-radius: 3.5px;
-                            background: p.fel-stare == 3 ? Tema.del-bara : p.fel-stare == 2 ? Tema.add-bara : Tema.text-tert;
-                        }
-                    }
-                    Text {
-                        text: p.stare;
-                        font-family: Tema.font-ui;
-                        font-size: 12.5px;
-                        color: p.fel-stare == 3 ? Tema.del-text : p.fel-stare == 2 ? Tema.add-text : Tema.text-secundar;
-                        vertical-alignment: center;
-                        horizontal-stretch: 1;
-                        overflow: elide;
-                    }
-                    Legatura {
-                        height: 22px;
-                        text: Texte.testeaza;
-                        culoare: Tema.accent-text;
-                        marime: 12.5px;
-                        // doar proba conexiunii: bazele le aduce butonul lor
-                        apasat => { root.testeaza(); }
-                    }
+                Text {
+                    text: p.stare == "" ? Texte.neconectat : p.stare;
+                    font-family: Tema.font-ui;
+                    font-size: 12.5px;
+                    color: p.fel-stare == 3 ? Tema.del-text : p.fel-stare == 2 ? Tema.add-text : Tema.text-secundar;
+                    horizontal-stretch: 1;
+                    wrap: word-wrap;
                 }
+                if p.fel-stare == 2: Legatura { height: 18px; text: Texte.deconecteaza; culoare: Tema.accent-text; marime: 12.5px; apasat => { root.deconecteaza(); } }
             }
         }
 
         ListaBaze {
             baze: p.baze;
             alese: p.alese;
+            numar-recente: p.numar-recente;
             blocata: root.blocata;
             se-incarca: p.fel-stare == 1 && !p.se-cauta;
-            // fara server nu are ce aduce (dintr-un instantaneu, da); cu
-            // „Aceeasi conexiune" le aduce martorul
-            poate-cere: (root.fara-servere || p.server != "") && !(root.are-bifa && root.aceeasi);
             fara-servere: root.fara-servere;
-            gol: p.fel-stare == 1 ? p.stare : root.fara-servere ? Texte.adu-din-instantaneu : p.server == "" ? Texte.conecteaza-te-intai : Texte.apasa-adu-bazele;
+            cu-instantaneu: root.cu-instantaneu;
+            cu-pasi: !(root.are-bifa && root.aceeasi) && !root.doar-baze;
+            pas: p.server == "" ? 0 : p.fel-stare != 2 ? 1 : 2;
+            gol: p.fel-stare == 1 ? p.stare : root.fara-servere ? Texte.adu-din-instantaneu : root.are-bifa && root.aceeasi ? Texte.conecteaza-te-intai : "";
             aleasa(b) => { root.baza-aleasa(b); }
-            cere => { if (!(root.are-bifa && root.aceeasi)) { root.cere-bazele(); } }
+            deschide-instantaneu => { root.deschide-instantaneu(); }
+            cere => { root.cere-bazele(); }
         }
     }
-}
-
-// Un rand din comparatiile recente: reluabil cu un clic; „Ignora" la hover.
-component RandRecenta inherits Rectangle {
-    in property <RecentaUi> r;
-    callback reia();
-    callback ignora();
-    height: 36px;
-    background: rand.has-hover ? Tema.strat : transparent;
-    Rectangle { y: parent.height - 1px; height: 1px; background: Tema.linie-slaba; }
-    HorizontalLayout {
-        padding-left: 14px;
-        padding-right: 14px;
-        spacing: 12px;
-        HorizontalLayout {
-            horizontal-stretch: 1;
-            spacing: 8px;
-            alignment: start;
-            Text { text: r.sursa; font-family: Tema.font-mono; font-size: 13px; color: Tema.text; vertical-alignment: center; }
-            Text { text: "→"; font-family: Tema.font-mono; color: Tema.text-tert; vertical-alignment: center; }
-            Text { text: r.baza; font-family: Tema.font-mono; font-size: 13px; color: Tema.text; vertical-alignment: center; }
-            Text { text: r.server; font-family: Tema.font-mono; font-size: 11.5px; color: Tema.text-tert; vertical-alignment: center; overflow: elide; }
-        }
-        Text { width: 130px; text: r.cand; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; vertical-alignment: center; }
-        Text { width: 200px; text: r.progres; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; vertical-alignment: center; overflow: elide; }
-        // „Ignora": sterge progresul salvat al compararii
-        VerticalLayout {
-            alignment: center;
-            Rectangle {
-                width: ig.preferred-width + 14px;
-                height: 24px;
-                border-radius: 6px;
-                background: zig.has-hover ? Tema.linie : transparent;
-                opacity: rand.has-hover ? 1 : 0;
-                ig := Text { text: Texte.ignora; font-family: Tema.font-ui; font-size: 12px; color: Tema.text-secundar; }
-                zig := TouchArea { clicked => { root.ignora(); } }
-            }
-        }
-        Text { width: 60px; text: Texte.continua; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.accent-text; horizontal-alignment: right; vertical-alignment: center; }
-    }
-    rand := TouchArea { clicked => { root.reia(); } }
 }
 
 // Kit SQL: partea After e scriptul de deploy. Gol: locul unde se trage
@@ -873,6 +903,7 @@ export component FereastraConectare inherits Rectangle {
     callback compara();
     callback anuleaza();
     callback testeaza(bool);
+    callback deconecteaza(bool);
     callback ajutor();
     in property <string> text-ajutor;
     in-out property <bool> arata-ajutorul;
@@ -919,21 +950,23 @@ export component FereastraConectare inherits Rectangle {
         }
     VerticalLayout {
         Antet {
-            if root.kit: HorizontalLayout {
-                spacing: 14px;
+            HorizontalLayout {
+                spacing: 12px;
                 horizontal-stretch: 0;
-                Text { text: Texte.kit-titlu; font-family: Tema.font-ui; font-size: 15px; font-weight: 600; color: Tema.text; vertical-alignment: center; }
-                Text { text: Texte.kit-subtitlu; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; vertical-alignment: center; overflow: elide; }
+                Text { text: root.kit ? Texte.kit-titlu : Texte.conexiuni-titlu; font-family: Tema.font-ui; font-size: 15px; font-weight: 600; color: Tema.text; vertical-alignment: center; }
+                Text { text: root.kit ? Texte.kit-subtitlu : Texte.conexiuni-subtitlu; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; vertical-alignment: center; overflow: elide; }
             }
             // impinge restul la dreapta; spatiul din `Antet` ramane ~0
             Rectangle { horizontal-stretch: 1000; }
             // „Comparare offline", „Setari" si „Ajutor" au fost scoase de
             // aici pe 2026-12-07: existau si in bara laterala, deci in doua
-            // locuri (Mihai). Ramane doar instantaneul, care nu e o zona.
-            if !root.kit: VerticalLayout {
+            // locuri (Mihai). Instantaneul se deschide din lista goala a lui
+            // Before (redesign-ul A, „fara instantaneu" sus); aici apare doar
+            // numele celui incarcat, ca sa se poata schimba.
+            if !root.kit && root.instantaneu != "": VerticalLayout {
                 alignment: center;
                 Legatura {
-                    text: root.instantaneu == "" ? Texte.deschide-instantaneu : root.instantaneu;
+                    text: root.instantaneu;
                     apasat => { root.deschide-instantaneu(); }
                 }
             }
@@ -956,9 +989,11 @@ export component FereastraConectare inherits Rectangle {
                 // (1px) si acelasi stretch, deci spatiul se imparte egal oricat
                 // de lung e un mesaj (Mihai, 2026-11-19)
                 HorizontalLayout {
-                    vertical-stretch: 3;
+                    vertical-stretch: 1;
                     min-height: 300px;
-                    max-height: 640px;
+                    // altfel listele lungi cer toata inaltimea si bara de jos
+                    // iese din ecran
+                    preferred-height: 300px;
                     spacing: 16px;
                     martor := PanouParte {
                         preferred-width: 1px;
@@ -974,7 +1009,9 @@ export component FereastraConectare inherits Rectangle {
                         parola-schimbata(t) => { root.parola-schimbata(true, t); }
                         baza-aleasa(t) => { root.baza-schimbata(true, t); }
                         cere-bazele => { root.cere-bazele(true); }
-                        testeaza => { root.testeaza(true); }
+                        deconecteaza => { root.deconecteaza(true); }
+                        cu-instantaneu: root.instantaneu == "" && !root.kit;
+                        deschide-instantaneu => { root.deschide-instantaneu(); }
                         cauta-servere => { root.cauta-servere(true); }
                         server-ales(t) => { root.server-ales(true, t); }
                     }
@@ -1000,7 +1037,6 @@ export component FereastraConectare inherits Rectangle {
                         aceeasi: root.aceeasi-conexiune;
                         server-martor: root.sursa.server;
                         blocata: root.baza-blocata;
-                        inaltime-aceeasi: martor.inaltime-conexiune;
                         fara-servere: root.instantaneu != "";
                         server-schimbat(t) => { root.server-schimbat(false, t); }
                         auth-schimbat(w) => { root.auth-schimbat(false, w); }
@@ -1008,89 +1044,123 @@ export component FereastraConectare inherits Rectangle {
                         parola-schimbata(t) => { root.parola-schimbata(false, t); }
                         baza-aleasa(t) => { root.baza-schimbata(false, t); }
                         cere-bazele => { root.cere-bazele(false); }
-                        testeaza => { root.testeaza(false); }
+                        deconecteaza => { root.deconecteaza(false); }
                         cauta-servere => { root.cauta-servere(false); }
                         server-ales(t) => { root.server-ales(false, t); }
                         aceeasi-comutat => { root.aceeasi-conexiune-comutata(); }
                     }
                 }
 
-                // Compara la mijloc; cat ruleaza, progresul in locul lui.
-                // Scos din greseala pe 2026-12-07 (3d12861) odata cu tabul
-                // Sesiuni: ramasese doar Ctrl+Enter, fara niciun buton.
-                if !root.ruleaza: VerticalLayout {
+                // bara de jos (redesign-ul A): drumul Before -> After, ultima
+                // sesiune de reluat si Compara. Cat ruleaza, progresul acopera
+                // ecranul. Butonul a fost scos o data din greseala (3d12861):
+                // testul `butonul_compara_exista_si_porneste_compararea` il tine.
+                if !root.ruleaza: Zona {
                     vertical-stretch: 0;
-                    spacing: 6px;
-                    HorizontalLayout {
-                        alignment: center;
-                        Rectangle {
-                            height: 42px;
-                            width: 300px;
-                            border-radius: 10px;
-                            background: root.ce-lipseste == "" ? Tema.accent : Tema.strat;
-                            opacity: root.ce-lipseste == "" && zp.has-hover ? 0.88 : 1;
-                            Text {
-                                text: root.kit && root.kit-buton != "" ? root.kit-buton : Texte.compara;
-                                font-family: Tema.font-ui;
-                                font-size: 15px;
-                                font-weight: 600;
-                                color: root.ce-lipseste == "" ? Tema.pe-accent : Tema.text-tert;
+                    min-height: bara-jos.min-height;
+                    preferred-height: Math.max(68px, bara-jos.preferred-height);
+                    bara-jos := HorizontalLayout {
+                        padding-left: 20px;
+                        padding-right: 14px;
+                        padding-top: 12px;
+                        padding-bottom: 12px;
+                        spacing: 16px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            spacing: 4px;
+                            HorizontalLayout {
+                                spacing: 8px;
+                                alignment: start;
+                                Text { text: root.sursa.eticheta-baze == "" ? root.sursa.eticheta + " ?" : root.sursa.eticheta-baze; font-family: Tema.font-mono; font-size: 13px; color: root.sursa.eticheta-baze == "" ? Tema.text-tert : Tema.before; vertical-alignment: center; overflow: elide; }
+                                Text { text: "→"; font-family: Tema.font-mono; font-size: 12px; color: Tema.text-tert; vertical-alignment: center; }
+                                Text { text: root.kit ? (root.kit-script == "" ? root.baza.eticheta + " ?" : root.kit-script) : root.baza.eticheta-baze == "" ? root.baza.eticheta + " ?" : root.baza.eticheta-baze; font-family: Tema.font-mono; font-size: 13px; color: (root.kit ? root.kit-script : root.baza.eticheta-baze) == "" ? Tema.text-tert : Tema.after; vertical-alignment: center; overflow: elide; }
                             }
-                            zp := TouchArea {
-                                enabled: root.ce-lipseste == "";
-                                mouse-cursor: root.ce-lipseste == "" ? pointer : default;
-                                clicked => { root.compara(); }
+                            HorizontalLayout {
+                                spacing: 6px;
+                                alignment: start;
+                                if root.ce-lipseste == "": Text { text: root.instantaneu != "" ? root.instantaneu : !root.aceeasi-conexiune && !root.kit && root.baza.server != root.sursa.server ? root.sursa.server + " → " + root.baza.server : root.sursa.server; font-family: Tema.font-mono; font-size: 12px; color: Tema.text-tert; vertical-alignment: center; overflow: elide; }
+                                Text {
+                                    text: root.ce-lipseste == "" ? "· " + Texte.doar-citire-mesaj : root.ce-lipseste;
+                                    font-family: Tema.font-ui;
+                                    font-size: 12px;
+                                    color: root.ce-lipseste == "" ? Tema.text-secundar : Tema.mod-text;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                            }
+                            if root.eroare-comparare != "": Text { text: root.eroare-comparare; font-family: Tema.font-ui; font-size: 12px; color: Tema.del-text; wrap: word-wrap; }
+                            if root.nota-instanta != "": Text { text: root.nota-instanta; font-family: Tema.font-ui; font-size: 12px; color: Tema.mod-text; overflow: elide; }
+                        }
+                        // ultima sesiune: cea potrivita cu ce e ales acum, altfel
+                        // cea mai noua; toate sunt in Sesiuni (Mihai, 2026-11-25)
+                        if !root.kit && !root.scund && root.recente.length > 0: VerticalLayout {
+                            alignment: center;
+                            sesiune := Rectangle {
+                                height: 44px;
+                                border-radius: 8px;
+                                border-width: 1px;
+                                border-color: Tema.linie;
+                                background: zses.has-hover ? Tema.strat : transparent;
+                                HorizontalLayout {
+                                    padding-left: 14px;
+                                    padding-right: 14px;
+                                    spacing: 8px;
+                                    Text { text: Texte.sesiunea-anterioara + " ·"; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; vertical-alignment: center; }
+                                    Text { text: root.recente[root.recenta-aleasa].cand; font-family: Tema.font-mono; font-size: 12.5px; color: Tema.text; vertical-alignment: center; }
+                                    if root.recente[root.recenta-aleasa].progres != "": Text { text: "· " + root.recente[root.recenta-aleasa].progres; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; vertical-alignment: center; overflow: elide; max-width: 220px; }
+                                    // „Ignora" la hover: sterge progresul salvat
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Rectangle {
+                                            width: ig.preferred-width + 14px;
+                                            height: 24px;
+                                            border-radius: 6px;
+                                            background: zig.has-hover ? Tema.linie : transparent;
+                                            opacity: zses.has-hover ? 1 : 0;
+                                            ig := Text { text: Texte.ignora; font-family: Tema.font-ui; font-size: 12px; color: Tema.text-secundar; }
+                                            zig := TouchArea { clicked => { root.ignora-recenta(root.recenta-aleasa); } }
+                                        }
+                                    }
+                                    Text { text: Texte.continua; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.accent-text; vertical-alignment: center; }
+                                }
+                                zses := TouchArea { z: -1; clicked => { root.reia(root.recenta-aleasa); } }
                             }
                         }
-                    }
-                    Text {
-                        text: root.ce-lipseste == "" ? Texte.doar-citire-mesaj : root.ce-lipseste;
-                        font-family: Tema.font-ui;
-                        font-size: 12px;
-                        color: root.ce-lipseste == "" ? Tema.text-secundar : Tema.mod-text;
-                        horizontal-alignment: center;
-                    }
-                    if root.eroare-comparare != "": Text {
-                        text: root.eroare-comparare;
-                        font-family: Tema.font-ui;
-                        font-size: 12px;
-                        color: Tema.del-text;
-                        horizontal-alignment: center;
-                        wrap: word-wrap;
-                    }
-                    if root.nota-instanta != "": Text {
-                        text: root.nota-instanta;
-                        font-family: Tema.font-ui;
-                        font-size: 12px;
-                        color: Tema.mod-text;
-                        horizontal-alignment: center;
-                    }
-                }
-                // ultima sesiune: cea potrivita cu ce e ales acum, altfel cea
-                // mai noua; toate sunt in tabul Sesiuni (Mihai, 2026-11-25)
-                if !root.kit && !root.scund && root.recente.length > 0: VerticalLayout {
-                    vertical-stretch: 0;
-                    spacing: 8px;
-                    HorizontalLayout {
-                        height: 22px;
-                        Text { text: root.recenta-potrivita ? Texte.sesiune-potrivita : Texte.ultima-sesiune; font-family: Tema.font-ui; font-size: 13px; font-weight: 600; color: Tema.text; vertical-alignment: center; horizontal-stretch: 1; }
-                        Text {
-                            text: Texte.sesiunile-in-bara;
-                            font-family: Tema.font-ui;
-                            font-size: 12.5px;
-                            color: Tema.text-tert;
-                            vertical-alignment: center;
-                        }
-                    }
-                    Card {
-                        border-radius: 8px;
-                        height: 38px;
-                        clip: true;
-                        RandRecenta {
-                            y: 1px;
-                            r: root.recente[root.recenta-aleasa];
-                            reia => { root.reia(root.recenta-aleasa); }
-                            ignora => { root.ignora-recenta(root.recenta-aleasa); }
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                height: 44px;
+                                width: tc.preferred-width + tk.preferred-width + 64px;
+                                border-radius: 9px;
+                                background: root.ce-lipseste == "" ? Tema.accent : Tema.strat;
+                                opacity: root.ce-lipseste == "" && zp.has-hover ? 0.88 : 1;
+                                HorizontalLayout {
+                                    alignment: center;
+                                    spacing: 10px;
+                                    tc := Text {
+                                        text: root.kit && root.kit-buton != "" ? root.kit-buton : Texte.compara;
+                                        font-family: Tema.font-ui;
+                                        font-size: 15px;
+                                        font-weight: 600;
+                                        color: root.ce-lipseste == "" ? Tema.pe-accent : Tema.text-tert;
+                                        vertical-alignment: center;
+                                    }
+                                    tk := Text {
+                                        text: Texte.tasta-compara;
+                                        font-family: Tema.font-mono;
+                                        font-size: 11.5px;
+                                        color: root.ce-lipseste == "" ? Tema.pe-accent : Tema.text-tert;
+                                        opacity: 0.7;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                                zp := TouchArea {
+                                    enabled: root.ce-lipseste == "";
+                                    mouse-cursor: root.ce-lipseste == "" ? pointer : default;
+                                    clicked => { root.compara(); }
+                                }
+                            }
                         }
                     }
                 }

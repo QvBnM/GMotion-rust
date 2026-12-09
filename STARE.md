@@ -6,7 +6,7 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-12-08 · etapa 43 ACTIVA (`etape/43-logo-d.md`), logo-ul D: intai marca din bara, apoi intro-ul; etapa 42 AMANATA (asteapta „da"-ul pe lista) · branch `claude/admiring-mccarthy-o6s86e`
+**Actualizat:** 2026-12-09 · etapa 42 ACTIVA (`etape/42-redesign-a.md`), redesign-ul A: lista aprobata, conectarea facuta (asteapta „da"-ul), urmeaza editorul si deploy-ul; etapa 43 AMANATA (logo-ul D, pasul 1 asteapta „da"-ul) · branch `claude/clever-cerf-hjk2qh`
 (acelasi commit ca `claude/friendly-darwin-c20mql`, adus pe varf pe 2026-12-07; etapa 40 AMANATA, asteapta raspunsurile lui Mihai)
 **Poarta:** verde, 974 de teste, wasm32 si windows-msvc incluse (tintele se instaleaza cu `rustup target add`; altfel poarta le sare si o spune).
 
@@ -38,6 +38,16 @@ cd rust && cargo build --release -p gmotion-cli
 ```
 
 ## Urmatorul pas concret
+
+**2026-12-09 — redesign-ul A: conectarea facuta, urmeaza editorul.**
+Lista are „da"-ul lui Mihai; conectarea e facuta dupa macheta A (perechile
+1440 / gol / doua servere 1366 / eroare 1024 asteapta „da"-ul, cu
+diferentele scrise in etapa 42). **Urmatorul pas:** editorul (macheta A, cu
+Ctrl P), apoi deploy-ul (lista lunga, butonul Cauta). Capcana: in conectare,
+bara de jos are inaltime explicita; fara ea listele lungi o impingeau afara
+din ecran, iar testul `butonul_compara_exista_si_porneste_compararea` cauta
+butonul pe o linie la 100 px de marginea dreapta. Perechile se fac cu
+`captura_conectare --scara K` la latimea ecranului fara bara laterala.
 
 **2026-12-08 — logo-ul D (etapa 43).** Mihai a ales logo-ul D dupa o zi de
 machete: `cercetare/machete/logo-d/` (intro-ul si capul barii, cu masurile in
