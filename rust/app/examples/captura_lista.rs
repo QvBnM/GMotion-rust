@@ -2,7 +2,7 @@
 //! adevarata dintr-un instantaneu.
 //!
 //!   cargo run --release -p gmotion-app --example captura_lista -- \
-//!       instantaneu.json SURSA BAZE iesire.png [schema.obiect-selectat] [--tema intunecat|luminos] [--limba ro|en] [--toate] [--latime 960] [--inaltime 900] [--harta] [--recompara] [--despre] [--panou-filtre]
+//!       instantaneu.json SURSA BAZE iesire.png [schema.obiect-selectat] [--tema intunecat|luminos] [--limba ro|en] [--toate] [--latime 960] [--inaltime 900] [--harta] [--recompara] [--despre] [--panou-filtre] [--meniu-mai]
 //!
 //! `BAZE` poate fi o lista separata prin virgula: asa se fotografiaza si
 //! coloana „Baza".
@@ -239,6 +239,19 @@ fn main() {
     );
     if let Some((sursa, tinta, setari)) = app.texte_obiect() {
         incarca_previzualizare(&ui, sursa, tinta, &setari);
+    }
+    // `--meniu-mai`: meniul „..." deschis, cu un clic adevarat pe buton
+    if a.iter().any(|x| x == "--meniu-mai") {
+        use slint::platform::{PointerEventButton, WindowEvent};
+        let position = slint::LogicalPosition::new(ui.get_x_mai(), ui.get_y_mai());
+        fereastra.dispatch_event(WindowEvent::PointerPressed {
+            position,
+            button: PointerEventButton::Left,
+        });
+        fereastra.dispatch_event(WindowEvent::PointerReleased {
+            position,
+            button: PointerEventButton::Left,
+        });
     }
     fereastra.request_redraw();
     fereastra.draw_if_needed(|rd| {

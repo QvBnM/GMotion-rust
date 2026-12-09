@@ -1208,6 +1208,9 @@ export component FereastraLista inherits Rectangle {
     // antetul trebuie sa incapa in fereastra la 1024 (redesign-ul A)
     out property <length> x-filtre: buton-filtre.absolute-position.x - root.absolute-position.x;
     out property <length> y-filtre: buton-filtre.absolute-position.y - root.absolute-position.y;
+    // „..." in coordonatele ferestrei: capturile il apasa ca sa arate meniul
+    out property <length> x-mai: buton-mai.absolute-position.x + buton-mai.width / 2;
+    out property <length> y-mai: buton-mai.absolute-position.y + buton-mai.height / 2;
     out property <length> capat-antet: buton-mai.absolute-position.x - root.absolute-position.x + buton-mai.width;
     public function arata-selectia() {
         if (root.selectat < 0) { return; }

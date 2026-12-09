@@ -1,6 +1,7 @@
 # Etapa 43 — Logo D: marca din bara si intro-ul (2026-12-08)
 
-**Stare:** ACTIVA
+**Stare:** AMANATA
+**Amanata:** pasul 1 (bara) asteapta „da"-ul lui Mihai pe capturi, pasul 2 (intro-ul) neinceput; lucrul s-a mutat inapoi pe redesign-ul A (etapa 42), la cererea lui Mihai din 2026-12-09. Se reporneste cu raspunsul pe capturile barii.
 **Branch:** claude/admiring-mccarthy-o6s86e
 **Deschisa:** 2026-12-08 · **Incheiata:** —
 
