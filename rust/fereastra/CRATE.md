@@ -1,6 +1,6 @@
 # gmotion-fereastra
 
-<!-- api-hash: 3b95e0f7e31a445c -->
+<!-- api-hash: ded6a770decd883d -->
 
 ## Rol
 
@@ -128,7 +128,7 @@ in Slint, pentru exemple si probe.
 | `ModelEditor`, `Rand`, `Parte`, `Bucata`, `Sintaxa`, `Stare`, `RandAfisat` | modelul |
 | `jetoane::{Paleta, INTUNECAT, LUMINOS, contrast}` | cele doua palete, cu aceleasi jetoane, si contrastul WCAG. `apasat` (randul in timpul clicului), `contur_focus`, `sapat_adanc` si `sapat_muchie` sunt jetoane ca oricare altul: pana pe 2026-12-07 erau scrise de mana in `.slint` si divergeau de paleta |
 | `Mod` (`jetoane::Mod`) | intunecat / luminos; `paleta()`, `din_nume("intunecat")`, `nume()`; implicit intunecat |
-| `EditorDiferente` (Slint) | fereastra editorului |
+| `EditorDiferente` (Slint) | fereastra editorului (redesign-ul A, 2026-12-09): un singur antet cu obiectul, diferentele, Alaturat / Unificat, Revizuit, In plan si meniul „..." (`x-mai` / `y-mai` = mijlocul butonului, pentru capturi si teste); coloana obiectelor pe toata inaltimea, fara nodul bazei cand e una singura; taburile doar cu un tab fixat sau mai multe; Ctrl P cauta obiectul, Ctrl Shift N diferenta anterioara |
 | `Tema` (global Slint) | culorile si fonturile, puse din Rust |
 | `aplica_tema(ui, mod)` | pune paleta modului in `Tema` (la pornire si la fiecare comutare) |
 | `mod_curent(ui)` | modul pus ultima data in `Tema` |

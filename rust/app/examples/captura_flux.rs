@@ -7,6 +7,7 @@
 //!
 //!   cargo run --release -p gmotion-app --example captura_flux -- \
 //!       instantaneu.json SURSA BAZA iesire-lista.png iesire-editor.png [schema.obiect] [--aplica] [--aplica-nr N]
+//!       [--taburi schema.a,schema.b] [--meniu]
 use std::rc::Rc;
 
 use gmotion_app::rutare::{Aplicatie, Comanda, Ecran};
@@ -168,6 +169,28 @@ fn main() {
     scrie(&fereastra, w, h, &a[4]);
     lista_ui.hide().expect("se ascunde");
 
+    // `--taburi a,b`: obiecte deschise intai in taburi fixate (redesign-ul
+    // A, randul de taburi apare doar cu ele); apoi obiectul cerut, din nou
+    // selectat, se deschide in previzualizare
+    if let Some(ids) = a
+        .iter()
+        .position(|x| x == "--taburi")
+        .and_then(|i| a.get(i + 1))
+    {
+        let cauta = |app: &Aplicatie, id: &str| {
+            (0..app.lista().vizibile().len())
+                .find(|&p| app.lista().obiect(p).is_some_and(|o| o.id() == id))
+        };
+        let inapoi = app.lista().selectat();
+        for id in ids.split(',') {
+            if let Some(p) = cauta(&app, id) {
+                app.comanda(Comanda::DeschideInTabNou(Some(p)));
+            }
+        }
+        if let Some(p) = inapoi {
+            app.comanda(Comanda::Selecteaza(p));
+        }
+    }
     // acum chiar comanda de deschidere, ca din interfata
     app.comanda(Comanda::Deschide);
     // optional, dupa obiect: ce s-a facut in editor inainte de poza
@@ -220,6 +243,10 @@ fn main() {
     // `--banda` o arata mutata pe dreapta sau stransa ca banda (etapa 16)
     editor_ui.set_lista_dreapta(a.iter().any(|x| x == "--dreapta"));
     editor_ui.set_lista_banda(a.iter().any(|x| x == "--banda"));
+    // `--fara-lista`: coloana ascunsa (Ctrl B pana la capat)
+    if a.iter().any(|x| x == "--fara-lista") {
+        editor_ui.set_latime_lista(0.0);
+    }
     gmotion_fereastra::incarca_coloana_lista(&editor_ui, app.lista(), app.arbore());
     gmotion_fereastra::incarca_taburi(&editor_ui, app.taburi(), |_| false);
     incarca_editor(
@@ -278,8 +305,27 @@ fn main() {
         editor_ui.set_verificare_ok(false);
     }
     bara(&editor_ui, limba, &a[2], &a[3]);
+    // aceeasi regula ca aplicatia: in editor bara laterala e stransa
+    gmotion_fereastra::AreAplicatie::aplicatie(&editor_ui)
+        .set_bara_lata(!gmotion_app::stare::EcranAplicatie::Editor.bara_stransa(false));
     editor_ui.show().expect("se arata");
     fereastra.set_size(slint::PhysicalSize::new(w, h));
+    // `--meniu`: meniul „..." deschis, apasat ca de mouse
+    if are("--meniu") {
+        use slint::platform::{PointerEventButton, WindowEvent};
+        fereastra.draw_if_needed(|_| {});
+        let position = slint::LogicalPosition::new(editor_ui.get_x_mai(), editor_ui.get_y_mai());
+        let w = editor_ui.window();
+        w.dispatch_event(WindowEvent::PointerMoved { position });
+        w.dispatch_event(WindowEvent::PointerPressed {
+            position,
+            button: PointerEventButton::Left,
+        });
+        w.dispatch_event(WindowEvent::PointerReleased {
+            position,
+            button: PointerEventButton::Left,
+        });
+    }
     scrie(&fereastra, w, h, &a[5]);
 
     println!(

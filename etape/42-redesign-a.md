@@ -66,7 +66,28 @@ se scot.
       „Reconecteaza" ramane cu text la 1024, pasul 2 nu-si schimba textul
       la eroare.
 
-**Editorul (macheta A, cu Ctrl P)** — idem.
+**Editorul (macheta A, cu Ctrl P)**
+
+- [x] un singur antet (52 px) peste cod: ← Lista, ‹ ›, `schema.nume`, tipul,
+      +/-, ↑ n/N ↓, Alaturat / Unificat, Revizuit, In plan, „...". Fara
+      randul separat cu progresul si Deploy; progresul ramane jos
+      („obiectul 16 din 20 · 8 nerevizuite").
+- [x] meniul „..." pe grupe: Editare (Editeaza After Ctrl E, Aplica toate,
+      Anuleaza Ctrl Z, Reset), Verificare (Verifica pe server, Mod ghidat,
+      Omite obiectul Ctrl O), Vizualizare (Ascunde identicul, Rupe liniile,
+      restul comutatoarelor, Fixeaza tabul); Deploy (N) si legenda tot aici.
+- [x] coloana obiectelor pe toata inaltimea, cu capul ei la nivelul
+      antetului: „Obiecte N" + „Ctrl B"; cautarea dedesubt; grupele ca
+      titluri mici (PROCEDURI 11), fara nodul bazei cand e una singura;
+      fiecare obiect cu patratelul in culoarea starii.
+- [x] randul de taburi doar cand exista un tab fixat sau mai multe.
+- [x] Ctrl P = cauta obiect: arata coloana (si din banda / ascunsa) si pune
+      cursorul in cautare. Diferenta anterioara trece pe Ctrl+Shift+N (si
+      Shift+F7, ca pana acum): macheta avea Ctrl P pe amandoua.
+- [x] linia de jos: Ctrl J K obiect, Ctrl N ⇧N diferenta, Ctrl R revizuit,
+      Ctrl I in plan, Ctrl B lista, Ctrl P cauta obiect; dreapta pozitia.
+- [ ] perechi 1440 (normal, Light editat), 1366 (meniul), 1024 (taburi)
+      langa macheta; „da" de la Mihai.
 
 **Deploy (macheta A, cu lista lunga si butonul Cauta)** — idem.
 
@@ -104,6 +125,16 @@ se scot.
   `--situatie gol|eroare`, ca perechea sa fie zona ecranului din aplicatie
   la scara ei (0.85 la 768 px inaltime). Testul butonului Compara cauta acum
   pe o linie la 100 px de marginea dreapta.
+
+- **2026-12-09** Editorul: antetul unic (bara de sus si randul obiectului
+  unite), meniul „..." pe grupe cu Deploy si legenda, coloana pe toata
+  inaltimea cu capul la nivelul antetului, arborele fara nodul bazei unice
+  (`fara_baza_unica`), dosarele ca titluri, patratelul starii, taburile doar
+  cand exista unul fixat sau mai multe. Ctrl P cauta obiectul (si din banda
+  sau coloana ascunsa); diferenta anterioara pe Ctrl Shift N. `captura_flux`
+  are `--taburi`, `--meniu`, `--fara-lista` si strange bara laterala, ca
+  aplicatia. Sub 1000 px de antet, „Lista" ramane sageata, iar tipul si
+  Alaturat / Unificat trec in „...".
 
 ## Ce a iesit altfel decat planul
 

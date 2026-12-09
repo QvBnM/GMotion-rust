@@ -221,7 +221,9 @@ LISTA\n\
 EDITOR\n\
   Esc            inapoi la lista\n\
   Ctrl+J K       obiectul urmator, anterior (si PageDown, PageUp)\n\
-  Ctrl+N P       diferenta urmatoare, anterioara (si F7, Shift+F7)\n\
+  Ctrl+N         diferenta urmatoare (si F7)\n\
+  Ctrl+Shift+N   diferenta anterioara (si Shift+F7)\n\
+  Ctrl+P         cauta un obiect in coloana listei\n\
   Ctrl+U         alaturat / unificat\n\
   Ctrl+L         rupe liniile lungi\n\
   Shift+sageti   deruleaza codul pe orizontala (liniile lungi); Home inapoi\n\
@@ -265,7 +267,9 @@ LIST\n\
 EDITOR\n\
   Esc            back to the list\n\
   Ctrl+J K       next, previous object (also PageDown, PageUp)\n\
-  Ctrl+N P       next, previous difference (also F7, Shift+F7)\n\
+  Ctrl+N         next difference (also F7)\n\
+  Ctrl+Shift+N   previous difference (also Shift+F7)\n\
+  Ctrl+P         find an object in the list column\n\
   Ctrl+U         side by side / unified\n\
   Ctrl+L         wrap long lines\n\
   Shift+arrows   scroll the code horizontally (long lines); Home back\n\
@@ -2135,6 +2139,27 @@ pub fn incarca_lista(ui: &FereastraLista, antet: &AntetLista, lista: &model_list
     }
 }
 
+/// Cu o singura baza, nodul ei nu spune nimic (redesign-ul A): arborele
+/// incepe direct cu dosarele, un nivel mai la stanga. Doar cand baza e
+/// deschisa; inchisa, nodul e singurul lucru de apasat ca sa se deschida.
+fn fara_baza_unica(mut noduri: Vec<model_arbore::Nod>) -> Vec<model_arbore::Nod> {
+    let baze = noduri
+        .iter()
+        .filter(|n| n.fel == model_arbore::Fel::Baza)
+        .count();
+    if baze == 1
+        && noduri
+            .first()
+            .is_some_and(|n| n.fel == model_arbore::Fel::Baza && n.deschis)
+    {
+        noduri.remove(0);
+        for n in &mut noduri {
+            n.nivel = n.nivel.saturating_sub(1);
+        }
+    }
+    noduri
+}
+
 /// Nodurile arborelui pentru `.slint` si randul obiectului selectat (-1 cand
 /// nu se vede), pentru coloana din stanga a editorului.
 fn noduri_ui(
@@ -2142,7 +2167,7 @@ fn noduri_ui(
     lista: &model_lista::Lista,
     limba: texte::Limba,
 ) -> (Vec<NodUi>, i32) {
-    let noduri = arbore.noduri(lista, limba);
+    let noduri = fara_baza_unica(arbore.noduri(lista, limba));
     let selectat = lista.selectat();
     let nod_selectat = noduri
         .iter()
@@ -3071,6 +3096,40 @@ pub fn leaga_harta(ui: &FereastraLista) {
 #[cfg(test)]
 mod teste {
     use super::*;
+
+    /// Redesign-ul A: cu o singura baza deschisa, arborele incepe cu
+    /// dosarele; cu doua baze, sau cu baza inchisa, nodul ramane.
+    #[test]
+    fn nodul_bazei_unice_dispare_doar_cand_e_deschisa_si_singura() {
+        use model_arbore::{Fel, Nod};
+        let nod = |nivel: u8, fel: Fel, deschis: bool| Nod {
+            nivel,
+            fel,
+            cheie: format!("{nivel}{fel:?}"),
+            eticheta: String::new(),
+            numar: 0,
+            deschis,
+            pozitie: None,
+        };
+        let una = vec![
+            nod(0, Fel::Baza, true),
+            nod(1, Fel::Dosar, true),
+            nod(2, Fel::Obiect, false),
+        ];
+        let r = fara_baza_unica(una);
+        assert_eq!(
+            r.iter().map(|n| (n.nivel, n.fel)).collect::<Vec<_>>(),
+            [(0, Fel::Dosar), (1, Fel::Obiect)]
+        );
+        let inchisa = vec![nod(0, Fel::Baza, false)];
+        assert_eq!(fara_baza_unica(inchisa.clone()), inchisa);
+        let doua = vec![
+            nod(0, Fel::Baza, true),
+            nod(1, Fel::Dosar, true),
+            nod(0, Fel::Baza, true),
+        ];
+        assert_eq!(fara_baza_unica(doua.clone()), doua);
+    }
     use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
     use slint::{ComponentHandle, Model};
     use std::rc::Rc;
@@ -3191,12 +3250,13 @@ mod teste {
         };
         // capul coloanei: Esc la dreapta, inaintea lui «, ⇄, pinul (24 px
         // fiecare, cu 4 px intre ele); se cauta pinul de la stanga spre Esc
-        let x_pin = (100..240)
+        let x_pin = (100..300)
             .step_by(2)
             .map(|x| x as f32)
             .find(|&x| {
-                // capul coloanei e sub bara de sus (56 px), pe randul de 28 px
-                clic(x, 56.0 + 10.0 + 14.0);
+                // capul coloanei sta sus, la nivelul antetului (52 px,
+                // redesign-ul A)
+                clic(x, 26.0);
                 let gasit = !ui.get_lista_fixata();
                 if gasit {
                     ui.set_lista_fixata(true);
@@ -3205,10 +3265,10 @@ mod teste {
             })
             .expect("pinul raspunde la clic");
         assert!(schimbari.get() >= 1, "pinul anunta schimbarea");
-        clic(x_pin + 26.0, 80.0);
+        clic(x_pin + 28.0, 26.0);
         assert!(ui.get_lista_dreapta(), "⇄ muta coloana pe dreapta");
         ui.set_lista_dreapta(false);
-        clic(x_pin + 52.0, 80.0);
+        clic(x_pin + 56.0, 26.0);
         assert!(ui.get_lista_banda(), "« o strange ca banda");
         let _ = ui.hide();
     }
@@ -3316,6 +3376,43 @@ mod teste {
             .dispatch_event(WindowEvent::KeyReleased {
                 text: Key::Control.into(),
             });
+    }
+
+    /// Redesign-ul A: Ctrl P arata coloana (si din banda) si pune cursorul in
+    /// cautare; diferenta anterioara a trecut pe Ctrl Shift N.
+    #[test]
+    fn ctrl_p_cauta_obiectul_si_ctrl_shift_n_merge_inapoi() {
+        use slint::platform::{Key, WindowEvent};
+        use std::cell::RefCell;
+        use std::rc::Rc;
+        let ui = fereastra();
+        ui.window().set_size(slint::PhysicalSize::new(1440, 900));
+        ui.show().expect("fereastra se arata");
+        ui.set_lista_banda(true);
+        let cautat: Rc<RefCell<String>> = Rc::default();
+        let c = cautat.clone();
+        ui.on_cauta(move |t| *c.borrow_mut() = t.to_string());
+        cu_ctrl(&ui, "p");
+        assert!(!ui.get_lista_banda(), "Ctrl P scoate coloana din banda");
+        ui.window().request_redraw();
+        apasa(&ui, "x");
+        assert_eq!(*cautat.borrow(), "x", "dupa Ctrl P se scrie in cautare");
+
+        ui.set_start_diferente(ModelRc::new(VecModel::from(vec![0, 5, 10])));
+        ui.set_total_diferente(3);
+        ui.set_diferenta_curenta(2);
+        ui.invoke_focus_taste();
+        let w = ui.window();
+        w.dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Shift.into(),
+        });
+        cu_ctrl(&ui, "N");
+        w.dispatch_event(WindowEvent::KeyReleased {
+            text: Key::Shift.into(),
+        });
+        assert_eq!(ui.get_diferenta_curenta(), 1, "Ctrl Shift N: inapoi");
+        cu_ctrl(&ui, "n");
+        assert_eq!(ui.get_diferenta_curenta(), 2, "Ctrl N: inainte");
     }
 
     /// Tastele editorului ajung la callback-urile lor: aceleasi pe care le
@@ -3915,11 +4012,12 @@ mod teste {
         incarca_lista(&ui_lista, &antet_lista(), &lista);
         incarca_coloana_lista(&ui_editor, &lista, &model_arbore::Arbore::default());
 
-        // coloana e arborele (Object Explorer): baza, dosar, obiecte, iar
-        // `pozitie` duce la acelasi rand ca in lista mare
+        // coloana e arborele (Object Explorer): dosar, obiecte (baza unica
+        // nu mai are nod, redesign-ul A), iar `pozitie` duce la acelasi rand
+        // ca in lista mare
         let noduri: Vec<NodUi> = ui_editor.get_noduri_lista().iter().collect();
-        assert_eq!(noduri[0].fel, 0, "primul nod e baza");
-        assert_eq!(noduri[1].fel, 1, "apoi dosarul");
+        assert_eq!(noduri[0].fel, 1, "primul nod e dosarul");
+        assert_eq!(noduri[1].fel, 2, "apoi obiectele");
         let obiecte: Vec<&NodUi> = noduri.iter().filter(|n| n.fel == 2).collect();
         assert_eq!(obiecte.len(), ui_lista.get_randuri().row_count());
         for n in obiecte {
