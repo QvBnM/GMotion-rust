@@ -6,9 +6,9 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-12-09 · etapa 42 ACTIVA (`etape/42-redesign-a.md`), redesign-ul A: lista aprobata, conectarea facuta (asteapta „da"-ul), urmeaza editorul si deploy-ul; etapa 43 AMANATA (logo-ul D, pasul 1 asteapta „da"-ul) · branch `claude/clever-cerf-hjk2qh`
+**Actualizat:** 2026-12-09 · etapa 42 ACTIVA (`etape/42-redesign-a.md`), redesign-ul A: lista aprobata; conectarea, editorul si deploy-ul facute, asteapta „da"-ul pe perechi; etapa 43 AMANATA (logo-ul D, pasul 1 asteapta „da"-ul) · branch `claude/clever-cerf-hjk2qh`
 (acelasi commit ca `claude/friendly-darwin-c20mql`, adus pe varf pe 2026-12-07; etapa 40 AMANATA, asteapta raspunsurile lui Mihai)
-**Poarta:** verde, 974 de teste, wasm32 si windows-msvc incluse (tintele se instaleaza cu `rustup target add`; altfel poarta le sare si o spune).
+**Poarta:** verde, 1003 teste, wasm32 si windows-msvc incluse (tintele se instaleaza cu `rustup target add`; altfel poarta le sare si o spune).
 
 > **`main` e oglinda varfului, nu un branch de lucru.** De pe 2026-12-07,
 > `.github/workflows/main-la-zi.yml` il muta pe commit-ul impins la fiecare
@@ -39,10 +39,18 @@ cd rust && cargo build --release -p gmotion-cli
 
 ## Urmatorul pas concret
 
-**2026-12-09 — redesign-ul A: conectarea si editorul facute, urmeaza
-deploy-ul.** Lista are „da"-ul lui Mihai; conectarea si editorul sunt facute
-dupa machetele A (perechile asteapta „da"-ul, cu diferentele scrise in etapa
-42). **Urmatorul pas:** deploy-ul (macheta A: lista lunga, butonul Cauta).
+**2026-12-09 — redesign-ul A aplicat pe toate cele patru ecrane.** Lista are
+„da"-ul lui Mihai; conectarea, editorul si deploy-ul sunt facute dupa
+machetele A, cu abaterile scrise in etapa 42. **Astept de la Mihai:** „da" pe
+perechile conectarii, editorului si deploy-ului (sau ce difera). Dupa „da",
+etapa 42 se inchide. **Urmatorul pas** fara raspuns: nimic nou pe redesign;
+etapa 43 (logo-ul) asteapta si ea raspunsul.
+Deploy: scriptul si numele fisierelor de pe ecran vin din acelasi cod ca
+scrierea (`diff-obiecte::deploy::{text_pas, nume_fisiere, problema}`); o
+problema pe un pas stinge butonul. Capturile deploy-ului: `captura_deploy
+... --cate N --ales K --filtru F --deschis`, BAZA poate fi `A,B`; pentru
+planul lung trebuie un instantaneu cu >= 12 obiecte deployabile (cel de
+previzualizare are prea putine).
 Capcane: in conectare bara de jos are inaltime explicita (fara ea listele
 lungi o impingeau afara din ecran); in editor Ctrl P cauta obiectul, iar
 diferenta anterioara e pe Ctrl Shift N; perechile conectarii se fac cu

@@ -594,6 +594,89 @@ pub fn verifica_text_final(obiect: &str, tip: &str, text: &str) -> Rezultat<()> 
     Ok(())
 }
 
+/// Ce l-ar opri pe un singur obiect la scriere, sau `None`. Aceleasi
+/// verificari ca [`scrie`] (care o cheama), ca ecranul de deploy sa arate
+/// problema pe randul ei **inainte** de scriere, nu alta lista de reguli.
+pub fn problema(o: &DeDeployat) -> Option<Eroare> {
+    let verifica = || -> Rezultat<()> {
+        verifica_nume(&o.obiect)?;
+        if o.cod.trim().is_empty() {
+            return Err(Eroare::ObiectCriptat {
+                obiect: o.obiect.clone(),
+            });
+        }
+        // `dbo.p;1` e o procedura numerotata: `CREATE OR ALTER` nu le
+        // accepta, deci scriptul ar cadea la rulare (F-D10)
+        if o.obiect.contains(';') {
+            return Err(Eroare::NumeNesigur {
+                nume: o.obiect.clone(),
+            });
+        }
+        verifica_capul(o)?;
+        // ultima garda pentru F-D4: `aplica_create_or_alter` rescrie
+        // numele, dar un `DeDeployat` construit altfel (plan `.json` scris
+        // de mana, alt apelant al modulului) poate avea in cod un nume pe
+        // care nu l-a vazut nimeni. Un cod fara `CREATE <tip>` nu se
+        // verifica: acolo nu se poate sti ce creeaza.
+        if let Some(gasit) = numele_creat(&o.cod) {
+            if gasit != o.obiect && parti_nume(&gasit) != parti_nume(&o.obiect) {
+                return Err(Eroare::NumeDinDefinitie {
+                    obiect: o.obiect.clone(),
+                    gasit,
+                });
+            }
+        }
+        let linii = gmotion_core::lexer::linii_go(&o.cod);
+        if !linii.is_empty() {
+            return Err(Eroare::GoInDefinitie {
+                obiect: o.obiect.clone(),
+                linii: linii
+                    .iter()
+                    .map(|l| l.to_string())
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            });
+        }
+        Ok(())
+    };
+    verifica().err()
+}
+
+/// Un pas din script, cum apare in fisier, si liniile lui (de la 1) care
+/// ar taia batch-ul: `GO` din definitie (`GM-MOD-009`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TextPas {
+    pub text: String,
+    pub linii_problema: Vec<usize>,
+}
+
+/// Blocul unui obiect exact cum intra in scriptul de deploy (setarile,
+/// codul, oprirea daca a cazut), pentru ecranul care il arata inainte de
+/// scriere.
+pub fn text_pas(o: &DeDeployat) -> TextPas {
+    let text = bloc(o);
+    // codul incepe dupa antetul blocului; liniile lui `GO` se muta cu el
+    let inainte = text
+        .find(o.cod.as_str())
+        .map_or(0, |i| text[..i].matches('\n').count());
+    TextPas {
+        linii_problema: gmotion_core::lexer::linii_go(&o.cod)
+            .into_iter()
+            .map(|l| l + inainte)
+            .collect(),
+        text,
+    }
+}
+
+/// Ce scrie revenirea pentru un pas: refacerea obiectului cum e acum in
+/// tinta, sau stergerea celui creat de deploy. Acelasi text ca in fisier.
+pub fn text_pas_revenire(p: &PasRevenire) -> String {
+    match p {
+        PasRevenire::Reface(o) => bloc(o),
+        PasRevenire::Sterge(o) => sterge(o),
+    }
+}
+
 /// Tot ce poate face un script periculos se verifica **inainte** de a scrie
 /// ceva: un deploy partial e mai rau decat niciunul.
 fn verifica_inainte(referinta: &str, pe_baza: &BTreeMap<String, Vec<DeDeployat>>) -> Rezultat<()> {
@@ -613,43 +696,8 @@ fn verifica_inainte(referinta: &str, pe_baza: &BTreeMap<String, Vec<DeDeployat>>
             }
         }
         for o in obiecte {
-            verifica_nume(&o.obiect)?;
-            if o.cod.trim().is_empty() {
-                return Err(Eroare::ObiectCriptat {
-                    obiect: o.obiect.clone(),
-                });
-            }
-            // `dbo.p;1` e o procedura numerotata: `CREATE OR ALTER` nu le
-            // accepta, deci scriptul ar cadea la rulare (F-D10)
-            if o.obiect.contains(';') {
-                return Err(Eroare::NumeNesigur {
-                    nume: o.obiect.clone(),
-                });
-            }
-            verifica_capul(o)?;
-            // ultima garda pentru F-D4: `aplica_create_or_alter` rescrie
-            // numele, dar un `DeDeployat` construit altfel (plan `.json` scris
-            // de mana, alt apelant al modulului) poate avea in cod un nume pe
-            // care nu l-a vazut nimeni. Un cod fara `CREATE <tip>` nu se
-            // verifica: acolo nu se poate sti ce creeaza.
-            if let Some(gasit) = numele_creat(&o.cod) {
-                if gasit != o.obiect && parti_nume(&gasit) != parti_nume(&o.obiect) {
-                    return Err(Eroare::NumeDinDefinitie {
-                        obiect: o.obiect.clone(),
-                        gasit,
-                    });
-                }
-            }
-            let linii = gmotion_core::lexer::linii_go(&o.cod);
-            if !linii.is_empty() {
-                return Err(Eroare::GoInDefinitie {
-                    obiect: o.obiect.clone(),
-                    linii: linii
-                        .iter()
-                        .map(|l| l.to_string())
-                        .collect::<Vec<_>>()
-                        .join(", "),
-                });
+            if let Some(e) = problema(o) {
+                return Err(e);
             }
         }
     }
@@ -1172,10 +1220,9 @@ fn scrie_totul(
         cale: dir_revenire.display().to_string(),
         detaliu: e.to_string(),
     })?;
-    let mut nume_fisiere = NumeFisiere::default();
     let mut scrise = Vec::new();
-    for (baza, pasi) in revenire {
-        let cale = dir_revenire.join(nume_fisiere.unic(&slug(baza), "sql"));
+    for ((baza, pasi), nume) in revenire.iter().zip(nume_revenire(revenire.keys())) {
+        let cale = dir_revenire.join(nume.trim_start_matches("revenire/"));
         scrie_script(&cale, &text_revenire(baza, referinta, pasi, acum)).map_err(|e| {
             Eroare::ScriereDeploy {
                 cale: cale.display().to_string(),
@@ -1300,16 +1347,9 @@ fn text_revenire(baza: &str, referinta: &str, pasi: &[PasRevenire], acum: &str) 
     text
 }
 
-/// Scrierea propriu-zisa a scripturilor de deploy, dupa verificari.
-fn scrie_deploy(
-    director: &Path,
-    referinta: &str,
-    pe_baza: &BTreeMap<String, Vec<DeDeployat>>,
-    mod_impartire: ModImpartire,
-    sarite: usize,
-    acum: &str,
-) -> Rezultat<Raport> {
-    let ordonat: BTreeMap<String, Vec<DeDeployat>> = pe_baza
+/// Obiectele fiecarei baze, in ordinea dependentelor: ordinea din script.
+fn in_ordine(pe_baza: &BTreeMap<String, Vec<DeDeployat>>) -> BTreeMap<String, Vec<DeDeployat>> {
+    pe_baza
         .iter()
         .map(|(baza, obiecte)| {
             let ordine = ordine_dupa_dependente(obiecte);
@@ -1318,18 +1358,25 @@ fn scrie_deploy(
                 ordine.into_iter().map(|i| obiecte[i].clone()).collect(),
             )
         })
-        .collect();
-    let pe_baza = &ordonat;
+        .collect()
+}
 
-    let mut fisiere = Vec::new();
+/// Fisierele de deploy, nume si continut, fara sa scrie nimic. Din ele scrie
+/// [`scrie_deploy`] si din ele isi ia ecranul lista de nume
+/// ([`nume_fisiere`]): un al doilea calcul al numelor ar ajunge sa arate alte
+/// fisiere decat cele scrise.
+fn fisiere_deploy(
+    referinta: &str,
+    pe_baza: &BTreeMap<String, Vec<DeDeployat>>,
+    mod_impartire: ModImpartire,
+    acum: &str,
+) -> Vec<(String, String)> {
+    let pe_baza = &in_ordine(pe_baza);
+    let mut out = Vec::new();
     let mut nume_fisiere = NumeFisiere::default();
-    let mut scrie_fisier = |baza_nume: String, continut: String| -> Rezultat<()> {
+    let mut adauga = |baza_nume: String, continut: String| {
         let nume = nume_fisiere.unic(&baza_nume, "sql");
-        let cale = director.join(&nume);
-        let continut = format!("{continut}{}", crlf(SFARSIT_SCRIPT));
-        scrie_script(&cale, &continut)?;
-        fisiere.push(cale);
-        Ok(())
+        out.push((nume, format!("{continut}{}", crlf(SFARSIT_SCRIPT))));
     };
 
     match mod_impartire {
@@ -1346,10 +1393,10 @@ fn scrie_deploy(
                         tip_nume(&o.tip),
                         slug(&o.obiect)
                     );
-                    scrie_fisier(
+                    adauga(
                         nume,
                         format!("{}{}", antet(baza, referinta, acum, true), bloc(o)),
-                    )?;
+                    );
                 }
             }
         }
@@ -1370,7 +1417,7 @@ fn scrie_deploy(
                     for o in grup {
                         text.push_str(&bloc(o));
                     }
-                    scrie_fisier(nume, text)?;
+                    adauga(nume, text);
                 }
             }
         }
@@ -1383,7 +1430,7 @@ fn scrie_deploy(
                 }
                 text.push_str("\r\n");
             }
-            scrie_fisier("deploy_complet".to_string(), text)?;
+            adauga("deploy_complet".to_string(), text);
         }
         ModImpartire::PerBaza => {
             for (baza, obiecte) in pe_baza {
@@ -1391,9 +1438,52 @@ fn scrie_deploy(
                 for o in obiecte {
                     text.push_str(&bloc(o));
                 }
-                scrie_fisier(slug(baza), text)?;
+                adauga(slug(baza), text);
             }
         }
+    }
+    out
+}
+
+/// Numele fisierelor de revenire, relativ la director, pe baze.
+fn nume_revenire<'a>(baze: impl IntoIterator<Item = &'a String>) -> Vec<String> {
+    let mut nume_fisiere = NumeFisiere::default();
+    baze.into_iter()
+        .map(|baza| format!("revenire/{}", nume_fisiere.unic(&slug(baza), "sql")))
+        .collect()
+}
+
+/// Fisierele care s-ar scrie, relativ la director, in ordinea scrierii:
+/// intai revenirea (`revenire/<baza>.sql`, pentru `baze_revenire`), apoi
+/// deploy-ul dupa `mod_impartire`. Acelasi calcul ca la scriere.
+pub fn nume_fisiere(
+    pe_baza: &BTreeMap<String, Vec<DeDeployat>>,
+    baze_revenire: &[String],
+    mod_impartire: ModImpartire,
+) -> Vec<String> {
+    let mut out = nume_revenire(baze_revenire);
+    out.extend(
+        fisiere_deploy("", pe_baza, mod_impartire, "")
+            .into_iter()
+            .map(|(nume, _)| nume),
+    );
+    out
+}
+
+/// Scrierea propriu-zisa a scripturilor de deploy, dupa verificari.
+fn scrie_deploy(
+    director: &Path,
+    referinta: &str,
+    pe_baza: &BTreeMap<String, Vec<DeDeployat>>,
+    mod_impartire: ModImpartire,
+    sarite: usize,
+    acum: &str,
+) -> Rezultat<Raport> {
+    let mut fisiere = Vec::new();
+    for (nume, continut) in fisiere_deploy(referinta, pe_baza, mod_impartire, acum) {
+        let cale = director.join(&nume);
+        scrie_script(&cale, &continut)?;
+        fisiere.push(cale);
     }
 
     let obiecte = pe_baza.values().map(Vec::len).sum();
@@ -2792,5 +2882,122 @@ mod teste {
             "directorul de lucru s-a sters"
         );
         std::fs::remove_file(&d2).ok();
+    }
+
+    // ---- ecranul de deploy (etapa 42): acelasi motor ca scrierea ----
+
+    #[test]
+    fn numele_fisierelor_sunt_cele_scrise() {
+        let pe_baza = exemplu();
+        let baze: Vec<String> = pe_baza.keys().cloned().collect();
+        let revenire: BTreeMap<String, Vec<PasRevenire>> = pe_baza
+            .iter()
+            .map(|(b, v)| {
+                (
+                    b.clone(),
+                    v.iter().cloned().map(PasRevenire::Sterge).collect(),
+                )
+            })
+            .collect();
+        for (k, m) in [
+            ModImpartire::PerBaza,
+            ModImpartire::Unul,
+            ModImpartire::PerObiect,
+            ModImpartire::CateN(1),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let d = dir(&format!("nume-ecran-{k}"));
+            let r = scrie_cu_revenire(&d, "Ref", &pe_baza, &revenire, m, 0, "acum").unwrap();
+            let mut scrise: Vec<String> = r
+                .revenire
+                .iter()
+                .chain(&r.fisiere)
+                .map(|c| {
+                    c.strip_prefix(&d)
+                        .unwrap()
+                        .to_string_lossy()
+                        .replace('\\', "/")
+                })
+                .collect();
+            let mut prevazute = nume_fisiere(&pe_baza, &baze, m);
+            assert_eq!(prevazute.len(), scrise.len(), "{m:?}");
+            scrise.sort();
+            prevazute.sort();
+            assert_eq!(prevazute, scrise, "{m:?}");
+            std::fs::remove_dir_all(&d).ok();
+        }
+    }
+
+    #[test]
+    fn problema_e_cea_pe_care_o_da_scrierea() {
+        let bun = o("dbo.p", "CREATE OR ALTER PROCEDURE dbo.p AS SELECT 1");
+        assert!(problema(&bun).is_none());
+        let cu_go = o(
+            "dbo.p",
+            "CREATE OR ALTER PROCEDURE dbo.p AS\nPRINT 'a\nGO\nb'",
+        );
+        let p = problema(&cu_go).expect("GO in definitie");
+        assert_eq!(p.cod(), "GM-MOD-009");
+        let d = dir("problema-ecran");
+        let e = scrie(
+            &d,
+            "Ref",
+            &o_baza("Client1", cu_go),
+            ModImpartire::PerBaza,
+            0,
+            "acum",
+        )
+        .unwrap_err();
+        assert_eq!(e.to_string(), p.to_string(), "aceeasi eroare ca la scriere");
+        assert_eq!(
+            problema(&o("dbo.p", "  ")).map(|e| e.cod()),
+            Some("GM-MOD-011")
+        );
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn textul_pasului_e_blocul_din_fisier_cu_liniile_go() {
+        let cod = "CREATE OR ALTER PROCEDURE dbo.p AS\nPRINT 'a\nGO\nb'";
+        let t = text_pas(&o("dbo.p", cod));
+        assert!(t.text.contains(cod));
+        assert!(t.text.starts_with("-- ═══ dbo.p ═══"));
+        let linii: Vec<&str> = t.text.lines().collect();
+        assert_eq!(t.linii_problema.len(), 1);
+        assert_eq!(linii[t.linii_problema[0] - 1].trim(), "GO");
+        assert!(t.linii_problema[0] > 3, "dupa antetul blocului");
+        let d = dir("text-pas");
+        scrie(
+            &d,
+            "Ref",
+            &o_baza(
+                "Client1",
+                o("dbo.q", "CREATE OR ALTER PROCEDURE dbo.q AS SELECT 1"),
+            ),
+            ModImpartire::PerBaza,
+            0,
+            "acum",
+        )
+        .unwrap();
+        let fisier = std::fs::read_to_string(d.join("Client1.sql")).unwrap();
+        let bloc_q = text_pas(&o("dbo.q", "CREATE OR ALTER PROCEDURE dbo.q AS SELECT 1")).text;
+        assert!(fisier.contains(&bloc_q), "blocul apare intocmai in fisier");
+        assert!(
+            text_pas(&o("dbo.q", "CREATE OR ALTER PROCEDURE dbo.q AS SELECT 1"))
+                .linii_problema
+                .is_empty()
+        );
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn revenirea_pasului_reface_sau_sterge() {
+        let vechi = o("dbo.p", "CREATE OR ALTER PROCEDURE dbo.p AS SELECT 0");
+        let t = text_pas_revenire(&PasRevenire::Reface(vechi.clone()));
+        assert!(t.contains("SELECT 0"));
+        let t = text_pas_revenire(&PasRevenire::Sterge(vechi));
+        assert!(t.contains("DROP PROCEDURE IF EXISTS [dbo].[p]"), "{t}");
     }
 }

@@ -53,6 +53,9 @@ pub struct StareDeploy {
     /// Decizii salvate care nu mai sunt valabile (N4, N5): garda le arata ca
     /// schimbari si nu lasa scrierea.
     pub decizii_cazute: Vec<String>,
+    /// `(baza, obiect)` gasite schimbate de ultima garda: randul lor spune
+    /// „schimbat".
+    pub schimbate: std::collections::BTreeSet<(String, String)>,
 }
 
 impl StareDeploy {
@@ -64,6 +67,7 @@ impl StareDeploy {
             rezultat: None,
             recitite: None,
             decizii_cazute: Vec::new(),
+            schimbate: Default::default(),
         }
     }
 
@@ -107,12 +111,12 @@ impl StareDeploy {
 
     /// Garda, pe obiectele recitite acum. Le tine minte: din ele se scrie.
     pub fn aplica_verificarea(&mut self, referinta: Baza, tinte: Vec<(String, Baza)>, la: &str) {
-        let mut schimbari: Vec<String> = self
-            .plan
-            .verifica(&referinta, &tinte)
+        let gasite = self.plan.verifica(&referinta, &tinte);
+        self.schimbate = gasite
             .iter()
-            .map(ToString::to_string)
+            .map(|s| (s.baza.clone(), s.obiect.clone()))
             .collect();
+        let mut schimbari: Vec<String> = gasite.iter().map(ToString::to_string).collect();
         schimbari.extend(self.decizii_cazute.iter().cloned());
         self.rezultat = None;
         if schimbari.is_empty() {
@@ -122,6 +126,30 @@ impl StareDeploy {
             self.garda = Garda::Schimbata(schimbari);
             self.recitite = None;
         }
+    }
+
+    /// Ce s-ar scrie acum, pe baze: din obiectele recitite dupa garda (exact
+    /// ce scrie [`StareDeploy::scrie`]), altfel din cele de la comparare.
+    pub fn de_scris(
+        &self,
+        sursa: &Baza,
+        texte_finale: &std::collections::BTreeMap<(String, String), String>,
+    ) -> modul::Rezultat<std::collections::BTreeMap<String, Vec<modul::DeDeployat>>> {
+        match &self.recitite {
+            Some((referinta, altele)) => {
+                self.plan
+                    .de_deployat_cu_tinte(referinta, altele, texte_finale)
+            }
+            None => self.plan.de_deployat_cu(sursa, texte_finale),
+        }
+    }
+
+    /// Revenirea, pe baze, din tintele recitite; `None` inainte de garda:
+    /// revenirea se scrie din ce e in baza atunci, nu la comparare.
+    pub fn revenirea(&self) -> Option<std::collections::BTreeMap<String, Vec<modul::PasRevenire>>> {
+        self.recitite
+            .as_ref()
+            .map(|(referinta, altele)| self.plan.revenire(referinta, altele))
     }
 
     /// Recitirea a pornit pe alt fir.
@@ -315,21 +343,105 @@ impl EroareScriere {
 }
 
 /// Ce se deseneaza pe ecranul de deploy, din starea lui.
+///
+/// `sursa` si `tinte` sunt bazele de la comparare (pentru `+N -M`),
+/// `texte_finale` cele din editor: scriptul aratat pe fiecare pas e blocul
+/// care s-ar scrie, din acelasi motor (`diff-obiecte::deploy::text_pas`).
 pub fn ecran(
     st: &StareDeploy,
     sursa: &Baza,
+    tinte: &[(String, Baza)],
+    texte_finale: &std::collections::BTreeMap<(String, String), String>,
     director: &str,
     cate: usize,
     limba: gmotion_core::Limba,
 ) -> gmotion_fereastra::model_deploy::EcranDeploy {
-    use gmotion_fereastra::model_deploy::{EcranDeploy, GardaDeploy, PasDeploy, RezultatDeploy};
-    let pasi = st.pasi_in_ordine(sursa);
+    use gmotion_fereastra::model_deploy::{
+        EcranDeploy, GardaDeploy, PasDeploy, RezultatDeploy, StarePas,
+    };
+    let de_scris = st.de_scris(sursa, texte_finale);
+    let revenire = st.revenirea();
+    let mut pasi: Vec<PasDeploy> = Vec::new();
+    match &de_scris {
+        Ok(pe_baza) => {
+            for (baza, obiecte) in pe_baza {
+                let din_revenire = revenire.as_ref().and_then(|r| r.get(baza));
+                for i in modul::deploy::ordine_dupa_dependente(obiecte) {
+                    let o = &obiecte[i];
+                    let exista = st
+                        .plan
+                        .pasi
+                        .iter()
+                        .find(|p| &p.baza == baza && p.obiect == o.obiect)
+                        .is_some_and(|p| p.tinta.is_some());
+                    let text = modul::deploy::text_pas(o);
+                    let stare = match modul::deploy::problema(o) {
+                        Some(e) => problema_pas(&e),
+                        None => stare_garda(st, baza, &o.obiect),
+                    };
+                    let (linii_plus, linii_minus) =
+                        linii(sursa, tinte, texte_finale, baza, &o.obiect);
+                    pasi.push(PasDeploy {
+                        creeaza: !exista,
+                        baza: baza.clone(),
+                        obiect: o.obiect.clone(),
+                        tip: o.tip.clone(),
+                        linii_plus,
+                        linii_minus,
+                        stare,
+                        script: text.text,
+                        linii_problema: text.linii_problema,
+                        revenire: din_revenire.and_then(|v| {
+                            v.iter()
+                                .find(|p| match p {
+                                    modul::PasRevenire::Reface(x)
+                                    | modul::PasRevenire::Sterge(x) => x.obiect == o.obiect,
+                                })
+                                .map(modul::deploy::text_pas_revenire)
+                        }),
+                    });
+                }
+            }
+        }
+        // planul nu se poate face (un obiect a disparut, tipul s-a
+        // schimbat): pasii in ordinea din plan, cel numit de eroare cu ea
+        Err(e) => {
+            let mesaj = e.to_string();
+            for p in st.pasi_in_ordine(sursa) {
+                let (linii_plus, linii_minus) =
+                    linii(sursa, tinte, texte_finale, &p.baza, &p.obiect);
+                pasi.push(PasDeploy {
+                    creeaza: !p.exista_in_baza,
+                    stare: if mesaj.contains(&p.obiect) {
+                        problema_pas(e)
+                    } else {
+                        stare_garda(st, &p.baza, &p.obiect)
+                    },
+                    baza: p.baza,
+                    obiect: p.obiect,
+                    tip: p.tip,
+                    linii_plus,
+                    linii_minus,
+                    script: String::new(),
+                    linii_problema: Vec::new(),
+                    revenire: None,
+                });
+            }
+        }
+    }
     let mut baze: Vec<String> = Vec::new();
     for p in &pasi {
         if !baze.contains(&p.baza) {
             baze.push(p.baza.clone());
         }
     }
+    let fisiere = match &de_scris {
+        Ok(pe_baza) => modul::deploy::nume_fisiere(pe_baza, &baze, st.impartire),
+        Err(_) => Vec::new(),
+    };
+    let fara_probleme = !pasi
+        .iter()
+        .any(|p| matches!(p.stare, StarePas::Problema { .. }));
     EcranDeploy {
         referinta: st.plan.referinta.clone(),
         tinta: match baze.as_slice() {
@@ -338,16 +450,8 @@ pub fn ecran(
             // in limba interfetei, nu mereu in romana (auditul 2026-11-23)
             multe => format!("{} {}", multe.len(), limba.alege("baze", "databases")),
         },
-        baze: baze.clone(),
-        pasi: pasi
-            .into_iter()
-            .map(|p| PasDeploy {
-                creeaza: !p.exista_in_baza,
-                baza: p.baza,
-                obiect: p.obiect,
-                tip: p.tip.clone(),
-            })
-            .collect(),
+        baze,
+        pasi,
         sarite: st.plan.sarite,
         garda: match &st.garda {
             Garda::Neverificata => GardaDeploy::Neverificata,
@@ -358,8 +462,11 @@ pub fn ecran(
         },
         impartire: pozitia_impartirii(st.impartire),
         cate,
-        poate_scrie: st.poate_scrie(),
+        // o problema pe un pas ar opri oricum scrierea (`GM-MOD-*`); butonul
+        // nu se preface ca merge
+        poate_scrie: st.poate_scrie() && fara_probleme,
         director: director.to_string(),
+        fisiere,
         rezultat: match &st.rezultat {
             None => RezultatDeploy::Nescris,
             Some(Ok(r)) => {
@@ -394,6 +501,62 @@ pub fn ecran(
             Some(Err(e)) => RezultatDeploy::Eroare(e.text(limba)),
         },
     }
+}
+
+/// Starea unui pas fara problema: ce a spus garda despre el.
+fn stare_garda(
+    st: &StareDeploy,
+    baza: &str,
+    obiect: &str,
+) -> gmotion_fereastra::model_deploy::StarePas {
+    use gmotion_fereastra::model_deploy::StarePas;
+    match &st.garda {
+        Garda::Ok { .. } => StarePas::Neschimbat,
+        Garda::Schimbata(_)
+            if st
+                .schimbate
+                .contains(&(baza.to_string(), obiect.to_string())) =>
+        {
+            StarePas::Schimbat
+        }
+        Garda::Schimbata(_) => StarePas::Neschimbat,
+        _ => StarePas::Neverificat,
+    }
+}
+
+/// O eroare a modulului ca stare de pas: codul separat, mesajul fara el.
+fn problema_pas(e: &modul::Eroare) -> gmotion_fereastra::model_deploy::StarePas {
+    let cod = e.cod().to_string();
+    let text = e.to_string();
+    let mesaj = text
+        .strip_prefix(&format!("[{cod}] "))
+        .unwrap_or(&text)
+        .to_string();
+    gmotion_fereastra::model_deploy::StarePas::Problema { cod, mesaj }
+}
+
+/// `+N -M` ale pasului: textul care pleaca (final, sau din Before) fata de
+/// ce e in tinta la comparare; un obiect nou are doar `+`. Acelasi calcul
+/// ca lista (`detalii_obiect`).
+fn linii(
+    sursa: &Baza,
+    tinte: &[(String, Baza)],
+    texte_finale: &std::collections::BTreeMap<(String, String), String>,
+    baza: &str,
+    obiect: &str,
+) -> (usize, usize) {
+    let pleaca = texte_finale
+        .get(&(baza.to_string(), obiect.to_string()))
+        .map(String::as_str)
+        .or_else(|| sursa.get(obiect).map(|o| o.afisare.as_str()))
+        .unwrap_or("");
+    let acum = tinte
+        .iter()
+        .find(|(n, _)| n == baza)
+        .and_then(|(_, b)| b.get(obiect))
+        .map_or("", |o| o.afisare.as_str());
+    let d = modul::detalii_obiect(pleaca, acum, &[]);
+    (d.linii_plus, d.linii_minus)
 }
 
 #[cfg(test)]
@@ -544,7 +707,15 @@ mod teste {
             &t,
             &["dbo.pRaport", "dbo.vwStoc", "dbo.pVechi"],
         ));
-        let e = ecran(&st, &s, "C:\\deploy", 10, gmotion_core::Limba::Romana);
+        let e = ecran(
+            &st,
+            &s,
+            &[("Prod".to_string(), t.clone())],
+            &Default::default(),
+            "C:\\deploy",
+            10,
+            gmotion_core::Limba::Romana,
+        );
         assert_eq!(e.pasi.len(), 3);
         assert_eq!(
             e.pasi.iter().filter(|p| p.creeaza).count(),
@@ -554,11 +725,128 @@ mod teste {
         assert!(!e.poate_scrie);
         assert_eq!(e.impartire, 0);
         st.aplica_verificarea(s.clone(), vec![("Prod".to_string(), t.clone())], "14:05");
-        let e = ecran(&st, &s, "C:\\deploy", 10, gmotion_core::Limba::Romana);
+        let e = ecran(
+            &st,
+            &s,
+            &[("Prod".to_string(), t.clone())],
+            &Default::default(),
+            "C:\\deploy",
+            10,
+            gmotion_core::Limba::Romana,
+        );
         assert!(e.poate_scrie);
         for i in 0..4 {
             assert_eq!(pozitia_impartirii(impartire_din(i, 10)), i);
         }
+    }
+
+    #[test]
+    fn ecranul_arata_scriptul_liniile_si_fisierele_fiecarui_pas() {
+        let (s, t) = date();
+        let tinte = [("Prod".to_string(), t.clone())];
+        let mut st = StareDeploy::nou(plan_din(&s, &t, &["dbo.pVechi", "dbo.vwStoc"]));
+        let texte = std::collections::BTreeMap::from([(
+            ("Prod".to_string(), "dbo.pVechi".to_string()),
+            "CREATE PROC dbo.pVechi AS\nSELECT 3\nSELECT 4".to_string(),
+        )]);
+        let e = ecran(
+            &st,
+            &s,
+            &tinte,
+            &texte,
+            "C:\\d",
+            10,
+            gmotion_core::Limba::Romana,
+        );
+        let p = e.pasi.iter().find(|p| p.obiect == "dbo.pVechi").unwrap();
+        assert!(
+            p.script.contains("SELECT 4"),
+            "scriptul are textul final: {}",
+            p.script
+        );
+        assert_eq!(
+            (p.linii_plus, p.linii_minus),
+            (3, 1),
+            "fata de tinta: si prima linie difera"
+        );
+        assert_eq!(
+            p.stare,
+            gmotion_fereastra::model_deploy::StarePas::Neverificat
+        );
+        assert_eq!(p.revenire, None, "revenirea se citeste la garda");
+        let v = e.pasi.iter().find(|p| p.obiect == "dbo.vwStoc").unwrap();
+        assert_eq!((v.linii_plus, v.linii_minus), (1, 0), "nou: doar plus");
+        assert_eq!(e.fisiere, ["revenire/Prod.sql", "Prod.sql"]);
+
+        st.aplica_verificarea(s.clone(), tinte.to_vec(), "14:05");
+        let e = ecran(
+            &st,
+            &s,
+            &tinte,
+            &texte,
+            "C:\\d",
+            10,
+            gmotion_core::Limba::Romana,
+        );
+        let p = e.pasi.iter().find(|p| p.obiect == "dbo.pVechi").unwrap();
+        assert_eq!(
+            p.stare,
+            gmotion_fereastra::model_deploy::StarePas::Neschimbat
+        );
+        assert!(
+            p.revenire.as_deref().unwrap().contains("SELECT 1"),
+            "reface tinta"
+        );
+        let v = e.pasi.iter().find(|p| p.obiect == "dbo.vwStoc").unwrap();
+        assert!(v.revenire.as_deref().unwrap().contains("DROP VIEW"));
+        assert!(e.poate_scrie);
+
+        // un `GO` in definitie: pasul il spune, butonul nu se preface activ
+        let texte = std::collections::BTreeMap::from([(
+            ("Prod".to_string(), "dbo.pVechi".to_string()),
+            "CREATE PROC dbo.pVechi AS\nPRINT 'a\nGO\nb'".to_string(),
+        )]);
+        let e = ecran(
+            &st,
+            &s,
+            &tinte,
+            &texte,
+            "C:\\d",
+            10,
+            gmotion_core::Limba::Romana,
+        );
+        let p = e.pasi.iter().find(|p| p.obiect == "dbo.pVechi").unwrap();
+        match &p.stare {
+            gmotion_fereastra::model_deploy::StarePas::Problema { cod, mesaj } => {
+                assert_eq!(cod, "GM-MOD-009");
+                assert!(!mesaj.starts_with('['), "{mesaj}");
+            }
+            alt => panic!("trebuia problema: {alt:?}"),
+        }
+        assert_eq!(p.linii_problema.len(), 1);
+        assert!(!e.poate_scrie, "problema opreste butonul");
+    }
+
+    #[test]
+    fn garda_schimbata_marcheaza_randul() {
+        let (s, t) = date();
+        let tinte = [("Prod".to_string(), t.clone())];
+        let mut st = StareDeploy::nou(plan_din(&s, &t, &["dbo.pVechi", "dbo.vwStoc"]));
+        let atinsa = baza(&[("pVechi", "CREATE PROC dbo.pVechi AS SELECT 99")]);
+        st.aplica_verificarea(s.clone(), vec![("Prod".to_string(), atinsa)], "14:05");
+        let e = ecran(
+            &st,
+            &s,
+            &tinte,
+            &Default::default(),
+            "C:\\d",
+            10,
+            gmotion_core::Limba::Romana,
+        );
+        let stare = |o: &str| e.pasi.iter().find(|p| p.obiect == o).unwrap().stare.clone();
+        use gmotion_fereastra::model_deploy::StarePas;
+        assert_eq!(stare("dbo.pVechi"), StarePas::Schimbat);
+        assert_eq!(stare("dbo.vwStoc"), StarePas::Neschimbat);
     }
 
     #[test]

@@ -223,6 +223,34 @@ export global Texte {
     in-out property <string> cauta-mic;
     in-out property <string> harta-tasta;
     in-out property <string> harta-titlu;
+    in-out property <string> deploy-spre;
+    in-out property <string> doar-scripturi-scurt;
+    in-out property <string> planul;
+    in-out property <string> ordinea-din-script;
+    in-out property <string> col-operatie;
+    in-out property <string> col-obiect;
+    in-out property <string> col-tip;
+    in-out property <string> col-linii;
+    in-out property <string> col-stare;
+    in-out property <string> pasul;
+    in-out property <string> fila-scriptul;
+    in-out property <string> fila-revenirea;
+    in-out property <string> revenirea-la-verificare;
+    in-out property <string> numele-obiectului;
+    in-out property <string> buton-cauta;
+    in-out property <string> tasta-ctrl-f;
+    in-out property <string> tasta-space;
+    in-out property <string> filtru-toate;
+    in-out property <string> filtru-modificate;
+    in-out property <string> filtru-noi;
+    in-out property <string> filtru-probleme;
+    in-out property <string> niciun-pas;
+    in-out property <string> arata-scriptul;
+    in-out property <string> ascunde-scriptul;
+    in-out property <string> revenirea-intai;
+    in-out property <string> ce-e-acum-in;
+    in-out property <string> alege-scurt;
+    in-out property <string> nimic-nu-se-ruleaza;
     in-out property <string> tasta-diferenta;
     in-out property <string> grup-editare;
     in-out property <string> grup-verificare;
@@ -496,6 +524,8 @@ export component CampText inherits Rectangle {
     // cat e derulat textul spre stanga (<= 0)
     in-out property <length> dx: 0px;
     callback edited(string);
+    // Enter in camp
+    callback accepted();
     public function focuseaza() { camp.focus(); }
     clip: true;
     camp := TextInput {
@@ -510,6 +540,7 @@ export component CampText inherits Rectangle {
         vertical-alignment: center;
         single-line: true;
         edited => { root.edited(self.text); }
+        accepted => { root.accepted(); }
         cursor-position-changed(p) => {
             if (p.x + self.x > root.width - 2px) { root.dx = root.width - 2px - p.x; }
             if (p.x + self.x < 0px) { root.dx = -p.x; }

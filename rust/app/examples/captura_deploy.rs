@@ -3,7 +3,12 @@
 //! reciteste, iar optional scrierea intr-un director temporar.
 //!
 //!   cargo run --release -p gmotion-app --example captura_deploy -- \
-//!       instantaneu.json SURSA BAZA iesire.png [--tema intunecat|luminos] [--limba ro|en] [--scris] [--atinsa]
+//!       instantaneu.json SURSA BAZA[,BAZA2] iesire.png [--tema intunecat|luminos] [--limba ro|en] [--scris] [--atinsa]
+//!       [--cate N] [--ales K] [--filtru F] [--deschis] [--latime W] [--inaltime H]
+//!
+//! `--cate N`: cate obiecte intra in plan (implicit 6); `--ales K`: pasul ales
+//! (de la 1; implicit prima problema, altfel 4); `--filtru F`: cipul planului
+//! lung (0..3); `--deschis`: scriptul planului lung deschis.
 use std::rc::Rc;
 
 use gmotion_app::deploy::{ecran, StareDeploy};
@@ -35,15 +40,27 @@ fn main() {
     let mut c = Conectare::noua();
     c.instantaneu = Some(a[1].clone());
     c.sursa.baza = a[2].clone();
-    c.baza.baza = a[3].clone();
+    // mai multe baze tinta, cu virgula: planul pe grupuri
+    let baze: Vec<String> = a[3].split(',').map(str::to_string).collect();
+    c.baza.baza = baze[0].clone();
+    if baze.len() > 1 {
+        c.baza.alese = baze.clone();
+    }
     let r = pornire::compara(&c).expect("compararea");
     let mut app = Aplicatie::noua(r.randuri, r.sursa, r.tinte, modul::Revizuire::noua());
+    let numar_arg = |f: &str| -> Option<usize> {
+        a.iter()
+            .position(|x| x == f)
+            .and_then(|i| a.get(i + 1))
+            .and_then(|v| v.parse::<usize>().ok())
+    };
+    let cate = numar_arg("--cate").unwrap_or(6);
     // Primele sase obiecte **care se pot deploia**, in plan, prin aceleasi
     // comenzi ca fereastra. Nu „primele sase randuri": de la etapa 28 primele
     // sunt tabele, care se refuza din plan, iar captura iesea cu planul gol si
     // cu propozitia rupta (C-D6 din auditul 2026-11-23).
     for p in 0..app.lista().vizibile().len() {
-        if app.lista().in_plan().len() >= 6 {
+        if app.lista().in_plan().len() >= cate {
             break;
         }
         app.comanda(Comanda::Selecteaza(p));
@@ -121,7 +138,7 @@ fn main() {
         ap.set_zone_bara(lucru);
         ap.set_zone_bara_jos(jos);
         ap.set_zona_activa(gmotion_modul_diff_obiecte::NUME.into());
-        ap.set_bara_lata(true);
+        ap.set_bara_lata(false);
         ap.set_nucleu_bara(gmotion_fereastra::marca::nucleu(
             38,
             gmotion_fereastra::marca::Poza::la(gmotion_fereastra::marca::T_REPAUS),
@@ -137,10 +154,20 @@ fn main() {
     let e = ecran(
         &st,
         app.sursa(),
+        app.tinte(),
+        &app.texte_finale(),
         &director.display().to_string(),
         10,
         gmotion_core::Limba::Romana,
     );
+    // pasul ales: cel dat, altfel prima problema, altfel al patrulea (machetele)
+    let ales = numar_arg("--ales")
+        .map(|k| k.saturating_sub(1))
+        .or_else(|| gmotion_fereastra::model_deploy::prima_problema(&e.pasi))
+        .unwrap_or(3.min(e.pasi.len().saturating_sub(1)));
+    ui.set_ales(ales as i32);
+    ui.set_filtru(numar_arg("--filtru").unwrap_or(0) as i32);
+    ui.set_script_deschis(are("--deschis"));
     incarca_deploy(&ui, &e);
     ui.show().expect("fereastra nu se arata");
     fereastra.set_size(slint::PhysicalSize::new(w, h));

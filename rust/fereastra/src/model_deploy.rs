@@ -20,6 +20,147 @@ pub struct PasDeploy {
     /// Codul tipului (`P`, `V`...); numele pentru om il pune fereastra, in
     /// limba aleasa (`gmotion_core::nume_tip_in`).
     pub tip: String,
+    /// `+N -M` fata de ce e acum in tinta, ca in lista.
+    pub linii_plus: usize,
+    pub linii_minus: usize,
+    pub stare: StarePas,
+    /// Blocul pasului, exact cum intra in fisier.
+    pub script: String,
+    /// Liniile din `script` (de la 1) care ar taia batch-ul.
+    pub linii_problema: Vec<usize>,
+    /// Ce scrie revenirea pentru pas; `None` cat timp tinta n-a fost
+    /// recitita (revenirea se scrie din ce e in baza la verificare).
+    pub revenire: Option<String>,
+}
+
+/// Cum sta un pas: fata de garda, si fata de verificarile scrierii.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StarePas {
+    /// Garda n-a rulat inca.
+    Neverificat,
+    /// Garda a trecut: obiectul e cum l-ai comparat.
+    Neschimbat,
+    /// Garda a gasit obiectul schimbat de la comparare.
+    Schimbat,
+    /// Scrierea l-ar refuza: codul `GM-MOD-*` si mesajul, fara cod.
+    Problema { cod: String, mesaj: String },
+}
+
+/// De la cati pasi planul trece pe randuri joase, cu cautare, filtre si
+/// scriptul strans (macheta A, „lista lunga").
+pub const PRAG_LISTA_LUNGA: usize = 12;
+
+/// Planul e lung: randuri joase, cautare, filtre, scriptul strans.
+pub fn lista_lunga(pasi: usize) -> bool {
+    pasi >= PRAG_LISTA_LUNGA
+}
+
+/// Cipurile de deasupra planului lung.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Filtru {
+    #[default]
+    Toate,
+    Modificate,
+    Noi,
+    Probleme,
+}
+
+impl Filtru {
+    /// Pozitia cipului din ecran: 0 toate, 1 modificate, 2 noi, 3 probleme.
+    pub fn din(i: i32) -> Filtru {
+        match i {
+            1 => Filtru::Modificate,
+            2 => Filtru::Noi,
+            3 => Filtru::Probleme,
+            _ => Filtru::Toate,
+        }
+    }
+
+    fn lasa(self, p: &PasDeploy) -> bool {
+        match self {
+            Filtru::Toate => true,
+            Filtru::Modificate => !p.creeaza,
+            Filtru::Noi => p.creeaza,
+            Filtru::Probleme => matches!(p.stare, StarePas::Problema { .. }),
+        }
+    }
+}
+
+/// Pozitiile pasilor care trec de filtru si contin `cautare` in nume (fara
+/// majuscule; gol = toti), in ordinea din script.
+pub fn filtreaza(pasi: &[PasDeploy], f: Filtru, cautare: &str) -> Vec<usize> {
+    let c = cautare.trim().to_lowercase();
+    pasi.iter()
+        .enumerate()
+        .filter(|(_, p)| f.lasa(p) && (c.is_empty() || p.obiect.to_lowercase().contains(&c)))
+        .map(|(i, _)| i)
+        .collect()
+}
+
+/// Cati pasi are fiecare cip: toate, modificate, noi, probleme.
+pub fn numara(pasi: &[PasDeploy]) -> [usize; 4] {
+    [
+        Filtru::Toate,
+        Filtru::Modificate,
+        Filtru::Noi,
+        Filtru::Probleme,
+    ]
+    .map(|f| pasi.iter().filter(|p| f.lasa(p)).count())
+}
+
+/// Primul pas cu problema: pozitia lui.
+pub fn prima_problema(pasi: &[PasDeploy]) -> Option<usize> {
+    pasi.iter()
+        .position(|p| matches!(p.stare, StarePas::Problema { .. }))
+}
+
+/// Ce scrie in coloana Stare.
+pub fn text_stare(s: &StarePas, l: Limba) -> String {
+    match s {
+        StarePas::Neverificat => l.alege("neverificat", "not checked").to_string(),
+        StarePas::Neschimbat => l.alege("neschimbat", "unchanged").to_string(),
+        StarePas::Schimbat => l.alege("schimbat", "changed").to_string(),
+        StarePas::Problema { cod, .. } => cod.clone(),
+    }
+}
+
+/// Caseta rosie si indemnul de sub buton, pentru prima problema: „Nu s-a
+/// scris nimic. GM-MOD-009 la dbo.p (pasul 4)." si „Scoate pasul 4 din plan
+/// sau repara-l, apoi scrie". Goale cand nu e nicio problema.
+pub fn text_problema(pasi: &[PasDeploy], l: Limba) -> (String, String) {
+    let Some(i) = prima_problema(pasi) else {
+        return (String::new(), String::new());
+    };
+    let p = &pasi[i];
+    let cod = text_stare(&p.stare, l);
+    let n = i + 1;
+    match l {
+        Limba::Engleza => (
+            format!("Nothing was written. {cod} at {} (step {n}).", p.obiect),
+            format!("Take step {n} out of the plan or fix it, then write"),
+        ),
+        Limba::Romana => (
+            format!("Nu s-a scris nimic. {cod} la {} (pasul {n}).", p.obiect),
+            format!("Scoate pasul {n} din plan sau repara-l, apoi scrie"),
+        ),
+    }
+}
+
+/// Textul butonului mare: „Scrie 2 fisiere".
+pub fn text_buton(fisiere: usize, l: Limba) -> String {
+    format!(
+        "{} {}",
+        l.alege("Scrie", "Write"),
+        l.numar(fisiere, ("fisier", "fisiere"), ("file", "files"))
+    )
+}
+
+/// Titlul grupului unei baze, cand planul are mai multe: „Client1 · 5 pasi".
+pub fn titlu_baza(baza: &str, pasi: usize, l: Limba) -> String {
+    format!(
+        "{baza} · {}",
+        l.numar(pasi, ("pas", "pasi"), ("step", "steps"))
+    )
 }
 
 /// Ce a spus garda „baza n-a mai fost atinsa".
@@ -75,6 +216,9 @@ pub struct EcranDeploy {
     pub poate_scrie: bool,
     /// Unde se scrie, inainte de scriere.
     pub director: String,
+    /// Fisierele care se vor scrie, relativ la director, din acelasi calcul
+    /// ca scrierea (`diff-obiecte::deploy::nume_fisiere`).
+    pub fisiere: Vec<String>,
     pub rezultat: RezultatDeploy,
 }
 
@@ -219,7 +363,81 @@ mod teste {
             baza: "Client1".into(),
             obiect: obiect.into(),
             tip: "procedura".into(),
+            linii_plus: 0,
+            linii_minus: 0,
+            stare: StarePas::Neschimbat,
+            script: String::new(),
+            linii_problema: vec![],
+            revenire: None,
         }
+    }
+
+    fn cu_problema(mut p: PasDeploy) -> PasDeploy {
+        p.stare = StarePas::Problema {
+            cod: "GM-MOD-009".into(),
+            mesaj: "GO in definitie".into(),
+        };
+        p
+    }
+
+    #[test]
+    fn lista_lunga_de_la_doisprezece_pasi() {
+        assert!(!lista_lunga(11));
+        assert!(lista_lunga(12));
+        assert!(lista_lunga(42));
+    }
+
+    #[test]
+    fn filtrul_si_cautarea_aleg_pasii() {
+        let pasi = vec![
+            pas(false, "dbo.uspFactura"),
+            pas(true, "dbo.uspNou"),
+            cu_problema(pas(false, "dbo.uspMutaStoc")),
+            pas(false, "dbo.fnSold"),
+        ];
+        assert_eq!(filtreaza(&pasi, Filtru::Toate, ""), vec![0, 1, 2, 3]);
+        assert_eq!(filtreaza(&pasi, Filtru::Modificate, ""), vec![0, 2, 3]);
+        assert_eq!(filtreaza(&pasi, Filtru::Noi, ""), vec![1]);
+        assert_eq!(filtreaza(&pasi, Filtru::Probleme, ""), vec![2]);
+        assert_eq!(filtreaza(&pasi, Filtru::Toate, " USP "), vec![0, 1, 2]);
+        assert_eq!(filtreaza(&pasi, Filtru::Modificate, "usp"), vec![0, 2]);
+        assert_eq!(filtreaza(&pasi, Filtru::Noi, "fn"), Vec::<usize>::new());
+        assert_eq!(numara(&pasi), [4, 3, 1, 1]);
+        assert_eq!(Filtru::din(3), Filtru::Probleme);
+        assert_eq!(Filtru::din(9), Filtru::Toate);
+    }
+
+    #[test]
+    fn problema_spune_pasul_si_codul() {
+        let mut pasi: Vec<PasDeploy> = (0..5).map(|i| pas(false, &format!("dbo.p{i}"))).collect();
+        assert_eq!(text_problema(&pasi, R), (String::new(), String::new()));
+        assert_eq!(prima_problema(&pasi), None);
+        pasi[3] = cu_problema(pasi[3].clone());
+        assert_eq!(prima_problema(&pasi), Some(3));
+        assert_eq!(
+            text_problema(&pasi, R),
+            (
+                "Nu s-a scris nimic. GM-MOD-009 la dbo.p3 (pasul 4).".to_string(),
+                "Scoate pasul 4 din plan sau repara-l, apoi scrie".to_string()
+            )
+        );
+        assert!(text_problema(&pasi, Limba::Engleza).0.contains("(step 4)"));
+        assert_eq!(text_stare(&pasi[3].stare, R), "GM-MOD-009");
+        assert_eq!(text_stare(&StarePas::Neschimbat, R), "neschimbat");
+        assert_eq!(
+            text_stare(&StarePas::Neverificat, Limba::Engleza),
+            "not checked"
+        );
+        assert_eq!(text_stare(&StarePas::Schimbat, R), "schimbat");
+    }
+
+    #[test]
+    fn butonul_si_grupul_numara() {
+        assert_eq!(text_buton(1, R), "Scrie 1 fisier");
+        assert_eq!(text_buton(2, R), "Scrie 2 fisiere");
+        assert_eq!(text_buton(4, Limba::Engleza), "Write 4 files");
+        assert_eq!(titlu_baza("Client1", 5, R), "Client1 · 5 pasi");
+        assert_eq!(titlu_baza("Client1", 1, Limba::Engleza), "Client1 · 1 step");
     }
 
     #[test]

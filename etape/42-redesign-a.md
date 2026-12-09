@@ -89,13 +89,50 @@ se scot.
 - [ ] perechi 1440 (normal, Light editat), 1366 (meniul), 1024 (taburi)
       langa macheta; „da" de la Mihai.
 
-**Deploy (macheta A, cu lista lunga si butonul Cauta)** — idem.
+**Deploy (macheta A, cu lista lunga si butonul Cauta)**
+
+- [x] antetul: ← Lista, „Deploy spre" + cipul tintei (numele bazei sau
+      „N baze"); dreapta punctul verde si „Se scriu doar scripturi; pe
+      server nu se ruleaza nimic" (scurtat sub 1200 px).
+- [x] stanga, cardul „Planul": rezumatul („5 obiecte: 4 modificate, 1 nou"),
+      „in ordinea din script"; tabel cu #, Operatie (ALTER / CREATE),
+      Obiect, Tip, Linii (+N -M), Stare (punct + „neschimbat" /
+      „neverificat" / „schimbat" / codul problemei). Tip si Stare cedeaza
+      sub 1200 px. Cu mai multe baze, randuri-titlu „Baza · N pasi".
+- [x] randul ales: bara de accent in stanga, fundal, × de scos din plan
+      (si la hover). Clic pe rand il alege.
+- [x] sub tabel: „Pasul n / N · obiect", Scriptul / Revenirea, codul
+      colorat cu numere de linie; liniile cu problema pe fundal rosu.
+      Scriptul e textul din fisier (acelasi motor ca scrierea), revenirea
+      la fel; inainte de garda, revenirea spune ca se citeste la verificare.
+- [x] de la 12 pasi: campul de cautare (Ctrl F) cu butonul fizic „Cauta",
+      cipurile Toate / Modificate / Noi / Probleme cu numarul lor, randuri
+      joase, scriptul strans intr-o bara „Pasul n / N · obiect … Arata
+      scriptul [Space] ▲" care il deschide.
+- [x] o problema (`GM-MOD-*` pe obiect, din aceleasi verificari ca
+      scrierea): randul se deschide cu mesajul in rosu; dreapta caseta rosie
+      „Nu s-a scris nimic. GM-MOD-009 la obiect (pasul n).", butonul stins
+      si „Scoate pasul n din plan sau repara-l, apoi scrie".
+- [x] dreapta, „Inainte de scriere": garda cu „Verifica din nou" ca
+      legatura; „Revenirea se scrie intai"; „Fisierele": campul cu calea +
+      „Alege...", alegerea impartirii ca lista derulanta, lista numelor de
+      fisiere care se vor scrie (din acelasi cod care le scrie); butonul
+      mare „Scrie N fisiere" + „Nimic nu se ruleaza; fisierele le rulezi tu".
+- [x] dupa scriere: caseta verde „Scrise N fisiere in …" si butonul mare
+      devine „Deschide folderul".
+- [ ] perechi 1440 (5 pasi, 42 de pasi, 2 baze, Light), 1366 (problema),
+      1024 (42 de pasi, scris) langa macheta; „da" de la Mihai.
+      Abateri anuntate: fara cipul „Sterse" (deploy-ul nu sterge obiecte,
+      cele doar in baza sunt sarite); numele fisierelor sunt cele reale
+      (`revenire/<baza>.sql`, `<baza>.sql`), nu `01_..._revenire.sql`;
+      scriptul pasului e blocul real (`-- ═══ obiect ═══`, setarile), nu
+      antetul inventat din macheta.
 
 **Comune**
 
-- [ ] poarta verde: `unelte/verifica.sh`
-- [ ] `STARE.md` actualizat
-- [ ] `JURNAL.md` completat, daca s-a luat vreo decizie
+- [x] poarta verde: `unelte/verifica.sh`
+- [x] `STARE.md` actualizat
+- [x] `JURNAL.md` completat, daca s-a luat vreo decizie
 
 ## Pasi
 
@@ -135,6 +172,20 @@ se scot.
   are `--taburi`, `--meniu`, `--fara-lista` si strange bara laterala, ca
   aplicatia. Sub 1000 px de antet, „Lista" ramane sageata, iar tipul si
   Alaturat / Unificat trec in „...".
+
+- **2026-12-09** Deploy-ul: planul ca tabel, scriptul / revenirea pasului
+  ales, de la 12 pasi cautare (Ctrl F, Enter sau butonul Cauta), cipuri,
+  randuri joase si scriptul strans (Space). Motorul ramane unul:
+  `diff-obiecte::deploy` a primit `problema` (scoasa din
+  `verifica_inainte`, care o cheama), `text_pas` / `text_pas_revenire`
+  (blocul din fisier) si `nume_fisiere` (scrierea isi ia acum numele si
+  continutul din `fisiere_deploy`, aceeasi functie). `app::deploy::ecran`
+  primeste tintele si textele finale: `+N -M`, starea fiecarui pas, butonul
+  stins cand un pas are problema. Randul ales se deruleaza in vedere
+  (`ales-y`). La 1024 cipurile trec pe randul al doilea, ca in macheta.
+  Testele noi s-au vazut cazand pe stricari deliberate (nume de revenire
+  sarite, problema ignorata, linia `GO` fara deplasare, revenire inversata,
+  filtru fara cautare, linie de problema decalata, inaltimea mesajului).
 
 ## Ce a iesit altfel decat planul
 

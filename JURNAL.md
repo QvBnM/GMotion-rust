@@ -3825,3 +3825,15 @@ devin galben / albastru deschis, dar sfera din marca e o imagine si ramane
 chihlimbar / turcoaz. `SPATIU` (meniul pe cer) nu se schimba. Umbrele,
 voalurile si butonul de inchidere raman; benzile de eroare / atentie iau
 rosul si galbenul GitHub.
+
+## 2026-12-09 — Ecranul de deploy arata ce scrie motorul, nu ce desena macheta
+
+Macheta A a deploy-ului avea un antet de script inventat (`-- 4 / 5 ...`,
+`SET XACT_ABORT ON`), fisiere `01_<baza>_revenire.sql` si un cip „Sterse".
+Ecranul arata ce se scrie de fapt: blocul obiectului din
+`diff-obiecte::deploy::text_pas`, numele din `nume_fisiere` (scrierea isi ia
+numele si continutul din aceeasi functie, `fisiere_deploy`), iar „Sterse"
+lipseste fiindca deploy-ul nu sterge obiecte (cele doar in baza sunt sarite).
+Problemele pe pas vin din `problema`, aceeasi pe care o cheama scrierea.
+Alternativa — texte calculate separat pentru ecran — ar fi fost a doua
+implementare a aceleiasi logici, exact divergenta din v3.4.

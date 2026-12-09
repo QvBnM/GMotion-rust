@@ -1,6 +1,6 @@
 # gmotion-app
 
-<!-- api-hash: e0585fcf85eb9375 -->
+<!-- api-hash: 0bc82b9056e81a91 -->
 
 ## Rol
 
@@ -53,7 +53,7 @@ Binarul (`main.rs`) doar deseneaza si trimite comenzi.
 | `Aplicatie::decizii_cazute(plan)`, `StareDeploy::decizii_cazute` | omiterile si textele finale ale obiectelor din plan care nu mai sunt valabile; garda le arata ca schimbari si nu lasa scrierea (N4, N5) |
 | `deploy::EroareScriere` | de ce n-a iesit scrierea, ca date: textul se face la desenare, in limba ferestrei |
 | `rutare::PanouDetalii::pentru_fereastra(limba)` | motivele impactului se scriu aici, cu `impact::text_motive`: `fereastra` nu depinde de modul |
-| `deploy::Deschis::director`, `deploy::ecran(..., limba)` | directorul de deploy se alege o data, la deschiderea planului: ecranul arata exact unde se scrie; textele ecranului in limba interfetei |
+| `deploy::Deschis::director`, `deploy::ecran(st, sursa, tinte, texte_finale, director, cate, limba)` | directorul de deploy se alege o data, la deschiderea planului: ecranul arata exact unde se scrie; fiecare pas cu `+N -M`, starea (garda / `GM-MOD-*`), scriptul si revenirea din motorul de scriere, fisierele care se vor scrie; textele in limba interfetei |
 | `Aplicatie::preia_starea(revizuire, editari)` | starea unita la salvare cu ce a scris cli in sesiune (`Revizuire::uneste`); lista se actualizeaza |
 | `Aplicatie::cu_ecranul(e)` | la recomparare, ramai pe ecranul de dinainte daca mai are ce arata (editorul cu model, deploy-ul cu ceva in plan); altfel lista (C7) |
 | `Aplicatie::probleme_text_final()` | ce nu se inchide in textul final al obiectului curent (gol fara text final); editorul il arata (etapa 26) |
@@ -68,7 +68,7 @@ Binarul (`main.rs`) doar deseneaza si trimite comenzi.
 | `Aplicatie::refuzat_in_plan()` | ultimul „In plan" a fost refuzat (obiect fara cod de deploiat); ecranul spune de ce (F-A18) |
 | `Aplicatie::marcheaza_deployate(plan)` | dupa o scriere reusita: obiectele din plan devin „deployate", cu amprenta lor |
 | `Aplicatie::randuri_vizibile()`, `exporta_csv(cale)` | lista **filtrata**, si exportul ei CSV (acelasi fisier ca `gmotion export`) |
-| `deploy::StareDeploy` (`nou`, `pasi_in_ordine`, `aplica_verificarea(referinta, tinte, la)`, `verificare_esuata`, `poate_scrie`, `scrie(director, acum, texte_finale)`, `alege_impartirea`) | ecranul de deploy: garda pe obiectele recitite, scrierea cu revenirea inainte, aceleasi functii ca `gmotion deploy --plan`; textele finale se dau **la scriere** |
+| `deploy::StareDeploy` (`nou`, `pasi_in_ordine`, `aplica_verificarea(referinta, tinte, la)`, `verificare_esuata`, `poate_scrie`, `scrie(director, acum, texte_finale)`, `alege_impartirea`, `de_scris(sursa, texte_finale)`, `revenirea()`, `schimbate`) | ecranul de deploy: garda pe obiectele recitite, scrierea cu revenirea inainte, aceleasi functii ca `gmotion deploy --plan`; textele finale se dau **la scriere** |
 | `deploy::{Cheie, Deschis, asigura_planul(deschis, app, referinta, acum)}` | planul deschis e legat de ce e „in plan", de textele finale si de `Aplicatie::id_comparare`; cand una se schimba, planul se reface fara garda |
 | `Aplicatie::id_comparare()`, `amprenta_texte_finale()` | identitatea compararii si a textelor finale: din ele se face `deploy::Cheie` |
 | `deploy::{ecran, impartire_din, pozitia_impartirii}`, `Garda`, `PasAfisat` | ce se deseneaza pe ecranul de deploy |

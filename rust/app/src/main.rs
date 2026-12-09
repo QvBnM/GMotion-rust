@@ -1181,6 +1181,9 @@ fn ruleaza() -> Result<(), String> {
                 bucati.scrie();
             } else if tinta == EcranAplicatie::Deploy {
                 let sursa = app.sursa().clone();
+                // tintele si textele finale: `+N -M` si scriptul fiecarui pas
+                let tinte = app.tinte().to_vec();
+                let texte_finale = app.texte_finale();
                 // dupa o scriere reusita, directorul scris; inainte, cel in
                 // care se va scrie. Pana la audit se arata mereu al doilea,
                 // deci „Deschide folderul" ducea in alta parte.
@@ -1193,6 +1196,8 @@ fn ruleaza() -> Result<(), String> {
                     let e = gmotion_app::deploy::ecran(
                         st,
                         &sursa,
+                        &tinte,
+                        &texte_finale,
                         &director,
                         cate_per_fisier.get(),
                         limba,

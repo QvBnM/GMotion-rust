@@ -1,6 +1,6 @@
 # gmotion-fereastra
 
-<!-- api-hash: ded6a770decd883d -->
+<!-- api-hash: 5c0046aa5f4daf7f -->
 
 ## Rol
 
@@ -79,8 +79,8 @@ etapa care a atins-o: 28 (tabelele in comparare).
 | `dublu_clic::DubluClic` | dublul clic numarat in Rust din doua clicuri simple pe aceeasi tinta (500 ms); `double-clicked` din Slint nu ajungea pe Windows |
 | `taburi_ui(taburi, editat)`, `incarca_taburi(ui, taburi, editat)`, `TabUi` | bara de taburi a editorului: fixatele, apoi previzualizarea (inclinata); punctul pe cele editate; `+N` cand nu incap |
 | `model_taburi::{Taburi, Activ, Pas, Refuz, Cheie, SesiuneTaburi, MAX_FIXATE, taie_pe_mijloc}` | taburile editorului (etapa 16): previzualizare + cel mult 8 fixate, `j` / `k` care sar peste fixate, `Ctrl+W` spre vecinul din stanga; numele taiat pe mijloc; `de_salvat_complet` / `din_sesiune_complet`: ordinea, previzualizarea si tabul activ (etapa 33) |
-| `FereastraDeploy` (Slint), `incarca_deploy(ui, ecran)` | planul de deploy: pasii in ordinea din script, garda, revenirea, impartirea fisierelor, scrierea |
-| `model_deploy::{EcranDeploy, PasDeploy, GardaDeploy, RezultatDeploy, rezumat, text_garda, text_rezultat}` | ce spune ecranul de deploy, fara fereastra; `GardaDeploy::SeVerifica` = recitirea ruleaza pe alt fir (P4) |
+| `FereastraDeploy` (Slint), `incarca_deploy(ui, ecran)`, `umple_deploy(ui, pasi)` | planul de deploy (macheta A): tabelul pasilor, scriptul / revenirea pasului ales, de la 12 pasi cautare cu buton si filtre; `umple_deploy` reface randurile si codul din `ales` / `fila` / `filtru` / `cautare` (callback-ul `reimprospateaza`) |
+| `model_deploy::{EcranDeploy, PasDeploy, StarePas, GardaDeploy, RezultatDeploy, Filtru, PRAG_LISTA_LUNGA, lista_lunga, filtreaza, numara, prima_problema, text_stare, text_problema, text_buton, titlu_baza, rezumat, text_garda, text_rezultat}` | ce spune ecranul de deploy, fara fereastra; `GardaDeploy::SeVerifica` = recitirea ruleaza pe alt fir (P4) |
 | `model_lista::Obiect::{in_plan, se_poate_deploia}`, `Lista::{comuta_in_plan, scoate_din_plan, in_plan}` | ce e pus in planul de deploy |
 | `incarca_previzualizare(ui, sursa, baza, setari)`, `goleste_previzualizarea(ui)`, `randuri_doar_diferente`, `model_editor::{rezumat_linii, RezumatLinii}` | previzualizarea obiectului selectat: **doar blocurile diferite**, fara context, rupte pe latimea panoului, la 11 px; rezumatul de linii (adaugate / sterse / modificate / mutate) pe aceeasi aliniere ca editorul |
 | `incarca_detalii(ui, panou)`, `PanouDetalii` | panoul de detalii din lista (deschis, impact, „Folosit de" / „Foloseste" ca **text selectabil**, toate numele, fara navigare —, nota); nota se rescrie doar cand se schimba obiectul |

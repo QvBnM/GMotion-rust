@@ -2371,39 +2371,33 @@ pub fn incarca_taburi(
 /// (`model_deploy::rezumat`), ca sa nu poata spune altceva decat lista.
 pub fn incarca_deploy(ui: &FereastraDeploy, e: &model_deploy::EcranDeploy) {
     use model_deploy::{GardaDeploy, RezultatDeploy};
+    let l = limba_curenta(ui);
     ui.set_referinta(e.referinta.as_str().into());
     ui.set_tinta(e.tinta.as_str().into());
     ui.set_numar(e.pasi.len().to_string().into());
-    ui.set_rezumat(model_deploy::rezumat(&e.pasi, limba_curenta(ui)).into());
+    ui.set_rezumat(model_deploy::rezumat(&e.pasi, l).into());
     ui.set_mai_multe_baze(e.baze.len() > 1);
-    let pasi: Vec<PasDeployUi> = e
-        .pasi
-        .iter()
-        .enumerate()
-        .map(|(i, p)| {
-            let (schema, nume) = p.obiect.split_once('.').unwrap_or(("dbo", &p.obiect));
-            PasDeployUi {
-                nr: (i + 1).to_string().into(),
-                creeaza: p.creeaza,
-                schema: schema.into(),
-                nume: nume.into(),
-                tip: gmotion_core::nume_tip_in(&p.tip, limba_curenta(ui)).into(),
-                id: p.obiect.as_str().into(),
-                baza: p.baza.as_str().into(),
-            }
-        })
-        .collect();
-    ui.set_pasi(ModelRc::new(VecModel::from(pasi)));
+    ui.set_total_pasi(e.pasi.len() as i32);
+    ui.set_lista_lunga(model_deploy::lista_lunga(e.pasi.len()));
+    ui.set_numarari(ModelRc::new(VecModel::from(
+        model_deploy::numara(&e.pasi)
+            .iter()
+            .map(|&n| n as i32)
+            .collect::<Vec<_>>(),
+    )));
+    let (problema, indemn) = model_deploy::text_problema(&e.pasi, l);
+    ui.set_text_problema(problema.into());
+    ui.set_indemn_problema(indemn.into());
     ui.set_sarite(
         match e.sarite {
             0 => String::new(),
-            1 => limba_curenta(ui)
+            1 => l
                 .alege(
                     "Un obiect ales nu intra: exista doar in baza After sau e criptat.",
                     "One chosen object is left out: it exists only in the modified database or is encrypted.",
                 )
                 .into(),
-            n => match limba_curenta(ui) {
+            n => match l {
                 texte::Limba::Romana => format!(
                     "{n} obiecte alese nu intra: exista doar in baza After sau sunt criptate."
                 ),
@@ -2422,7 +2416,7 @@ pub fn incarca_deploy(ui: &FereastraDeploy, e: &model_deploy::EcranDeploy) {
         GardaDeploy::Eroare(_) => (3, Vec::new()),
     };
     ui.set_garda(fel);
-    ui.set_text_garda(model_deploy::text_garda(&e.garda, &e.tinta, limba_curenta(ui)).into());
+    ui.set_text_garda(model_deploy::text_garda(&e.garda, &e.tinta, l).into());
     ui.set_schimbari(ModelRc::new(VecModel::from(
         schimbari
             .into_iter()
@@ -2432,13 +2426,168 @@ pub fn incarca_deploy(ui: &FereastraDeploy, e: &model_deploy::EcranDeploy) {
     ui.set_impartire(e.impartire);
     ui.set_cate(e.cate.to_string().into());
     ui.set_director(e.director.as_str().into());
+    ui.set_fisiere(ModelRc::new(VecModel::from(
+        e.fisiere
+            .iter()
+            .map(|f| SharedString::from(f.as_str()))
+            .collect::<Vec<_>>(),
+    )));
+    ui.set_text_buton(
+        if e.fisiere.is_empty() {
+            texte::texte(l).scrie_scripturile.to_string()
+        } else {
+            model_deploy::text_buton(e.fisiere.len(), l)
+        }
+        .into(),
+    );
     ui.set_poate_scrie(e.poate_scrie);
     ui.set_rezultat(match e.rezultat {
         RezultatDeploy::Nescris => 0,
         RezultatDeploy::Scris { .. } => 1,
         RezultatDeploy::Eroare(_) => 2,
     });
-    ui.set_text_rezultat(model_deploy::text_rezultat(&e.rezultat, limba_curenta(ui)).into());
+    ui.set_text_rezultat(model_deploy::text_rezultat(&e.rezultat, l).into());
+    // randurile si scriptul pasului ales se refac la fiecare alegere, din
+    // pasii de acum
+    let pasi = std::rc::Rc::new(e.pasi.clone());
+    umple_deploy(ui, &pasi);
+    let w = ui.as_weak();
+    ui.on_reimprospateaza(move || {
+        if let Some(ui) = w.upgrade() {
+            umple_deploy(&ui, &pasi);
+        }
+    });
+}
+
+/// Randurile vizibile (filtru, cautare), titlurile bazelor si scriptul
+/// pasului ales, din `ales` / `fila` / `filtru` / `cautare` ale ecranului.
+/// Un `ales` iesit din plan (dupa „scoate din plan") trece pe primul pas.
+pub fn umple_deploy(ui: &FereastraDeploy, pasi: &[model_deploy::PasDeploy]) {
+    let l = limba_curenta(ui);
+    let mut ales = usize::try_from(ui.get_ales()).unwrap_or(0);
+    if ales >= pasi.len() {
+        ales = 0;
+        ui.set_ales(0);
+    }
+    let vizibili = model_deploy::filtreaza(
+        pasi,
+        model_deploy::Filtru::din(ui.get_filtru()),
+        ui.get_cautare().as_str(),
+    );
+    let mai_multe_baze = pasi.iter().any(|p| p.baza != pasi[0].baza);
+    let randuri: Vec<PasDeployUi> = vizibili
+        .iter()
+        .enumerate()
+        .map(|(k, &i)| {
+            let p = &pasi[i];
+            let (schema, nume) = p.obiect.split_once('.').unwrap_or(("dbo", &p.obiect));
+            let baza_noua = k == 0 || pasi[vizibili[k - 1]].baza != p.baza;
+            let (stare, mesaj) = match &p.stare {
+                model_deploy::StarePas::Neverificat => (0, ""),
+                model_deploy::StarePas::Neschimbat => (1, ""),
+                model_deploy::StarePas::Schimbat => (2, ""),
+                model_deploy::StarePas::Problema { mesaj, .. } => (3, mesaj.as_str()),
+            };
+            PasDeployUi {
+                nr: (i + 1).to_string().into(),
+                creeaza: p.creeaza,
+                schema: schema.into(),
+                nume: nume.into(),
+                tip: gmotion_core::nume_tip_in(&p.tip, l).into(),
+                id: p.obiect.as_str().into(),
+                baza: p.baza.as_str().into(),
+                index: i as i32,
+                plus: if p.linii_plus > 0 {
+                    format!("+{}", p.linii_plus)
+                } else {
+                    String::new()
+                }
+                .into(),
+                minus: if p.linii_minus > 0 {
+                    format!("-{}", p.linii_minus)
+                } else {
+                    String::new()
+                }
+                .into(),
+                stare,
+                text_stare: model_deploy::text_stare(&p.stare, l).into(),
+                mesaj: mesaj.into(),
+                titlu_baza: if mai_multe_baze && baza_noua {
+                    let n = pasi.iter().filter(|x| x.baza == p.baza).count();
+                    model_deploy::titlu_baza(&p.baza, n, l)
+                } else {
+                    String::new()
+                }
+                .into(),
+            }
+        })
+        .collect();
+    // sus-ul randului ales in lista vizibila: aceleasi inaltimi ca `RandPas`
+    let lunga = model_deploy::lista_lunga(pasi.len());
+    let inaltime = |r: &PasDeployUi| -> (f32, f32) {
+        let cap = if r.titlu_baza.is_empty() { 0.0 } else { 30.0 };
+        let rand = if lunga { 31.0 } else { 39.0 };
+        let mesaj = if r.stare == 3 { 24.0 } else { 0.0 };
+        (cap, rand + mesaj)
+    };
+    let mut y = 0.0;
+    let mut ales_y = (-1.0, 0.0);
+    for r in &randuri {
+        let (cap, corp) = inaltime(r);
+        if r.index as usize == ales {
+            ales_y = (y + cap, corp);
+        }
+        y += cap + corp;
+    }
+    ui.set_ales_y(ales_y.0);
+    ui.set_ales_h(ales_y.1);
+    ui.set_pasi(ModelRc::new(VecModel::from(randuri)));
+    let Some(p) = pasi.get(ales) else {
+        ui.set_ales_pozitie("".into());
+        ui.set_ales_obiect("".into());
+        ui.set_cod(ModelRc::default());
+        ui.set_cod_gol("".into());
+        return;
+    };
+    ui.set_ales_pozitie(format!("{} / {}", ales + 1, pasi.len()).into());
+    ui.set_ales_obiect(p.obiect.as_str().into());
+    let (text, problema, gol) = match (ui.get_fila(), &p.revenire) {
+        (1, Some(r)) => (r.as_str(), &[][..], ""),
+        (1, None) => ("", &[][..], texte::texte(l).revenirea_la_verificare),
+        _ => (p.script.as_str(), p.linii_problema.as_slice(), ""),
+    };
+    ui.set_cod(ModelRc::new(VecModel::from(linii_cod(text, problema))));
+    ui.set_cod_gol(gol.into());
+}
+
+/// Liniile unui script, colorate, numerotate de la 1; `problema` sunt
+/// numerele liniilor care ar taia batch-ul.
+fn linii_cod(text: &str, problema: &[usize]) -> Vec<LinieCodUi> {
+    let text = text.replace("\r\n", "\n");
+    let text = text.trim_end_matches('\n');
+    let mut colorate = model_editor::linii_sintaxa(text);
+    if colorate.is_empty() && !text.is_empty() {
+        // prea lung de colorat: liniile simple
+        colorate = text
+            .split('\n')
+            .map(|l| {
+                vec![model_editor::Bucata {
+                    text: l.to_string(),
+                    sintaxa: model_editor::Sintaxa::Text,
+                    schimbat: false,
+                }]
+            })
+            .collect();
+    }
+    colorate
+        .iter()
+        .enumerate()
+        .map(|(i, b)| LinieCodUi {
+            nr: (i + 1).to_string().into(),
+            bucati: bucati_ui(b),
+            problema: problema.contains(&(i + 1)),
+        })
+        .collect()
 }
 
 /// Cate linii de jurnal tine panoul din bara laterala. Panoul se deruleaza,
@@ -7127,5 +7276,116 @@ export component Ecran inherits Rectangle {
         slint::platform::update_timers_and_animations();
         assert_eq!(sfat().get_text(), "", "alt ecran");
         let _ = a.hide();
+    }
+
+    fn ecran_deploy(n: usize) -> model_deploy::EcranDeploy {
+        use model_deploy::{EcranDeploy, GardaDeploy, PasDeploy, RezultatDeploy, StarePas};
+        let pasi: Vec<PasDeploy> = (0..n)
+            .map(|i| PasDeploy {
+                creeaza: i == 1,
+                baza: if i < n - 1 { "Client1" } else { "Client2" }.into(),
+                obiect: format!("dbo.usp{i}"),
+                tip: "P".into(),
+                linii_plus: i,
+                linii_minus: 0,
+                stare: if i == 2 {
+                    StarePas::Problema {
+                        cod: "GM-MOD-009".into(),
+                        mesaj: "GO in sir".into(),
+                    }
+                } else {
+                    StarePas::Neschimbat
+                },
+                script: format!(
+                    "SET ANSI_NULLS ON;\r\nGO\r\nCREATE OR ALTER PROCEDURE dbo.usp{i} AS\r\nGO\r\n"
+                ),
+                linii_problema: if i == 2 { vec![4] } else { vec![] },
+                revenire: (i != 0).then(|| format!("DROP PROCEDURE IF EXISTS dbo.usp{i};")),
+            })
+            .collect();
+        EcranDeploy {
+            referinta: "Dev".into(),
+            tinta: "2 baze".into(),
+            baze: vec!["Client1".into(), "Client2".into()],
+            pasi,
+            sarite: 0,
+            garda: GardaDeploy::Ok { la: "14:52".into() },
+            impartire: 0,
+            cate: 10,
+            poate_scrie: false,
+            director: "D:\\deploy".into(),
+            fisiere: vec!["revenire/Client1.sql".into(), "Client1.sql".into()],
+            rezultat: RezultatDeploy::Nescris,
+        }
+    }
+
+    /// Etapa 42, macheta A: randurile, grupurile bazelor, filtrul, cautarea
+    /// si scriptul pasului ales se refac din `ales` / `fila` / `filtru` /
+    /// `cautare`.
+    #[test]
+    fn deploy_arata_pasul_ales_si_filtreaza() {
+        let ui = fereastra();
+        let d = FereastraDeploy::din(ui.aplicatie());
+        incarca_deploy(&d, &ecran_deploy(14));
+        assert!(d.get_lista_lunga(), "14 pasi: planul lung");
+        assert_eq!(d.get_pasi().row_count(), 14);
+        let rand = |k: usize| d.get_pasi().row_data(k).unwrap();
+        assert_eq!(rand(0).titlu_baza, "Client1 · 13 pasi");
+        assert_eq!(rand(1).titlu_baza, "");
+        assert_eq!(rand(13).titlu_baza, "Client2 · 1 pas");
+        assert_eq!(rand(2).stare, 3);
+        assert_eq!(rand(2).text_stare, "GM-MOD-009");
+        assert_eq!(rand(3).plus, "+3");
+        assert_eq!(rand(0).plus, "", "zero nu se scrie");
+        assert_eq!(
+            d.get_text_problema(),
+            "Nu s-a scris nimic. GM-MOD-009 la dbo.usp2 (pasul 3)."
+        );
+        assert_eq!(d.get_text_buton(), "Scrie 2 fisiere");
+        let numarari: Vec<i32> = d.get_numarari().iter().collect();
+        assert_eq!(numarari, [14, 13, 1, 1]);
+
+        // pasul ales: scriptul lui, cu linia problemei
+        d.set_ales(2);
+        d.invoke_reimprospateaza();
+        assert_eq!(d.get_ales_pozitie(), "3 / 14");
+        assert_eq!(d.get_ales_obiect(), "dbo.usp2");
+        let cod = d.get_cod();
+        assert_eq!(cod.row_count(), 4, "fara linia goala de la sfarsit");
+        assert!(cod.row_data(3).unwrap().problema);
+        assert!(!cod.row_data(2).unwrap().problema);
+        // revenirea
+        d.set_fila(1);
+        d.invoke_reimprospateaza();
+        assert_eq!(d.get_cod().row_count(), 1);
+        assert_eq!(d.get_cod_gol(), "");
+        d.set_ales(0);
+        d.invoke_reimprospateaza();
+        assert_ne!(d.get_cod_gol(), "", "revenirea inainte de garda: se spune");
+
+        // filtrul si cautarea
+        d.set_filtru(3);
+        d.invoke_reimprospateaza();
+        assert_eq!(d.get_pasi().row_count(), 1);
+        assert_eq!(d.get_pasi().row_data(0).unwrap().index, 2);
+        d.set_filtru(0);
+        d.set_cautare("USP1".into());
+        d.invoke_reimprospateaza();
+        let gasite: Vec<i32> = d.get_pasi().iter().map(|p| p.index).collect();
+        assert_eq!(gasite, [1, 10, 11, 12, 13]);
+        // ales 0 e ascuns de cautare: nu se deruleaza spre el
+        assert_eq!(d.get_ales_y(), -1.0);
+        d.set_cautare("".into());
+        d.set_ales(3);
+        d.invoke_reimprospateaza();
+        // titlul bazei 30, trei randuri joase de 31, dintre care unul cu mesaj
+        assert_eq!(d.get_ales_y(), 30.0 + 3.0 * 31.0 + 24.0);
+        assert_eq!(d.get_ales_h(), 31.0);
+
+        // un ales iesit din plan trece pe primul pas
+        d.set_ales(40);
+        incarca_deploy(&d, &ecran_deploy(5));
+        assert_eq!(d.get_ales(), 0);
+        assert!(!d.get_lista_lunga());
     }
 }
