@@ -1,7 +1,7 @@
 # Etapa 43 — Logo D: marca din bara si intro-ul (2026-12-08)
 
 **Stare:** ACTIVA
-**Repornita:** 2026-12-09, dupa inchiderea etapei 42. Pasul 1 (bara) asteapta „da"-ul lui Mihai pe capturi; pasul 2 (intro-ul) neinceput.
+**Repornita:** 2026-12-09, dupa inchiderea etapei 42. Ambii pasi facuti; asteapta „da"-ul lui Mihai pe perechile din `cercetare/machete/logo-d/capturi/rust-*.png`.
 **Branch:** claude/admiring-mccarthy-o6s86e
 **Deschisa:** 2026-12-08 · **Incheiata:** —
 
@@ -27,16 +27,26 @@ barii. Machetele: `cercetare/machete/logo-d/` (README-ul are masurile).
 - [ ] nucleul si sfera noua se deseneaza intr-un singur loc in Rust, folosit
       si de bara si de intro (un singur motor de desen al marcii).
 - [ ] capturi 1440 x 900, lata si stransa, ambele teme, langa
-      `capturi/bara-laterala.png`; „da"-ul lui Mihai pe perechi.
+      `capturi/bara-laterala.png` (`rust-bara-perechi.png`; restul ecranului
+      e cel din etapa 42, macheta barii e mai veche); „da"-ul lui Mihai pe
+      perechi.
 
-**Intro-ul (pasul 2)** — criteriile de detaliu se scriu cand se incepe pasul.
+**Intro-ul (pasul 2)**
 
-- [ ] animatia D (pasii 1-6 din README), sarita cu orice tasta sau clic.
-- [ ] finalul: implozie, ecranul aplicatiei fara tranzitie, logo-ul iese in
-      cadranul barii (lata sau stransa, cum e bara).
-- [ ] costul pe cadru masurat (software, 1920 x 1080) si notat aici.
+- [x] animatia D (pasii 1-6 din README) desenata in Rust dupa formulele
+      machetei, cu textele in Slint prin `Texte` (RO si EN); orice tasta sau
+      clic sare direct la iesirea in bara. Verificat pe cadre: perechi la 14
+      timpi, macheta randata in Chromium langa `intro::cadru`.
+- [x] finalul: implozia, apoi ecranul aplicatiei fara tranzitie la
+      `T_APLICATIE`, iar logo-ul creste din dala barii (lata sau stransa, cum
+      e bara) si se aseaza in ea la `T_GATA`.
+- [x] costul pe cadru masurat (software, 1920 x 1080, 4 nuclee, `masura_cer`):
+      imaginea ~23 ms medie (p95 38 ms), textele Slint ~3 ms, primul cadru
+      ~100 ms (fondul, o data pe marime). Animatia merge pe ceas: pe o
+      masina lenta sare cadre, nu incetineste.
 - [ ] capturi ale cadrelor cheie langa `capturi/intro-cadre.png` si
-      `capturi/fin-sheet.png`; „da"-ul lui Mihai.
+      `capturi/fin-sheet.png` (`rust-intro-perechi.png`,
+      `rust-iesire-in-bara.png`); „da"-ul lui Mihai.
 
 **Comune**
 
@@ -63,5 +73,12 @@ barii. Machetele: `cercetare/machete/logo-d/` (README-ul are masurile).
   mari si micsorate de Slint ieseau granulate, deci se deseneaza la marimea
   fizica exacta (`MarcaBara::scara`); si nucleul a preluat rolul sferei vechi
   de indicator al conexiunilor (jumatatea neconectata isi pierde culoarea).
+
+- **2026-12-09** Pasul 2 facut, asteapta „da"-ul: `fereastra::intro` (portul
+  machetei), `fereastra::glife` (literele logo-ului), intrarea in `.slint`
+  redusa la imagine plus texte, ceasul intro-ului in `app` (16 ms; aplicatia
+  la `T_APLICATIE`, iesirea in bara pana la `T_GATA`). Perechile au iesit
+  aproape identice; singura greseala prinsa pe capturi a fost tagline-ul
+  din Slint, intins pe toata latimea (`width: preferred-width` lipsea).
 
 ## Ce a iesit altfel decat planul

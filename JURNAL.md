@@ -3837,3 +3837,28 @@ lipseste fiindca deploy-ul nu sterge obiecte (cele doar in baza sunt sarite).
 Problemele pe pas vin din `problema`, aceeasi pe care o cheama scrierea.
 Alternativa — texte calculate separat pentru ecran — ar fi fost a doua
 implementare a aceleiasi logici, exact divergenta din v3.4.
+
+## 2026-12-09 — Intro-ul D il deseneaza Rust, cadru cu cadru; Slint pune doar textele
+
+Macheta `logo-d/intro.html` e un canvas 2D: globul care se desface, ploaia de
+celule, trasee cu impulsuri, compunere aditiva, decupaje. Slint 1.19 cu
+randare software nu are rotiri, scalare (`transform-scale`) si nici compunere
+aditiva, deci o reconstructie in `.slint` n-ar fi semanat cu macheta. Portul e
+`fereastra::intro`: aceleasi formule si aceleasi constante, pe `marca::Panza`
+(f32, alfa premultiplicat, decupaj), iar nucleul si sfera noua sunt cele din
+`marca` — un singur motor de desen al marcii, ca in bara.
+
+- **Textele raman in Slint** (tagline, stare, „sari"), fiindca trec prin
+  `Texte` in doua limbi; Rust da doar pozitia si opacitatea lor (`TexteIntro`).
+- **Literele logo-ului** (`g`, `Motion`, cifrele) se deseneaza din masti
+  pregatite din TTF-ul Geist Mono de `unelte/glife-intro.py` (PIL, doar pe
+  masina de dezvoltare) si incluse in binar. Alternativa, un rasterizator de
+  fonturi ca dependinta (`ab_glyph`, `fontdue`), aducea o dependinta noua
+  pentru noua litere.
+- **Iesirea in bara** e o imagine Rust peste dala (`iesire-marca`), crescand
+  pana la marimea reala si stingandu-se in dala adevarata, fiindca Slint nu
+  poate scala dala.
+- **Costul**: ~23 ms imaginea + ~3 ms textele la 1920x1080, pe 4 nuclee, deci
+  ~38 de cadre pe secunda; animatia merge pe ceas, nu pe cadre, deci nu
+  incetineste, doar sare cadre pe masini slabe. Fondul (trasee, vinieta) se
+  face o data pe marime de fereastra (~100 ms).

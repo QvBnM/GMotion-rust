@@ -6,9 +6,9 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-12-09 · etapa 43 ACTIVA (`etape/43-logo-d.md`), logo-ul D: pasul 1 (bara) asteapta „da"-ul pe capturi; etapa 42 (redesign-ul A) INCHEIATA · branch `claude/clever-cerf-hjk2qh`
+**Actualizat:** 2026-12-09 · etapa 43 ACTIVA (`etape/43-logo-d.md`), logo-ul D: bara si intro-ul facute, asteapta „da"-ul pe perechi; etapa 42 (redesign-ul A) INCHEIATA · branch `claude/clever-cerf-hjk2qh`
 (acelasi commit ca `claude/friendly-darwin-c20mql`, adus pe varf pe 2026-12-07; etapa 40 AMANATA, asteapta raspunsurile lui Mihai)
-**Poarta:** verde, 1003 teste, wasm32 si windows-msvc incluse (tintele se instaleaza cu `rustup target add`; altfel poarta le sare si o spune).
+**Poarta:** verde, 1010 teste, wasm32 si windows-msvc incluse (tintele se instaleaza cu `rustup target add`; altfel poarta le sare si o spune).
 
 > **`main` e oglinda varfului, nu un branch de lucru.** De pe 2026-12-07,
 > `.github/workflows/main-la-zi.yml` il muta pe commit-ul impins la fiecare
@@ -39,10 +39,20 @@ cd rust && cargo build --release -p gmotion-cli
 
 ## Urmatorul pas concret
 
-**2026-12-09 — redesign-ul A incheiat (etapa 42), cu „da"-ul lui Mihai pe
-toate perechile.** Etapa 43 (logo-ul D) e din nou ACTIVA. **Astept de la
-Mihai:** „da" pe capturile barii cu logo-ul (pasul 1 din etapa 43).
-**Urmatorul pas** dupa raspuns: pasul 2, intro-ul de pornire (animatia D).
+**2026-12-09 — etapa 43 (logo-ul D) facuta pe ambii pasi.** Bara cu dala si
+intro-ul D (desenat in Rust de `fereastra::intro`, textele in Slint, iesirea
+in bara). **Astept de la Mihai:** „da" pe perechile din
+`cercetare/machete/logo-d/capturi/rust-{bara,intro}-perechi.png` si
+`rust-iesire-in-bara.png`, si o privire pe intro-ul viu pe Windows
+(`unelte\porneste.bat`): curge, se sare cu o tasta, iese in bara fara
+salt? **Urmatorul pas** dupa „da": bifele ramase si `Stare: INCHEIATA`.
+Capcane intro: capturile lui se fac cu `captura_intrare ... --t 1.0,13.4`
+(timpi de la pornire, cu `DL` inclus); macheta se randeaza cu
+`cadre_macheta.js` din scratchpad (nu e in repo; seteaza `#tl`). Costul
+e ~26 ms/cadru la 1920x1080 software: daca pe Windows sacadeaza, de
+acolo se incepe (fondul se face o data, restul pe fiecare cadru).
+`cer::{sfera, panglici, stea, sfera_asamblare}` au ramas fara folosire in
+aplicatie (erau intro-ul vechi); se pot scoate intr-un commit separat.
 Capcanele redesign-ului, valabile mai departe:
 Deploy: scriptul si numele fisierelor de pe ecran vin din acelasi cod ca
 scrierea (`diff-obiecte::deploy::{text_pas, nume_fisiere, problema}`); o
