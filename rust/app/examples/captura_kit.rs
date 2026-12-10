@@ -4,6 +4,7 @@
 //!
 //!   cargo run --release -p gmotion-app --example captura_kit -- \
 //!       deploy.sql iesire.png [--gol] [--limba en] [--tema luminos]
+//!       [--latime W] [--inaltime H]
 //!
 //! `--gol`: inainte de alegerea scriptului (macheta pas2).
 //! `--instantaneu inst.json --baza B --lista lista.png`: si lista de dupa
@@ -31,6 +32,8 @@ fn bara<T: gmotion_fereastra::AreAplicatie>(
     limba: gmotion_core::Limba,
     before: &str,
     script: Option<String>,
+    ecran: gmotion_app::stare::EcranAplicatie,
+    latime: f32,
 ) {
     let mut m = gmotion_app::meniu::Meniu::direct_in_conectare(&[gmotion_modul_diff_obiecte::NUME]);
     m.deschide_id(gmotion_app::meniu::ID_KIT);
@@ -39,7 +42,8 @@ fn bara<T: gmotion_fereastra::AreAplicatie>(
     ap.set_zone_bara(lucru);
     ap.set_zone_bara_jos(jos);
     ap.set_zona_activa(gmotion_app::meniu::ID_KIT.into());
-    ap.set_bara_lata(true);
+    // aceeasi regula ca aplicatia (etapa 44)
+    ap.set_bara_lata(!ecran.bara_stransa(latime < ecran.prag_bara_lata()));
     ap.set_nucleu_bara(gmotion_fereastra::marca::nucleu(
         38,
         gmotion_fereastra::marca::Poza::la(gmotion_fereastra::marca::T_REPAUS),
@@ -132,13 +136,21 @@ fn main() {
         _ => None,
     };
 
-    let (w, h) = (1440, 900);
+    let numar = |f: &str, implicit: u32| dupa(f).and_then(|x| x.parse().ok()).unwrap_or(implicit);
+    let (w, h) = (numar("--latime", 1440), numar("--inaltime", 900));
     let fereastra = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     slint::platform::set_platform(Box::new(Platforma(fereastra.clone()))).expect("platforma");
     let ui = FereastraConectare::new().expect("fereastra");
     aplica_tema(&ui, tema);
     gmotion_fereastra::aplica_limba(&ui, limba);
-    bara(&ui, limba, "CharismaProd", script.clone());
+    bara(
+        &ui,
+        limba,
+        "CharismaProd",
+        script.clone(),
+        gmotion_app::stare::EcranAplicatie::Conectare,
+        w as f32,
+    );
     ui.show().expect("se arata");
     fereastra.set_size(slint::PhysicalSize::new(w, h));
     gmotion_fereastra::incarca_conectare(&ui, &s.conectare);
@@ -159,7 +171,14 @@ fn main() {
         let lista_ui = gmotion_fereastra::FereastraLista::new().expect("lista");
         aplica_tema(&lista_ui, tema);
         gmotion_fereastra::aplica_limba(&lista_ui, limba);
-        bara(&lista_ui, limba, baza, script);
+        bara(
+            &lista_ui,
+            limba,
+            baza,
+            script,
+            gmotion_app::stare::EcranAplicatie::Lista,
+            w as f32,
+        );
         lista_ui.show().expect("se arata");
         fereastra.set_size(slint::PhysicalSize::new(w, h));
         app.asigura_detalii(0, 40);

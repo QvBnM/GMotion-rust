@@ -147,8 +147,11 @@ fn main() {
         ap.set_zone_bara(lucru);
         ap.set_zone_bara_jos(jos);
         ap.set_zona_activa(modul::NUME.into());
-        // aceeasi regula ca aplicatia: sub 1200 px lista isi strange bara
-        ap.set_bara_lata(!gmotion_app::stare::EcranAplicatie::Lista.bara_stransa(w < 1200));
+        // aceeasi regula ca aplicatia: sub pragul listei bara se strange
+        {
+            use gmotion_app::stare::EcranAplicatie::Lista;
+            ap.set_bara_lata(!Lista.bara_stransa((w as f32) < Lista.prag_bara_lata()));
+        }
         ap.set_nucleu_bara(gmotion_fereastra::marca::nucleu(
             38,
             gmotion_fereastra::marca::Poza::la(gmotion_fereastra::marca::T_REPAUS),

@@ -113,7 +113,10 @@ fn main() {
         ap.set_zone_bara(lucru);
         ap.set_zone_bara_jos(jos);
         ap.set_zona_activa(gmotion_modul_diff_obiecte::NUME.into());
-        ap.set_bara_lata(true);
+        {
+            use gmotion_app::stare::EcranAplicatie::Lista;
+            ap.set_bara_lata(!Lista.bara_stransa((w as f32) < Lista.prag_bara_lata()));
+        }
         ap.set_nucleu_bara(gmotion_fereastra::marca::nucleu(
             38,
             gmotion_fereastra::marca::Poza::la(gmotion_fereastra::marca::T_REPAUS),

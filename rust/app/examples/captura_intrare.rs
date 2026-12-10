@@ -203,20 +203,29 @@ fn main() {
     }
 
     // intrarea, apoi fiecare stare a barii pe un ecran de lucru
+    let conectare_lata = {
+        use gmotion_app::stare::EcranAplicatie::Conectare;
+        !Conectare.bara_stransa((w as f32) < Conectare.prag_bara_lata())
+    };
     for (nume, ecran, lata, deschisa) in [
+        // asa cum o aseaza aplicatia la latimea asta
+        ("conexiuni.png", 0, conectare_lata, false),
         ("bara-lata.png", 0, true, false),
         ("bara-stransa.png", 0, false, false),
         ("bara-deschisa.png", 0, false, true),
-        ("curand.png", FereastraCurand::ECRAN, true, false),
+        ("curand.png", FereastraCurand::ECRAN, conectare_lata, false),
+        ("offline.png", 5, conectare_lata, false),
+        ("sesiuni.png", 6, conectare_lata, false),
     ] {
         let a = m.aplicatie();
         a.set_bara_lata(lata);
         a.set_bara_deschisa(deschisa);
         a.set_zona_activa(
-            if ecran == FereastraCurand::ECRAN {
-                viitoare.id.as_str()
-            } else {
-                "conexiuni"
+            match ecran {
+                FereastraCurand::ECRAN => viitoare.id.as_str(),
+                5 => gmotion_app::meniu::ID_OFFLINE,
+                6 => gmotion_app::meniu::ID_SESIUNI,
+                _ => "conexiuni",
             }
             .into(),
         );
