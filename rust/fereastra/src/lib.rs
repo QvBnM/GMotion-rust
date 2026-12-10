@@ -554,6 +554,16 @@ fn rupe_linia(bucati: &[Bucata], coloane: Option<usize>) -> Vec<Vec<Bucata>> {
     let Some(max) = coloane.filter(|&c| c >= 8) else {
         return vec![bucati.to_vec()];
     };
+    // linia care incape (aproape toate): fara vectorul de caractere de mai
+    // jos, care pe 2 MB era jumatate din timpul randurilor (etapa 45)
+    let latime: usize = bucati
+        .iter()
+        .flat_map(|b| b.text.chars())
+        .map(coloane_caracter)
+        .sum();
+    if latime <= max {
+        return vec![bucati.to_vec()];
+    }
     // fiecare caracter, cu bucata lui
     let car: Vec<(char, usize)> = bucati
         .iter()
@@ -713,6 +723,12 @@ pub fn randuri_doar_diferente(
     randuri_ui_cu_context(model, true, 0, false, limba, wrap).0
 }
 
+/// Randurile intregi, nepliate, rupte pe `wrap` coloane: cele doua panouri
+/// ale compararii offline (etapa 45) arata tot textul, nu doar diferentele.
+pub fn randuri_toate(model: &ModelEditor, limba: texte::Limba, wrap: Option<usize>) -> Vec<RandUi> {
+    randuri_ui_cu_context(model, false, 0, false, limba, wrap).0
+}
+
 fn randuri_ui_cu_context(
     model: &ModelEditor,
     pliat: bool,
@@ -853,20 +869,11 @@ fn randuri_ui_cu_context(
                     fel: 0,
                     pliere: SharedString::new(),
                     st_nr: nr(rand.stanga.nr),
-                    st: bucati_ui(&rand.stanga.bucati),
+                    // textul il pune `pune`, rupt pe latime; facut si aici
+                    // era o alocare irosita pe fiecare rand (etapa 45)
+                    st: gol(),
                     dr_nr: nr(rand.dreapta.nr),
-                    // randul-fantoma: textul „aici vin blocurile ..." se
-                    // face acum, in limba ferestrei, nu la construirea
-                    // modelului (care nu stie limba)
-                    dr: if rand.fantoma {
-                        bucati_ui(&[model_editor::Bucata {
-                            text: model_editor::text_eticheta(&rand.eticheta_fantoma, limba),
-                            sintaxa: model_editor::Sintaxa::Comentariu,
-                            schimbat: false,
-                        }])
-                    } else {
-                        bucati_ui(&rand.dreapta.bucati)
-                    },
+                    dr: gol(),
                     stare: cod_stare(rand.stare),
                     diferenta: k.map_or(-1, |k| k as i32),
                     dr_marcaj: match rand.marcaj {
@@ -966,14 +973,31 @@ fn randuri_ui_cu_context(
             model_pentru[*m as usize] = i;
         }
     }
-    let model_al_randului = |afisat: usize| -> Option<usize> {
-        afisat_pentru
-            .iter()
-            .enumerate()
-            .filter(|(_, &a)| a >= 0 && a as usize <= afisat)
-            .max_by_key(|(_, &a)| a)
-            .map(|(m, _)| m)
+    // randul modelului din care vine fiecare rand afisat (continuarile si
+    // etichetele il iau pe cel de deasupra). Calculat o data: cautat la
+    // fiecare rand, pentru fiecare tinta, costa T x R x M — 10 s pe 2 MB
+    // (etapa 45).
+    let model_al: Vec<Option<usize>> = {
+        let mut v: Vec<Option<usize>> = vec![None; randuri.len()];
+        for (m, &a) in afisat_pentru.iter().enumerate() {
+            if a >= 0 {
+                if let Some(x) = v.get_mut(a as usize) {
+                    *x = Some(m);
+                }
+            }
+        }
+        let mut cur = None;
+        for x in v.iter_mut() {
+            if x.is_some() {
+                cur = *x;
+            } else {
+                *x = cur;
+            }
+        }
+        v
     };
+    let model_al_randului =
+        |afisat: usize| -> Option<usize> { model_al.get(afisat).copied().flatten() };
 
     // legatura din canal: de la primul rand al diferentei la randul unde
     // ajunge blocul. Pe randuri afisate, nu pe randuri de model — plierea si
@@ -2306,6 +2330,36 @@ pub fn incarca_previzualizare(
             wrap,
         ))
     });
+}
+
+/// Diferentele perechii offline pe cele doua panouri (etapa 45): aceleasi
+/// randuri ca editorul (un singur motor), **toate** liniile, nepliate, rupte
+/// pe latimea unui panou (`coloane`). Randurile se refac doar cand s-a
+/// schimbat compararea (`generatie`), limba sau latimea: fereastra se
+/// redeseneaza la fiecare tasta, iar pe 25.000 de linii refacerea costa.
+pub fn incarca_offline(
+    ui: &FereastraOffline,
+    generatie: u64,
+    model: &ModelEditor,
+    rezumat: model_editor::RezumatLinii,
+) {
+    thread_local! {
+        static ULTIMA: std::cell::Cell<Option<(u64, texte::Limba, usize)>> =
+            const { std::cell::Cell::new(None) };
+    }
+    let limba = limba_curenta(ui);
+    let coloane = ui.get_coloane().max(20) as usize;
+    let cheie = (generatie, limba, coloane);
+    if ULTIMA.get() != Some(cheie) {
+        let randuri = randuri_toate(model, limba, Some(coloane));
+        ui.set_randuri(ModelRc::new(VecModel::from(randuri)));
+        ULTIMA.set(Some(cheie));
+    }
+    ui.set_tigla_hasura(tigla_hasura(mod_curent(ui)));
+    ui.set_identice(model.diferente.is_empty());
+    ui.set_linii_adaugate(rezumat.adaugate as i32);
+    ui.set_linii_sterse(rezumat.sterse as i32);
+    ui.set_linii_modificate(rezumat.modificate as i32);
 }
 
 /// Goleste previzualizarea (niciun obiect selectat).
@@ -4375,6 +4429,47 @@ mod teste {
             in_plan: false,
             generatie: None,
         }
+    }
+
+    /// Panourile offline arata tot textul, nepliat: fiecare linie a
+    /// ambelor texte are randul ei, nu doar diferentele.
+    #[test]
+    fn randuri_toate_nu_pliaza_nimic() {
+        let m = model_de_proba();
+        let l = texte::Limba::Romana;
+        let toate = randuri_toate(&m, l, None);
+        assert!(toate.iter().all(|r| r.fel != 1), "nicio pliere");
+        let numerotate = toate.iter().filter(|r| !r.st_nr.is_empty()).count();
+        assert_eq!(numerotate, 79, "40 de linii cu cod si 39 goale intre ele");
+        assert!(toate.len() > randuri_doar_diferente(&m, l, None).len());
+        // pe 8 coloane (minimul), „SELECT 999" (10) continua pe al doilea rand
+        let rupte = randuri_toate(&m, l, Some(8));
+        assert!(rupte.iter().any(|r| r.continuare));
+    }
+
+    /// Randurile se refac doar cand se schimba compararea, limba sau
+    /// latimea: altfel fiecare tasta ar reface 40.000 de randuri.
+    #[test]
+    fn incarca_offline_reface_randurile_doar_la_nevoie() {
+        let ui = fereastra_offline();
+        let m = model_de_proba();
+        let rez = model_editor::RezumatLinii {
+            adaugate: 0,
+            sterse: 0,
+            modificate: 1,
+            mutate: 0,
+        };
+        incarca_offline(&ui, 7, &m, rez);
+        let n = ui.get_randuri().row_count();
+        assert!(n > 0);
+        assert_eq!(ui.get_linii_modificate(), 1);
+        assert!(!ui.get_identice());
+        // aceeasi generatie: randurile puse de altcineva raman neatinse
+        ui.set_randuri(ModelRc::new(VecModel::from(Vec::<RandUi>::new())));
+        incarca_offline(&ui, 7, &m, rez);
+        assert_eq!(ui.get_randuri().row_count(), 0, "nu s-a refacut");
+        incarca_offline(&ui, 8, &m, rez);
+        assert_eq!(ui.get_randuri().row_count(), n, "generatie noua, refacut");
     }
 
     fn model_de_proba() -> model_editor::ModelEditor {

@@ -13,6 +13,7 @@ pub mod marca_bara;
 pub mod memorie;
 pub mod meniu;
 pub mod monitor;
+pub mod offline;
 pub mod pornire;
 pub mod rutare;
 pub mod stare;

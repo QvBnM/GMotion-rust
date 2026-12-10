@@ -363,39 +363,6 @@ pub fn fisier_tras(cale: &std::path::Path, panou_deschis: bool, x: f32, latime: 
     }
 }
 
-/// Compararea offline din v3.4: doua bucati de cod lipite in ecran, fara
-/// server si fara instantaneu. Obiectul se numeste ca in machete.
-pub fn compara_offline(sursa: &str, tinta: &str, l: Limba) -> Result<Comparata, String> {
-    // pregatirea textelor si compararea lor stau in modul, nu aici: `cli`
-    // intra pe acelasi drum (`gmotion compara-texte`)
-    let Some(r) = modul::compara_texte(sursa, tinta, "Lipit", "Lipit") else {
-        return Err(l
-            .alege(
-                "lipeste cod in ambele panouri",
-                "paste code into both panels",
-            )
-            .to_string());
-    };
-    Ok(Comparata {
-        randuri: r.comparare.randuri,
-        sursa: r.referinta,
-        tinte: r.tinte,
-        server: l
-            .alege("comparare offline", "offline comparison")
-            .to_string(),
-        // Numele sesiunii poarta amprenta celor doua texte: altfel toate
-        // comparatiile offline ar avea aceeasi cheie si si-ar sterge una
-        // alteia progresul (etapa 41). Omul ii pune apoi numele lui.
-        referinta: format!(
-            "{} {}",
-            l.alege("Lipit", "Pasted"),
-            &gmotion_core::calc_hash(&format!("{sursa}\u{0}{tinta}"))[..8]
-        ),
-        dependente: None,
-        script: None,
-    })
-}
-
 /// Rezultatul unei comparari pornite din ecranul de conectare.
 pub struct Comparata {
     pub randuri: Vec<modul::Rand>,
@@ -923,26 +890,6 @@ mod teste {
             gasite.iter().any(|c| c.ends_with("previzualizare.json")),
             "instantaneul de previzualizare ar trebui gasit: {gasite:?}"
         );
-    }
-
-    #[test]
-    fn compararea_offline_lucreaza_pe_doua_bucati_de_cod() {
-        let e = compara_offline("", "SELECT 1", Limba::Romana)
-            .map(|_| ())
-            .expect_err("gol");
-        assert_eq!(e, "lipeste cod in ambele panouri");
-        let r = compara_offline(
-            "CREATE PROC dbo.p AS\nSELECT 1",
-            "CREATE PROC dbo.p AS\nSELECT 2",
-            Limba::Romana,
-        )
-        .expect("merge");
-        assert_eq!(r.randuri.len(), 1);
-        assert_eq!(r.randuri[0].obiect, "dbo.cod_lipit");
-        assert_eq!(r.prima_tinta(), "Lipit");
-        // cod identic: nu apare niciun rand, ca la comparare normala
-        let r = compara_offline("SELECT 1", "SELECT 1", Limba::Romana).expect("merge");
-        assert!(r.randuri.is_empty());
     }
 
     /// `citeste_sql`: ce intra in panoul de comparare offline de pe disc.

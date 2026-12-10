@@ -764,8 +764,8 @@ fn ruleaza() -> Result<(), String> {
     // o singura functie de redesenat: altfel un ecran ramane in urma celuilalt
     // N din „Cate N obiecte per fisier": din configurare, schimbabil din ecran
     let cate_per_fisier = Rc::new(std::cell::Cell::new(cfg.obiecte_per_script.max(1)));
-    // marca din capul barii (logo-ul D): imagine fixa in repaus, vie doar cat
-    // e mouse-ul pe dala (`gmotion_app::marca_bara`)
+    // marca din capul barii (logo-ul D): se roteste incet, mai repede cat e
+    // mouse-ul pe dala (`gmotion_app::marca_bara`)
     let marca_bara = {
         let (a1, a2) = (aplicatie.as_weak(), aplicatie.as_weak());
         gmotion_app::marca_bara::MarcaBara::noua(
@@ -784,6 +784,15 @@ fn ruleaza() -> Result<(), String> {
     {
         let m = marca_bara.clone();
         aplicatie.on_marca_hover(move |pe| m.hover(pe));
+        // fara mouse, logo-ul se roteste incet (etapa 45); minimizata sau
+        // ascunsa, fereastra nu mai deseneaza nimic pentru el
+        let a = aplicatie.as_weak();
+        marca_bara.porneste_rotirea(move || {
+            a.upgrade().is_some_and(|a| {
+                let w = a.window();
+                w.is_visible() && !w.is_minimized()
+            })
+        });
     }
     let deseneaza_brut = {
         // **`Memorie`, nu `Cell` gol.** `deseneaza` se cloneaza la fiecare
@@ -912,8 +921,21 @@ fn ruleaza() -> Result<(), String> {
                 let a = m_ui.aplicatie();
                 a.set_zone_bara(lucru);
                 a.set_zone_bara_jos(jos);
+                // pe ecranul offline se aprinde randul sesiunii perechii, daca
+                // are una
+                let sesiune_offline = s.perechea.cheie.as_ref().filter(|_| s.offline).and_then(
+                    |(server, referinta)| {
+                        s.conectare.recente.iter().position(|r| {
+                            r.auth == gmotion_app::stare::AUTH_OFFLINE
+                                && &r.server == server
+                                && &r.sursa == referinta
+                        })
+                    },
+                );
                 a.set_zona_activa(if s.lista_sesiuni {
                     gmotion_app::meniu::ID_SESIUNI.into()
+                } else if let Some(i) = sesiune_offline {
+                    format!("{}{i}", gmotion_app::meniu::ID_SESIUNE).into()
                 } else {
                     s.meniu.zona().id.clone().into()
                 });
@@ -982,10 +1004,31 @@ fn ruleaza() -> Result<(), String> {
                 arata(cu_ui.aplicatie(), FereastraCurand::ECRAN);
                 return;
             }
-            // compararea offline: ecranul lui, de la etapa 41. Nu are ce sa
-            // i se puna de aici — textele lipite traiesc in fereastra pana
-            // la „Compara".
+            // compararea offline: ecranul lui (etapa 41), cu diferentele pe
+            // aceleasi doua panouri (etapa 45). Textele lipite traiesc in
+            // fereastra; Rust le pune doar cand se deschide o sesiune sau o
+            // pereche noua (`de_pus`), altfel ar sterge ce se tasteaza.
             if tinta == EcranAplicatie::Offline {
+                let p = &mut s.perechea;
+                if let Some((a, b)) = p.de_pus.take() {
+                    o_ui.set_sursa(a.into());
+                    o_ui.set_tinta(b.into());
+                }
+                o_ui.set_nume(p.nume.clone().into());
+                o_ui.set_eroare(p.eroare.clone().into());
+                o_ui.set_arata_diferente(p.arata_diferente);
+                o_ui.set_se_calculeaza(p.arata_diferente && p.diferente().is_none());
+                if p.arata_diferente {
+                    match p.diferente() {
+                        Some(d) => gmotion_fereastra::incarca_offline(
+                            &o_ui,
+                            d.generatie,
+                            &d.model,
+                            d.rezumat,
+                        ),
+                        None => o_ui.set_randuri(Default::default()),
+                    }
+                }
                 arata(o_ui.aplicatie(), FereastraOffline::ECRAN);
                 return;
             }
@@ -1531,6 +1574,7 @@ fn ruleaza() -> Result<(), String> {
         // `cli` il citeste la fel (`gmotion compara-texte --before A.sql`).
         let c_ui = offline_ui.as_weak();
         let d = deseneaza.clone();
+        let s_sql = stare.clone();
         offline_ui.on_incarca_sql(move |after| {
             actiune("offline", "incarca_sql", &format!("{after:?}"), false);
             let Some(cale) = rfd::FileDialog::new()
@@ -1548,9 +1592,9 @@ fn ruleaza() -> Result<(), String> {
                         } else {
                             ui.set_sursa(text.into());
                         }
-                        ui.set_eroare(Default::default());
+                        s_sql.borrow_mut().perechea.text_adus(Ok(()));
                     }
-                    Err(e) => ui.set_eroare(e.into()),
+                    Err(e) => s_sql.borrow_mut().perechea.text_adus(Err(e)),
                 }
             }
             d();
@@ -1563,6 +1607,7 @@ fn ruleaza() -> Result<(), String> {
         let c_ui = offline_ui.as_weak();
         let d = deseneaza.clone();
         let oi = obiecte_offline.clone();
+        let s_inst = stare.clone();
         offline_ui.on_incarca_instantaneu(move |after| {
             actiune(
                 "offline",
@@ -1584,10 +1629,10 @@ fn ruleaza() -> Result<(), String> {
                             o.linii.iter().map(slint::SharedString::from).collect();
                         ui.set_obiecte(slint::ModelRc::new(slint::VecModel::from(linii)));
                         ui.set_alege_obiect(true);
-                        ui.set_eroare(Default::default());
+                        s_inst.borrow_mut().perechea.text_adus(Ok(()));
                         *oi.borrow_mut() = Some((after, o));
                     }
-                    Err(e) => ui.set_eroare(e.into()),
+                    Err(e) => s_inst.borrow_mut().perechea.text_adus(Err(e)),
                 }
             }
             d();
@@ -1595,6 +1640,7 @@ fn ruleaza() -> Result<(), String> {
         let c_ui = offline_ui.as_weak();
         let d = deseneaza.clone();
         let oi = obiecte_offline.clone();
+        let s_ales = stare.clone();
         offline_ui.on_alege_obiectul(move |i| {
             actiune("offline", "alege_obiectul", &format!("{i:?}"), false);
             let ales = oi.borrow();
@@ -1613,6 +1659,7 @@ fn ruleaza() -> Result<(), String> {
                 ui.set_alege_obiect(false);
             }
             drop(ales);
+            s_ales.borrow_mut().perechea.text_adus(Ok(()));
             d();
         });
         let c_ui = offline_ui.as_weak();
@@ -1673,9 +1720,9 @@ fn ruleaza() -> Result<(), String> {
                                         } else {
                                             off.set_sursa(text.into());
                                         }
-                                        off.set_eroare(Default::default());
+                                        s.borrow_mut().perechea.text_adus(Ok(()));
                                     }
-                                    Err(e) => off.set_eroare(e.into()),
+                                    Err(e) => s.borrow_mut().perechea.text_adus(Err(e)),
                                 }
                             }
                             FisierTras::ObiectDinInstantaneu(after) => {
@@ -1687,10 +1734,10 @@ fn ruleaza() -> Result<(), String> {
                                             slint::VecModel::from(linii),
                                         ));
                                         off.set_alege_obiect(true);
-                                        off.set_eroare(Default::default());
+                                        s.borrow_mut().perechea.text_adus(Ok(()));
                                         *oi.borrow_mut() = Some((after, o));
                                     }
-                                    Err(e) => off.set_eroare(e.into()),
+                                    Err(e) => s.borrow_mut().perechea.text_adus(Err(e)),
                                 }
                             }
                             FisierTras::Instantaneu => {
@@ -1709,18 +1756,34 @@ fn ruleaza() -> Result<(), String> {
                 EventResult::Propagate
             });
         }
-        let o_ui = offline_ui.as_weak();
-        pe_stare!(offline_ui.on_compara(|st, a, b| {
-            let rezultat = st.compara_offline(&a, &b);
-            match rezultat {
-                Ok(()) => st.offline = false,
-                Err(e) => {
-                    if let Some(ui) = o_ui.upgrade() {
-                        ui.set_eroare(e.into());
-                    }
-                }
-            }
+        // Compara ramane pe ecranul offline: diferentele apar pe aceleasi
+        // doua panouri (etapa 45). Eroarea o tine `perechea`.
+        // `secret`: textele lipite (pana la 2 MB fiecare) nu intra in jurnal
+        pe_stare!(secret offline_ui.on_compara(|st, a, b| {
+            let _ = st.compara_offline(&a, &b);
         }));
+        pe_stare!(offline_ui.on_editeaza(|st| st.perechea.editeaza()));
+        pe_stare!(offline_ui.on_noua(|st| {
+            st.perechea.pereche_noua();
+            st.meniu.deschide_id(gmotion_app::meniu::ID_OFFLINE);
+        }));
+        // latimea panoului s-a schimbat: randurile se rup din nou. Vine dintr-un
+        // `changed`, deci poate sosi in timpul desenarii: redesenarea se face
+        // mai tarziu, pe ceas, ca la `ingustare-schimbata`.
+        // Pe 2 MB refacerea costa ~0,3 s, deci cat se trage de marginea
+        // ferestrei se asteapta sa se opreasca (150 ms), nu la fiecare pixel.
+        {
+            let d = deseneaza.clone();
+            let ceas = Rc::new(slint::Timer::default());
+            offline_ui.on_coloane_schimbate(move || {
+                let d = d.clone();
+                ceas.start(
+                    slint::TimerMode::SingleShot,
+                    std::time::Duration::from_millis(150),
+                    d,
+                );
+            });
+        }
         conectare_ui.on_ajutor(|| {
             tracing::info!(target: "gmotion::app", "deschid ajutorul");
         });
@@ -2361,11 +2424,7 @@ fn ruleaza() -> Result<(), String> {
             // unde exista (conectare si lista). Restul id-urilor sunt zone.
             let s = stare.clone();
             let d = deseneaza.clone();
-            let (c_ui, l_ui, o_ui) = (
-                conectare_ui.as_weak(),
-                lista_ui.as_weak(),
-                offline_ui.as_weak(),
-            );
+            let (c_ui, l_ui) = (conectare_ui.as_weak(), lista_ui.as_weak());
             aplicatie.on_alege_zona(move |id| {
                 actiune("bara", "alege_zona", &format!("{:?}", (&id,)), false);
                 // randul unei sesiuni stivuite: se **reia** compararea, nu se
@@ -2434,9 +2493,7 @@ fn ruleaza() -> Result<(), String> {
                     if offline != st.offline {
                         st.offline = offline;
                         if offline {
-                            if let Some(u) = o_ui.upgrade() {
-                                u.set_eroare(Default::default());
-                            }
+                            st.perechea.eroare = String::new();
                         }
                     }
                 }

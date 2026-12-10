@@ -1,6 +1,7 @@
 # Etapa 44 — Aplicatia pe orice marime de fereastra (2026-12-10)
 
-**Stare:** ACTIVA
+**Stare:** AMANATA
+**Amanata:** asteapta "da"-ul lui Mihai pe foaia de marimi si proba pe Windows; lucrul s-a mutat pe etapa 45. Se reia la raspuns.
 **Branch:** claude/clever-cerf-hjk2qh
 **Deschisa:** 2026-12-10 · **Incheiata:** —
 
