@@ -3908,3 +3908,44 @@ barii (tema, limba) nu se mai vedea la 560 px.
 
 Verificarea e o foaie: `unelte/capturi-marimi.sh` fotografiaza fiecare ecran
 la 900x560 ... 2560x1440.
+
+## 2026-12-10 — Compararea offline ramane pe cele doua panouri
+
+**Context.** Mihai, pe lista offline cu un rand „dbo.cod_lipit": lista e o
+chestie imensa pentru o pereche de texte, iar fiecare Compara pe un text
+schimbat facea o sesiune noua in bara („ai doua sesiuni si nu intelegi
+nimic"). A cerut sa ramana cele doua ecrane, side by side, cu un maxim, si
+sa mearga sub incarcare.
+
+**Decizia** (alegerile lui Mihai, etapa 45):
+- **Fara lista.** Dupa Compara, cele doua panouri arata diferentele
+  aliniate, colorate, cu o singura derulare; „Editeaza" intoarce textul,
+  „Comparare noua" porneste o pereche goala. Randurile sunt cele ale
+  editorului (`randuri_toate`, acelasi motor), doar nepliate.
+- **O pereche = o sesiune.** Compara pe textul schimbat scrie in aceeasi
+  sesiune; o sesiune din bara se redeschide pe diferente daca s-a comparat in
+  rularea asta, altfel cu textele (diferentele nu se tin pe disc).
+- **Cel mult 10 sesiuni offline, 2 MB pe text.** La a 11-a pleaca cea mai
+  veche; un text mai mare e refuzat cu mesaj.
+- **Numele din cod**: primul CREATE/ALTER de procedura, functie, view,
+  trigger sau tabel (`obiect_din_cod`, lexerul din `core`), altfel
+  „Sesiune N". Un nume pus de om ramane.
+- **Nimic greu pe firul ferestrei.** Diferentele (2 MB: 0,6-2,3 s) se
+  calculeaza pe un fir, cu generatie, ca un rezultat vechi sa nu suprascrie
+  unul nou; scrierea sesiunii (criptare + curatarea celor peste 10: ~300 ms
+  cu 10 sesiuni de 4 MB) pe un singur fir de scriere, deci in ordinea
+  apasarilor; la inchidere, redenumire si stergere se asteapta scrierile.
+  Randurile de afisat se fac pe fir (sunt modele Slint), dar o singura data
+  pe generatie si latime, cu redimensionarea amanata 150 ms.
+- **Cauza lentorii era patratica, nu volumul**: legaturile din canal cautau
+  randul modelului pentru fiecare tinta (10 s pe 2 MB); acum un vector
+  calculat o data (9 ms). Plus modele goale impartite si linia care incape
+  nerupta caracter cu caracter: randurile pe 2 MB 313 -> 90-180 ms. Castiga
+  si editorul.
+- **Logo-ul se roteste incet, mereu**, 12 cadre/s, ~0,5 ms pe cadru (sub 1%
+  dintr-un nucleu), si nu deseneaza cat fereastra e minimizata sau ascunsa.
+
+**Alternative cantarite.** Lista pastrata, cu o singura sesiune per pereche:
+respinsa de Mihai. Randurile construite pe alt fir: modelele Slint nu trec
+intre fire; ar fi cerut o a doua forma a randurilor, adica doua drumuri
+pentru acelasi lucru.

@@ -6,9 +6,9 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-12-10 · etapa 44 ACTIVA (`etape/44-orice-marime.md`), aplicatia pe orice marime de fereastra; etapa 41 AMANATA; etapele 42 (redesign-ul A) si 43 (logo-ul D) INCHEIATE · branch `claude/clever-cerf-hjk2qh`
+**Actualizat:** 2026-12-10 · etapa 45 ACTIVA (`etape/45-offline-alaturat.md`), compararea offline pe cele doua panouri; etapa 44 AMANATA (asteapta „da"-ul pe foaia de marimi); etapa 41 AMANATA; etapele 42 (redesign-ul A) si 43 (logo-ul D) INCHEIATE · branch `claude/clever-cerf-hjk2qh`
 (acelasi commit ca `claude/friendly-darwin-c20mql`, adus pe varf pe 2026-12-07; etapa 40 AMANATA, asteapta raspunsurile lui Mihai)
-**Poarta:** verde, 1013 teste, wasm32 si windows-msvc incluse (tintele se instaleaza cu `rustup target add`; altfel poarta le sare si o spune).
+**Poarta:** verde, 1020 teste, wasm32 si windows-msvc incluse (tintele se instaleaza cu `rustup target add`; altfel poarta le sare si o spune).
 
 > **`main` e oglinda varfului, nu un branch de lucru.** De pe 2026-12-07,
 > `.github/workflows/main-la-zi.yml` il muta pe commit-ul impins la fiecare
@@ -38,6 +38,22 @@ cd rust && cargo build --release -p gmotion-cli
 ```
 
 ## Urmatorul pas concret
+
+**2026-12-10 — etapa 45 (compararea offline pe cele doua panouri).** Dupa
+Compara se ramane pe Before / After cu diferentele; o pereche = o sesiune;
+cel mult 10 sesiuni, 2 MB pe text; numele din cod, altfel „Sesiune N";
+logo-ul se roteste incet. **Astept de la Mihai:** „da" pe capturile offline
+(text si diferente, 1440x900 si 900x560) si, pe Windows: doua texte mari
+lipite si comparate (fereastra nu trebuie sa inghete), si o privire in Task
+Manager cu aplicatia lasata deschisa (logo-ul: sub 1% CPU). **Urmatorul
+pas:** dupa „da", etapa 45 se inchide si se reia 44 (tot un „da").
+**Capcane:** scrierea sesiunii offline e pe un fir; orice cod care
+redenumeste sau sterge sesiuni cheama intai `perechea.termina_scrierile()`,
+altfel o scriere intarziata o readuce. `incarca_offline` tine minte
+`(generatie, limba, coloane)`: daca se schimba altceva in randuri, cheia
+trebuie sa-l cuprinda. Pe randul-fantoma al editorului textul „aici vin
+blocurile" nu ajungea pe ecran nici inainte (`pune` rescria `dr`); codul
+mort a fost scos, comportamentul e acelasi.
 
 **2026-12-10 — etapa 44 (orice marime de fereastra).** Toate ecranele se
 aseaza de la 900x560 la 2560x1440; foaia e in `cercetare/machete/marimi/`
