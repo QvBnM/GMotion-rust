@@ -823,6 +823,22 @@ impl Aplicatie {
         self.obiect().map(Obiect::cheie)
     }
 
+    /// Deschide intr-un tab al lui obiectul cu cheia `(baza, schema.nume)`,
+    /// chiar daca filtrul listei il ascunde (filtrul se goleste). Asa intra in
+    /// editor o sesiune offline aleasa din bara (etapa 46). `false` daca
+    /// obiectul nu exista sau n-are ce arata in editor.
+    pub fn deschide_cheia(&mut self, c: &(String, String)) -> bool {
+        let inainte = self.lista.selectat();
+        let obiect_inainte = self.cheia_curenta();
+        if !self.lista.selecteaza_cheie(c) {
+            return false;
+        }
+        let p = self.lista.selectat();
+        self.executa(Comanda::DeschideInTabNou(p));
+        self.dupa_comanda(inainte, obiect_inainte);
+        self.ecran == Ecran::Editor && self.taburi.cheie_activa() == Some(c)
+    }
+
     /// Modelul editorului pentru obiectul curent. Un obiect care exista doar
     /// intr-o parte are cealalta parte goala (vezi `texte`).
     ///
@@ -981,6 +997,12 @@ impl Aplicatie {
         let inainte = self.lista.selectat();
         let obiect_inainte = self.cheia_curenta();
         let rez = self.executa(c);
+        self.dupa_comanda(inainte, obiect_inainte);
+        rez
+    }
+
+    /// Ce urmeaza oricarei comenzi, fata de selectia si obiectul de dinainte.
+    fn dupa_comanda(&mut self, inainte: Option<usize>, obiect_inainte: Option<(String, String)>) {
         // orice comanda care schimba obiectul curent (clic in coloana, tab, j/k,
         // lista) goleste istoricul Ctrl+Z si modul ghidat: altfel Ctrl+Z anula
         // pe obiectul de dinainte, nevazut (N6 din auditul 2026-11-23). Intr-un
@@ -995,7 +1017,6 @@ impl Aplicatie {
         if let Some(p) = self.lista.selectat().filter(|p| Some(*p) != inainte) {
             self.arbore.deschide_calea(&self.lista, p);
         }
-        rez
     }
 
     /// Arborele din lista: ce noduri sunt inchise.
@@ -1280,6 +1301,11 @@ impl Aplicatie {
                 }
             }
             Comanda::ComutaOmis => return self.comuta_omis(),
+            // aceeasi valoare: nimic de refacut. Fiecare comparare primita o
+            // trimite din configurare, iar numaratoarea de mai jos construia
+            // modelul primului obiect: pe 2 MB, ~0,8 s pe firul ferestrei
+            // (etapa 46)
+            Comanda::ComutaUnireaCursorului(cu) if cu == self.uneste_cursorul => {}
             Comanda::ComutaUnireaCursorului(cu) => {
                 self.uneste_cursorul = cu;
                 // blocurile se taie altfel, deci diferenta curenta poate sa
