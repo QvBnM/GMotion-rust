@@ -1,7 +1,7 @@
 # Etapa 41 — Lista de probleme din review (2026-12-07)
 
-**Stare:** AMANATA
-**Amanata:** lucrul s-a mutat pe redesign-ul A (etapa 42); asteapta de la Mihai proba pe Windows (prima apasare pe Compara, bara de titlu, masuratoarea), apoi se reia.
+**Stare:** ACTIVA
+**Repornita:** 2026-12-10, dupa inchiderea etapelor 42 si 43 (amanata pe 2026-12-08 cand lucrul s-a mutat pe redesign). Asteapta de la Mihai proba pe Windows: prima apasare pe Compara, bara de titlu, masuratoarea.
 **Branch:** claude/admiring-mccarthy-o6s86e
 **Deschisa:** 2026-12-07 · **Incheiata:** —
 

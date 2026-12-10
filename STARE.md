@@ -6,7 +6,7 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-12-09 · etapa 43 ACTIVA (`etape/43-logo-d.md`), logo-ul D: bara si intro-ul facute, asteapta „da"-ul pe perechi; etapa 42 (redesign-ul A) INCHEIATA · branch `claude/clever-cerf-hjk2qh`
+**Actualizat:** 2026-12-10 · etapa 41 ACTIVA (`etape/41-review-mihai.md`), reluata: asteapta proba pe Windows; etapele 42 (redesign-ul A) si 43 (logo-ul D) INCHEIATE · branch `claude/clever-cerf-hjk2qh`
 (acelasi commit ca `claude/friendly-darwin-c20mql`, adus pe varf pe 2026-12-07; etapa 40 AMANATA, asteapta raspunsurile lui Mihai)
 **Poarta:** verde, 1010 teste, wasm32 si windows-msvc incluse (tintele se instaleaza cu `rustup target add`; altfel poarta le sare si o spune).
 
@@ -39,18 +39,18 @@ cd rust && cargo build --release -p gmotion-cli
 
 ## Urmatorul pas concret
 
-**2026-12-09 — etapa 43 (logo-ul D) facuta pe ambii pasi.** Bara cu dala si
-intro-ul D (desenat in Rust de `fereastra::intro`, textele in Slint, iesirea
-in bara). **Astept de la Mihai:** „da" pe perechile din
-`cercetare/machete/logo-d/capturi/rust-{bara,intro}-perechi.png` si
-`rust-iesire-in-bara.png`, si o privire pe intro-ul viu pe Windows
-(`unelte\porneste.bat`): curge, se sare cu o tasta, iese in bara fara
-salt? **Urmatorul pas** dupa „da": bifele ramase si `Stare: INCHEIATA`.
+**2026-12-10 — etapa 43 (logo-ul D) INCHEIATA**, cu „da"-ul lui Mihai pe
+toate perechile. Etapa 41 (lista din review) e din nou ACTIVA, de unde
+ramasese. **Astept de la Mihai:** proba pe Windows din etapa 41 (prima
+apasare pe Compara, bara de titlu, masuratoarea) si, in aceeasi pornire, o
+privire pe intro-ul viu (`unelte\porneste.bat`): curge, se sare cu o tasta,
+logo-ul intra in bara fara salt? **Urmatorul pas:** criteriile ramase din
+etapa 41, dupa raspuns.
 Capcane intro: capturile lui se fac cu `captura_intrare ... --t 1.0,13.4`
-(timpi de la pornire, cu `DL` inclus); macheta se randeaza cu
-`cadre_macheta.js` din scratchpad (nu e in repo; seteaza `#tl`). Costul
-e ~26 ms/cadru la 1920x1080 software: daca pe Windows sacadeaza, de
-acolo se incepe (fondul se face o data, restul pe fiecare cadru).
+(timpi de la pornire, cu `DL` inclus); macheta se randeaza in Chromium
+setand `#tl` in `cercetare/machete/logo-d/intro.html`. Costul e ~26
+ms/cadru la 1920x1080 software: daca pe Windows sacadeaza, de acolo se
+incepe (fondul se face o data, restul pe fiecare cadru).
 `cer::{sfera, panglici, stea, sfera_asamblare}` au ramas fara folosire in
 aplicatie (erau intro-ul vechi); se pot scoate intr-un commit separat.
 Capcanele redesign-ului, valabile mai departe:

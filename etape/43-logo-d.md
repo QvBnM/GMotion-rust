@@ -1,9 +1,9 @@
 # Etapa 43 — Logo D: marca din bara si intro-ul (2026-12-08)
 
-**Stare:** ACTIVA
-**Repornita:** 2026-12-09, dupa inchiderea etapei 42. Ambii pasi facuti; asteapta „da"-ul lui Mihai pe perechile din `cercetare/machete/logo-d/capturi/rust-*.png`.
+**Stare:** INCHEIATA
+**Repornita:** 2026-12-09, dupa inchiderea etapei 42.
 **Branch:** claude/admiring-mccarthy-o6s86e
-**Deschisa:** 2026-12-08 · **Incheiata:** —
+**Deschisa:** 2026-12-08 · **Incheiata:** 2026-12-10
 
 ## Scop
 
@@ -16,20 +16,20 @@ barii. Machetele: `cercetare/machete/logo-d/` (README-ul are masurile).
 
 **Bara (pasul 1)**
 
-- [ ] bara lata: dala bleumarin cu nucleul (cristal + trei electroni), `g`,
+- [x] bara lata: dala bleumarin cu nucleul (cristal + trei electroni), `g`,
       sfera noua (icosfera, un inel) si `Motion`, la masurile din README;
       aceeasi dala in ambele teme.
-- [ ] bara stransa: doar nucleul, pe dala de 38 x 38, in acelasi loc ca in
+- [x] bara stransa: doar nucleul, pe dala de 38 x 38, in acelasi loc ca in
       bara lata.
-- [ ] in repaus nu se redeseneaza nimic (nucleul e o imagine fixa); la hover
+- [x] in repaus nu se redeseneaza nimic (nucleul e o imagine fixa); la hover
       peste dala nucleul se misca viu (rotiri, rasturnari, acalmii), iar dupa
       ce iese mouse-ul ceasul nu mai e cerut. Un test o pazeste.
-- [ ] nucleul si sfera noua se deseneaza intr-un singur loc in Rust, folosit
+- [x] nucleul si sfera noua se deseneaza intr-un singur loc in Rust, folosit
       si de bara si de intro (un singur motor de desen al marcii).
-- [ ] capturi 1440 x 900, lata si stransa, ambele teme, langa
+- [x] capturi 1440 x 900, lata si stransa, ambele teme, langa
       `capturi/bara-laterala.png` (`rust-bara-perechi.png`; restul ecranului
       e cel din etapa 42, macheta barii e mai veche); „da"-ul lui Mihai pe
-      perechi.
+      perechi (2026-12-10).
 
 **Intro-ul (pasul 2)**
 
@@ -44,15 +44,15 @@ barii. Machetele: `cercetare/machete/logo-d/` (README-ul are masurile).
       imaginea ~23 ms medie (p95 38 ms), textele Slint ~3 ms, primul cadru
       ~100 ms (fondul, o data pe marime). Animatia merge pe ceas: pe o
       masina lenta sare cadre, nu incetineste.
-- [ ] capturi ale cadrelor cheie langa `capturi/intro-cadre.png` si
+- [x] capturi ale cadrelor cheie langa `capturi/intro-cadre.png` si
       `capturi/fin-sheet.png` (`rust-intro-perechi.png`,
-      `rust-iesire-in-bara.png`); „da"-ul lui Mihai.
+      `rust-iesire-in-bara.png`); „da"-ul lui Mihai (2026-12-10).
 
 **Comune**
 
-- [ ] poarta verde: `unelte/verifica.sh`
-- [ ] `STARE.md` actualizat
-- [ ] `JURNAL.md` completat, daca s-a luat vreo decizie
+- [x] poarta verde: `unelte/verifica.sh`
+- [x] `STARE.md` actualizat
+- [x] `JURNAL.md` completat, daca s-a luat vreo decizie
 
 ## Pasi
 
@@ -81,4 +81,20 @@ barii. Machetele: `cercetare/machete/logo-d/` (README-ul are masurile).
   aproape identice; singura greseala prinsa pe capturi a fost tagline-ul
   din Slint, intins pe toata latimea (`width: preferred-width` lipsea).
 
+- **2026-12-10** „Da"-ul lui Mihai pe toate perechile (bara, intro, iesirea
+  in bara). Incheiata. Ramane de vazut intro-ul viu pe Windows (curgerea la
+  ~26 ms/cadru); nu era criteriu, e in `STARE.md`.
+
 ## Ce a iesit altfel decat planul
+
+- **Intro-ul nu s-a facut in Slint, ci in Rust, cadru cu cadru.** Planul
+  presupunea animatii Slint peste imaginile marcii; randarea software n-are
+  rotiri, scalare si compunere aditiva, deci macheta nu se putea reproduce
+  asa. Portul direct al canvas-ului a iesit aproape pixel cu pixel, cu pretul
+  a ~26 ms pe cadru la 1920x1080 (vezi `JURNAL.md`, 2026-12-09).
+- **Iesirea in bara e o imagine peste dala**, nu dala insasi crescand: tot din
+  lipsa scalarii in Slint.
+- **Literele logo-ului au cerut masti pregatite din TTF**
+  (`unelte/glife-intro.py`), ca sa nu intre o dependinta de rasterizare.
+- **Nucleul a devenit indicatorul conexiunilor** (pasul 1), rol pe care il
+  avea sfera veche; neplanificat, dar firesc.
