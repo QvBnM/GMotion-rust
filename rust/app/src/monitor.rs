@@ -1,6 +1,7 @@
 //! Unde si cat de mare porneste fereastra: pe monitorul pe care e cursorul,
 //! centrata, sau unde a fost lasata data trecuta, daca monitorul acela mai
-//! exista. Partea de Win32 (monitoare, DPI, cursor, consola) e toata aici.
+//! exista. Partea de Win32 (monitoare, DPI, cursor, consola, fereastra de
+//! eroare la pornire) e toata aici.
 //!
 //! **Se strica astfel:** fereastra porneste mai mare decat ecranul, taiata la
 //! dreapta sau jos (laptop la 125-150%, Mihai 2026-11-25), pe alt monitor
@@ -102,9 +103,31 @@ pub fn leaga_consola_parinte() -> bool {
     sistem::leaga_consola_parinte()
 }
 
+/// Textul ferestrei de eroare la pornire: ce s-a intamplat si unde e
+/// jurnalul, ca omul sa-l poata trimite.
+pub fn mesaj_eroare_pornire(eroare: &str, jurnal: Option<&std::path::Path>) -> String {
+    let mut m = format!("GMotion nu a putut porni.\n\n{}", eroare.trim());
+    if let Some(j) = jurnal {
+        m.push_str(&format!("\n\nJurnalul: {}", j.display()));
+    }
+    m
+}
+
+/// La dublu clic `gmotion-ui.exe` n-are consola, deci o eroare de pornire
+/// sau o cadere il inchidea fara niciun semn: „nu se deschide" (Mihai,
+/// 2026-12-10). Pe Windows arata mesajul intr-o fereastra de sistem si
+/// intoarce `true`; pe alte sisteme nu face nimic (mesajul e pe terminal).
+pub fn arata_eroare_pornire(mesaj: &str) -> bool {
+    sistem::arata_eroare(mesaj)
+}
+
 #[cfg(not(windows))]
 mod sistem {
     pub fn leaga_consola_parinte() -> bool {
+        false
+    }
+
+    pub fn arata_eroare(_mesaj: &str) -> bool {
         false
     }
 
@@ -197,6 +220,35 @@ mod sistem {
         fn AttachConsole(proces: u32) -> i32;
     }
 
+    #[link(name = "user32")]
+    extern "system" {
+        fn MessageBoxW(
+            fereastra: *mut c_void,
+            text: *const u16,
+            titlu: *const u16,
+            fel: u32,
+        ) -> i32;
+    }
+
+    pub fn arata_eroare(mesaj: &str) -> bool {
+        let lat = |s: &str| {
+            s.encode_utf16()
+                .chain(std::iter::once(0))
+                .collect::<Vec<u16>>()
+        };
+        let (text, titlu) = (lat(mesaj), lat("GMotion"));
+        // MB_OK | MB_ICONERROR | MB_SETFOREGROUND
+        // SAFETY: sirurile sunt terminate cu zero si traiesc cat tine apelul
+        unsafe {
+            MessageBoxW(
+                std::ptr::null_mut(),
+                text.as_ptr(),
+                titlu.as_ptr(),
+                0x10 | 0x1_0000,
+            ) != 0
+        }
+    }
+
     pub fn leaga_consola_parinte() -> bool {
         // ATTACH_PARENT_PROCESS; esueaza (si nu e nimic de facut) cand
         // parintele n-are consola, adica la dublu clic din Explorer
@@ -230,6 +282,20 @@ mod teste_consola {
         let legata = super::leaga_consola_parinte();
         if !cfg!(windows) {
             assert!(!legata);
+        }
+    }
+
+    #[test]
+    fn mesajul_de_pornire_spune_eroarea_si_jurnalul() {
+        let j = std::path::Path::new("C:/jurnale/gmotion-1.log");
+        let m = super::mesaj_eroare_pornire("  GM-DB-003: nu pot citi sesiunile \n", Some(j));
+        assert!(m.contains("nu a putut porni"));
+        assert!(
+            m.contains("GM-DB-003: nu pot citi sesiunile\n\nJurnalul: C:/jurnale/gmotion-1.log")
+        );
+        assert!(!super::mesaj_eroare_pornire("x", None).contains("Jurnalul"));
+        if !cfg!(windows) {
+            assert!(!super::arata_eroare_pornire("x"));
         }
     }
 }

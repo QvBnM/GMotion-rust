@@ -198,9 +198,17 @@ fn main() {
     // asta e tot ce vede cineva care porneste gresit aplicatia
     if let Err(e) = ruleaza() {
         eprintln!("{e}");
+        tracing::error!(target: "gmotion::app", eroare = %e, "pornirea a esuat");
+        gmotion_app::monitor::arata_eroare_pornire(&gmotion_app::monitor::mesaj_eroare_pornire(
+            &e,
+            JURNAL.get().map(|p| p.as_path()),
+        ));
         std::process::exit(1);
     }
 }
+
+/// Calea jurnalului sesiunii, pentru fereastra de eroare de la pornire.
+static JURNAL: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
 
 fn argument(nume: &str) -> Option<String> {
     let a: Vec<String> = std::env::args().collect();
@@ -431,6 +439,9 @@ fn ruleaza() -> Result<(), String> {
     let cale_jurnal = gmotion_platforma::cai::director_jurnale()
         .ok()
         .and_then(|d| gmotion_platforma::jurnal::porneste_cu_fisier(&d));
+    if let Some(c) = &cale_jurnal {
+        let _ = JURNAL.set(c.clone());
+    }
     match &cale_jurnal {
         Some(cale) => {
             tracing::info!(target: "gmotion::app", fisier = %cale.display(), versiune = env!("CARGO_PKG_VERSION"), "jurnalul sesiunii se scrie in fisier")
@@ -448,6 +459,16 @@ fn ruleaza() -> Result<(), String> {
     std::panic::set_hook(Box::new(move |info| {
         tracing::error!(target: "gmotion::app", cadere = %info, "aplicatia a cazut");
         vechi(info);
+        // o cadere pe firul ferestrei inchide aplicatia: fara consola, omul
+        // n-ar vedea nimic
+        if std::thread::current().name() == Some("main") {
+            gmotion_app::monitor::arata_eroare_pornire(
+                &gmotion_app::monitor::mesaj_eroare_pornire(
+                    &info.to_string(),
+                    JURNAL.get().map(|p| p.as_path()),
+                ),
+            );
+        }
     }));
     // Pasii de pornire, cu duratele lor adevarate, in jurnal: cand pornirea
     // se simte lenta, de aici se vede care pas e de vina.

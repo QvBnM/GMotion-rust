@@ -3862,3 +3862,18 @@ aditiva, deci o reconstructie in `.slint` n-ar fi semanat cu macheta. Portul e
   ~38 de cadre pe secunda; animatia merge pe ceas, nu pe cadre, deci nu
   incetineste, doar sare cadre pe masini slabe. Fondul (trasee, vinieta) se
   face o data pe marime de fereastra (~100 ms).
+
+---
+
+## 2026-12-10 — Eroarea de pornire se arata intr-o fereastra de sistem
+
+**Context.** Mihai: exe-ul din release-ul `ultima` „nu se poate deschide".
+Exe-ul publicat e intreg (PE grafic, amprenta din `versiune.json`), iar
+aplicatia porneste pe Linux, si cu stiva de 1 MB a Windows-ului; intro-ul nu
+cade la nicio marime sau DPI incercat. Dar `gmotion-ui.exe` e aplicatie
+grafica: la dublu clic o eroare din `ruleaza` sau o cadere mergea pe o
+consola care nu exista, si exe-ul disparea fara niciun semn.
+
+**Decizia.** Pe Windows, eroarea de pornire si o cadere pe firul ferestrei
+se arata cu `MessageBoxW` (un apel `user32`, ca restul partii Win32 din
+`monitor.rs`), cu mesajul si calea jurnalului. Fara dependinta noua.
