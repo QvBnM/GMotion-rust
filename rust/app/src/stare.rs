@@ -371,16 +371,39 @@ pub enum EcranAplicatie {
     Deploy,
 }
 
+/// Latimea barii laterale late, in pixeli logici (`BaraLaterala`).
+pub const BARA_LATA: f32 = 252.0;
+/// Latimea in care trebuie sa incapa orice ecran de lucru: fereastra minima
+/// (900 px, `build_shell.rs`) fara bara stransa (64 px). Sub ea nu se poate
+/// micsora fereastra, deci nimic nu are voie sa ceara mai mult (etapa 44).
+pub const CONTINUT_MINIM: f32 = 836.0;
+
 impl EcranAplicatie {
+    /// Cat cere ecranul, in latime, ca sa stea bine langa bara lata. Lista
+    /// cere mai mult: tabelul si panoul de detalii alaturi (redesign-ul A, la
+    /// 1024 n-aveau loc langa bara lata); restul, doar cat sa incapa.
+    pub fn latime_buna(self) -> f32 {
+        match self {
+            EcranAplicatie::Lista => 948.0,
+            _ => CONTINUT_MINIM,
+        }
+    }
+
+    /// Fereastra sub care bara lata nu mai lasa loc ecranului: de aici in
+    /// jos bara se strange (`bara_stransa`). Shell-ul o primeste ca
+    /// `prag-ingust` si anunta trecerea ei (`ingusta`).
+    pub fn prag_bara_lata(self) -> f32 {
+        self.latime_buna() + BARA_LATA
+    }
+
     /// Bara laterala se strange singura pe ecranul asta? Mereu in Editor si
-    /// Deploy (doua panouri de cod, planul); in Lista doar cand fereastra e
-    /// ingusta (sub 1200 px logici, redesign-ul A: la 1024 tabelul si
-    /// panoul de detalii n-au loc langa bara lata).
+    /// Deploy (doua panouri de cod, planul); in rest, cand fereastra e sub
+    /// `prag_bara_lata` (etapa 44: pana atunci doar lista, la 1200 fix, iar
+    /// Conexiuni iesea din fereastra la 904 px).
     pub fn bara_stransa(self, fereastra_ingusta: bool) -> bool {
         match self {
             EcranAplicatie::Editor | EcranAplicatie::Deploy => true,
-            EcranAplicatie::Lista => fereastra_ingusta,
-            _ => false,
+            _ => fereastra_ingusta,
         }
     }
 }
@@ -1971,9 +1994,27 @@ mod teste {
         assert!(!Lista.bara_stransa(false), "lista lata: bara lata");
         assert!(Lista.bara_stransa(true), "lista la 1024: bara stransa");
         assert!(
-            !Conectare.bara_stransa(true),
-            "conectarea ramane cu bara lata"
+            Conectare.bara_stransa(true),
+            "conectarea se strange si ea cand nu mai incape (Mihai, 904 px)"
         );
+        assert!(!Conectare.bara_stransa(false));
+    }
+
+    #[test]
+    fn pragul_barii_vine_din_ecran_si_lasa_loc_continutului() {
+        use EcranAplicatie::*;
+        // lista pastreaza pragul de 1200 px cerut la redesign
+        assert_eq!(Lista.prag_bara_lata(), 1200.0);
+        // oricare ecran incape la fereastra minima cu bara stransa
+        for e in [
+            Intrare, Curand, Conectare, Offline, Sesiuni, Lista, Editor, Deploy,
+        ] {
+            assert!(e.latime_buna() >= CONTINUT_MINIM);
+            assert_eq!(e.prag_bara_lata(), e.latime_buna() + BARA_LATA);
+        }
+        // fereastra lui Mihai, 904 px: Conexiuni nu mai are loc de bara lata
+        assert!(904.0 < Conectare.prag_bara_lata());
+        assert!(1100.0 >= Conectare.prag_bara_lata());
     }
 
     #[test]

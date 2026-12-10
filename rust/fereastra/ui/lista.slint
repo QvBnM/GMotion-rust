@@ -444,6 +444,10 @@ component RandTabel inherits Rectangle {
     // ce coloane secundare incap: decis o data, pe latimea tabelului
     in property <bool> arata-linii: true;
     in property <bool> arata-tab-nou: true;
+    // cu panoul de detalii deschis pe o fereastra ingusta, Revizuit si
+    // Deploy pleaca din tabel: panoul le arata si le schimba (etapa 44)
+    in property <bool> arata-revizuit: true;
+    in property <bool> arata-deploy: true;
     in property <bool> arata-scor: true;
     in property <bool> arata-difera: true;
     in property <bool> arata-folosit: true;
@@ -522,7 +526,8 @@ component RandTabel inherits Rectangle {
         // sau sub mouse (redesign-ul A): pe fiecare rand faceau un zid de
         // butoane. Ascuns ramane pe loc, ca sa nu sara coloanele.
         HorizontalLayout {
-            width: Coloane.linii + (root.arata-tab-nou ? Coloane.tab-nou : 0px);
+            width: root.arata-linii ? Coloane.linii + (root.arata-tab-nou ? Coloane.tab-nou : 0px) : 0px;
+            visible: root.arata-linii;
             alignment: start;
             opacity: root.butoane-vizibile ? 1 : 0;
             VerticalLayout {
@@ -602,7 +607,8 @@ component RandTabel inherits Rectangle {
         }
         if root.arata-modificat: Text { width: Coloane.modificat; text: root.r.modificat; font-family: Tema.font-mono; font-size: 12px; color: Tema.text-secundar; vertical-alignment: center; overflow: elide; }
         Rectangle {
-            width: Coloane.revizuit;
+            width: root.arata-revizuit ? Coloane.revizuit : 0px;
+            visible: root.arata-revizuit;
             SemnRevizuit { revizuit: root.r.revizuit; }
             ZonaSfat {
                 sfat: (root.r.revizuit ? Texte.revizuit : Texte.nerevizuit) + " — " + Texte.legenda-revizuit;
@@ -611,7 +617,8 @@ component RandTabel inherits Rectangle {
         }
         // deploy: un semn (gol, plin, bifa, punct, linie); cuvantul in sfat
         Rectangle {
-            width: Coloane.deploy;
+            width: root.arata-deploy ? Coloane.deploy : 0px;
+            visible: root.arata-deploy;
             SemnDeploy { x: 14px; stare: root.r.stare; deploy: root.r.deploy; }
             ZonaSfat {
                 sfat: root.r.stare == 2 ? Texte.extra-fara-deploy : root.r.deploy == 1 ? Texte.pregatit + " — " + Texte.sfat-deploy-pregatit
@@ -784,14 +791,17 @@ component FilaStare inherits Rectangle {
     in property <string> numar;
     in property <color> culoare;
     in property <bool> activ;
+    // fereastra prea ingusta pentru toate numele: doar punctul si numarul,
+    // numele ramane la cea aleasa si in sfat (etapa 44)
+    in property <bool> compacta;
     callback apasat();
     height: 44px;
-    width: r.preferred-width + 20px;
+    width: r.preferred-width + (root.compacta ? 12px : 20px);
     r := HorizontalLayout {
         alignment: center;
         spacing: 7px;
         VerticalLayout { alignment: center; Rectangle { width: 7px; height: 7px; border-radius: 3.5px; background: root.culoare; } }
-        Text {
+        if !root.compacta || root.activ: Text {
             text: root.text;
             font-family: Tema.font-ui;
             font-size: 13px;
@@ -811,6 +821,7 @@ component FilaStare inherits Rectangle {
         }
     }
     if root.activ: Rectangle { y: parent.height - 2px; height: 2px; border-radius: 1px; background: Tema.accent; }
+    if root.compacta && !root.activ: ZonaSfat { sfat: root.text; }
     zona := TouchArea { mouse-cursor: pointer; clicked => { root.apasat(); } }
 }
 
@@ -951,6 +962,8 @@ export component FereastraLista inherits Rectangle {
     // 1366 cu bara lata da ~1110, 1024 cu bara stransa ~960
     property <bool> lat-med: root.latime-fereastra < 1150px;
     property <bool> lat-ing: root.latime-fereastra < 1000px;
+    // fereastra minima (900 px cu bara stransa: 836): starile isi lasa numele
+    property <bool> lat-mic: root.latime-fereastra < 900px;
     property <bool> scor-filtrat: root.scor-min != "0" || root.scor-max != "100";
     // cate filtre din panou sunt active: numarul de pe „Filtre"
     out property <int> filtre-active: (root.stare-activa >= 0 ? 1 : 0) + (root.impact-activ >= 0 ? 1 : 0)
@@ -1134,14 +1147,26 @@ export component FereastraLista inherits Rectangle {
     // ce s-a decis pe el. Calculul sta pe fereastra, nu pe layout: o
     // proprietate care citeste latimea propriului parinte face bucla de
     // legaturi, iar un `init` ar vedea 0 si ar ascunde tot.
-    property <length> rest-coloane-toate: root.latime-tabel - 20px - Coloane.stare - Coloane.tip
-        - Coloane.linii - Coloane.revizuit - Coloane.deploy
+    // Fara coloanele care pot pleca: Deschide, Revizuit, Deploy.
+    property <length> rest-baza: root.latime-tabel - 20px - Coloane.stare - Coloane.tip
         - (root.mai-multe-baze ? Coloane.baza : 0px);
-    // butonul „Deschide" ramane mereu, ca `Tip`: fara el randul nu se poate
-    // deschide (dublul clic s-a scos, Mihai 2026-11-25)
-    out property <bool> arata-linii: true;
-    // „+" (tab nou) pe rand: primul care pleaca; „+ Tab nou" din panou ramane
-    out property <bool> arata-tab-nou: root.rest-coloane-toate - Coloane.tab-nou >= Coloane.nume-minim;
+    // Cu panoul de detalii deschis, Deschide, Revizuit si Deploy au fiecare
+    // un echivalent in panou (butonul Deschide, Revizuit, starea de deploy).
+    // Pe o fereastra ingusta pleaca din tabel, in ordinea asta, cat timp
+    // numele n-are `Coloane.nume-minim` (etapa 44: la 900 px numelui ii
+    // ramaneau 47 px). Cu panoul inchis raman mereu: fara ele randul nu
+    // spune ce s-a decis si nu se poate deschide.
+    out property <bool> arata-linii: !root.detalii-deschise
+        || root.rest-baza - Coloane.linii - Coloane.revizuit - Coloane.deploy >= Coloane.nume-minim;
+    out property <bool> arata-deploy-col: !root.detalii-deschise || root.arata-linii
+        || root.rest-baza - Coloane.revizuit - Coloane.deploy >= Coloane.nume-minim;
+    out property <bool> arata-revizuit-col: !root.detalii-deschise || root.arata-deploy-col
+        || root.rest-baza - Coloane.revizuit >= Coloane.nume-minim;
+    property <length> rest-coloane-toate: root.rest-baza
+        - (root.arata-linii ? Coloane.linii : 0px)
+        - (root.arata-revizuit-col ? Coloane.revizuit : 0px)
+        - (root.arata-deploy-col ? Coloane.deploy : 0px);
+    out property <bool> arata-tab-nou: root.arata-linii && root.rest-coloane-toate - Coloane.tab-nou >= Coloane.nume-minim;
     property <length> rest-coloane: root.rest-coloane-toate - (root.arata-tab-nou ? Coloane.tab-nou : 0px);
     out property <bool> arata-scor: root.rest-coloane - Coloane.scor >= Coloane.nume-minim;
     out property <bool> arata-difera: root.arata-scor
@@ -1292,6 +1317,7 @@ export component FereastraLista inherits Rectangle {
                         numar: c.numar;
                         culoare: Stari.culoare(c.stare);
                         activ: root.categorie-activa == i;
+                        compacta: root.lat-mic;
                         apasat => { root.alege-categoria(root.categorie-activa == i ? -1 : i); }
                     }
                 }
@@ -1602,7 +1628,7 @@ export component FereastraLista inherits Rectangle {
                                     apasat => { root.sorteaza-coloana(Sortare.tip); }
                                 }
                                 // coloana butonului Deschide: fara titlu, nu se sorteaza
-                                Rectangle { width: Coloane.linii + (root.arata-tab-nou ? Coloane.tab-nou : 0px); }
+                                Rectangle { width: root.arata-linii ? Coloane.linii + (root.arata-tab-nou ? Coloane.tab-nou : 0px) : 0px; }
                                 if root.arata-scor: CapColoana {
                                     titlu: Texte.similar;
                                     coloana: Sortare.scor;
@@ -1649,7 +1675,7 @@ export component FereastraLista inherits Rectangle {
                                     descrescator: root.sens-descrescator;
                                     apasat => { root.sorteaza-coloana(Sortare.modificat); }
                                 }
-                                CapColoana {
+                                if root.arata-revizuit-col: CapColoana {
                                     titlu: Texte.revizuit;
                                     sfat: Texte.legenda-revizuit;
                                     coloana: Sortare.revizuit;
@@ -1659,7 +1685,7 @@ export component FereastraLista inherits Rectangle {
                                     descrescator: root.sens-descrescator;
                                     apasat => { root.sorteaza-coloana(Sortare.revizuit); }
                                 }
-                                CapColoana {
+                                if root.arata-deploy-col: CapColoana {
                                     titlu: Texte.deploy;
                                     sfat: Texte.legenda-deploy;
                                     coloana: Sortare.deploy;
@@ -1680,6 +1706,8 @@ export component FereastraLista inherits Rectangle {
                                 cu-baza: root.mai-multe-baze;
                                 arata-linii: root.arata-linii;
                                 arata-tab-nou: root.arata-tab-nou;
+                                arata-revizuit: root.arata-revizuit-col;
+                                arata-deploy: root.arata-deploy-col;
                                 arata-scor: root.arata-scor;
                                 arata-difera: root.arata-difera;
                                 arata-folosit: root.arata-folosit;
@@ -1826,7 +1854,14 @@ export component FereastraLista inherits Rectangle {
                                     Buton { inalt: 28px; text: root.obiect-in-plan ? Texte.in-plan-bifat : Texte.in-plan; apasat => { root.adauga-in-plan(); } }
                                     Buton { inalt: 28px; text: sel.omis ? Texte.omis-bifat : Texte.omite; apasat => { root.comuta-omis(); } }
                                     ButonPrincipal { text: Texte.deschide; apasat => { root.deschide-obiectul(); } }
-                                    Buton { inalt: 28px; text: Texte.tab-nou; apasat => { root.deschide-in-tab-nou(-1); } }
+                                    // pe un panou ingust „Tab nou" se strange la „+",
+                                    // cu numele la hover, ca randul sa incapa (etapa 44)
+                                    Buton {
+                                        inalt: 28px;
+                                        text: root.latime-panou >= 440px ? Texte.tab-nou : "+";
+                                        apasat => { root.deschide-in-tab-nou(-1); }
+                                        ZonaSfat { sfat: root.latime-panou >= 440px ? "" : Texte.deschide-tab-nou; clicked => { root.deschide-in-tab-nou(-1); } }
+                                    }
                                 }
                                 // 5. dependentele: doua file, iar lista aleasa intreaga,
                                 // rupta pe latime, cu derulare si bara proprii (Mihai,

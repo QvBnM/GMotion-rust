@@ -865,6 +865,8 @@ fn ruleaza() -> Result<(), String> {
             if ecran_aratat.s_a_schimbat(Some(tinta)) {
                 s.meniu.ecran_schimbat();
             }
+            // pragul il da ecranul; `ingusta` se recalculeaza pe loc
+            c_ui.aplicatie().set_prag_ingust(tinta.prag_bara_lata());
             s.meniu
                 .aseaza_bara_pentru(tinta.bara_stransa(c_ui.aplicatie().get_ingusta()));
             // limba aleasa ajunge si in textele facute in Rust (conectare,
@@ -2471,8 +2473,18 @@ fn ruleaza() -> Result<(), String> {
         }));
         pe_stare!(aplicatie.on_deschide_bara(|st| st.meniu.deschide_bara()));
         pe_stare!(aplicatie.on_inchide_bara(|st| st.meniu.inchide_bara()));
-        pe_stare!(aplicatie.on_comuta_latimea_barii(|st| st.meniu.comuta_latimea()));
-        // fereastra a trecut pragul de 1200 px: regula are iar cuvantul, ca
+        {
+            let s = stare.clone();
+            let d = deseneaza.clone();
+            let a = aplicatie.as_weak();
+            aplicatie.on_comuta_latimea_barii(move || {
+                actiune("aplicatie", "comuta_latimea_barii", "()", false);
+                let incape = a.upgrade().is_some_and(|a| !a.get_ingusta());
+                s.borrow_mut().meniu.comuta_latimea_cat_incape(incape);
+                d();
+            });
+        }
+        // fereastra a trecut pragul ecranului de acum: regula are iar cuvantul, ca
         // la o schimbare de ecran, iar redesenarea reaseaza bara
         // (`EcranAplicatie::bara_stransa`)
         //

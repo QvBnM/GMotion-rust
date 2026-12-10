@@ -297,6 +297,19 @@ impl Meniu {
         true
     }
 
+    /// Butonul de latime cand fereastra e prea ingusta pentru bara lata:
+    /// bara nu se lateste (ar impinge ecranul afara din fereastra), ci se
+    /// deschide peste continut, ca la o apasare pe ea (etapa 44).
+    pub fn comuta_latimea_cat_incape(&mut self, incape_lata: bool) {
+        if incape_lata || self.bara.lata {
+            self.comuta_latimea();
+        } else if self.bara.deschisa {
+            self.inchide_bara();
+        } else {
+            self.deschide_bara();
+        }
+    }
+
     /// S-a schimbat ecranul: regula automata are din nou cuvantul.
     pub fn ecran_schimbat(&mut self) {
         tracing::debug!(target: "gmotion::app", "bara: ecran schimbat, regula are iar cuvantul");
@@ -710,6 +723,21 @@ mod teste {
         assert!(m.bara.deschisa, "apasarea pe bara stransa o deschide");
         m.deschide_id("conexiuni");
         assert!(!m.bara.deschisa, "dupa alegere nu mai sta peste continut");
+    }
+
+    #[test]
+    fn pe_fereastra_ingusta_butonul_de_latime_deschide_bara_peste_continut() {
+        let mut m = meniu();
+        m.comuta_latimea(); // stransa
+        m.comuta_latimea_cat_incape(false);
+        assert!(!m.bara.lata, "nu se lateste: ecranul ar iesi din fereastra");
+        assert!(m.bara.deschisa);
+        m.comuta_latimea_cat_incape(false);
+        assert!(!m.bara.deschisa, "a doua apasare o inchide");
+        m.comuta_latimea_cat_incape(true);
+        assert!(m.bara.lata, "cand incape, se lateste ca inainte");
+        m.comuta_latimea_cat_incape(false);
+        assert!(!m.bara.lata, "lata se poate strange oricand");
     }
 
     #[test]

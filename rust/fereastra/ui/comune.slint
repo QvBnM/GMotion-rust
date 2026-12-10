@@ -1793,78 +1793,86 @@ export component BaraLaterala inherits Rectangle {
             }
         }
 
-        // zonele
-        VerticalLayout {
-            padding-top: 12px;
-            padding-bottom: 8px;
-            alignment: start;
+        // zonele. Pe o fereastra scunda (560 px) nu incap toate deasupra
+        // randurilor de jos: se deruleaza ele, iar tema si limba raman pe
+        // loc, la marginea de jos (etapa 44; pana atunci ieseau din ecran)
+        Flickable {
             vertical-stretch: 1;
-            for z[i] in root.zone: VerticalLayout {
-                if z.grup != "": Rectangle {
-                    height: root.cu-etichete ? 30px : 14px;
-                    if root.cu-etichete: Text {
-                        x: 16px;
-                        y: parent.height - self.preferred-height - 8px;
-                        text: z.grup;
-                        font-family: Tema.font-mono;
-                        font-size: 9px;
-                        font-weight: 500;
-                        letter-spacing: 2.2px;
-                        color: Tema.text-tert;
-                    }
-                    if !root.cu-etichete: Rectangle {
-                        x: 18px;
-                        y: (parent.height - 1px) / 2;
-                        width: parent.width - 36px;
-                        height: 1px;
-                        background: Tema.linie-slaba;
-                    }
-                }
-                RandZona {
-                    zona: z;
-                    activ: root.activa == z.id;
-                    lat: root.cu-etichete;
-                    before-ok: root.before-ok;
-                    after-ok: root.after-ok;
-                    apasat => { root.alege(z.id); }
-                    redenumeste(nume) => { root.redenumeste-sesiunea(z.id, nume); }
-                    uita => { root.uita-sesiunea(z.id); }
-                }
-                // starea conexiunii, sub randul ei, numai cu bara lata
-                if root.cu-etichete && z.icon == "conn": VerticalLayout {
-                    padding-left: 50px;
-                    padding-right: 14px;
-                    padding-bottom: 10px;
-                    spacing: 5px;
-                    for r in [
-                        { rol: Texte.martor, nume: root.before-nume, pe: root.before-ok, c: Tema.before },
-                        { rol: Texte.modificata, nume: root.after-nume, pe: root.after-ok, c: Tema.after },
-                    ]: HorizontalLayout {
-                        spacing: 8px;
-                        VerticalLayout {
-                            alignment: center;
-                            Rectangle {
-                                width: 5px; height: 5px; border-radius: 2.5px;
-                                background: r.pe ? Tema.ok : Tema.text-tert;
-                            }
-                        }
-                        Text {
-                            text: r.rol;
+            min-height: 48px;
+            content-height: zone-lista.preferred-height;
+            interactive: self.content-height > self.height;
+            zone-lista := VerticalLayout {
+                padding-top: 12px;
+                padding-bottom: 8px;
+                alignment: start;
+                vertical-stretch: 1;
+                for z[i] in root.zone: VerticalLayout {
+                    if z.grup != "": Rectangle {
+                        height: root.cu-etichete ? 30px : 14px;
+                        if root.cu-etichete: Text {
+                            x: 16px;
+                            y: parent.height - self.preferred-height - 8px;
+                            text: z.grup;
                             font-family: Tema.font-mono;
-                            font-size: 11px;
-                            letter-spacing: 0.9px;
-                            color: r.c;
-                            // „Before" si „After" nu se taie: eticheta e
-                            // fixa, ca numele bazelor sa inceapa aliniate
-                            width: 50px;
-                        }
-                        Text {
-                            text: r.nume;
-                            font-family: Tema.font-mono;
-                            font-size: 11px;
+                            font-size: 9px;
+                            font-weight: 500;
+                            letter-spacing: 2.2px;
                             color: Tema.text-tert;
-                            horizontal-stretch: 1;
-                            overflow: elide;
+                        }
+                        if !root.cu-etichete: Rectangle {
+                            x: 18px;
+                            y: (parent.height - 1px) / 2;
+                            width: parent.width - 36px;
+                            height: 1px;
+                            background: Tema.linie-slaba;
+                        }
+                    }
+                    RandZona {
+                        zona: z;
+                        activ: root.activa == z.id;
+                        lat: root.cu-etichete;
+                        before-ok: root.before-ok;
+                        after-ok: root.after-ok;
+                        apasat => { root.alege(z.id); }
+                        redenumeste(nume) => { root.redenumeste-sesiunea(z.id, nume); }
+                        uita => { root.uita-sesiunea(z.id); }
+                    }
+                    // starea conexiunii, sub randul ei, numai cu bara lata
+                    if root.cu-etichete && z.icon == "conn": VerticalLayout {
+                        padding-left: 50px;
+                        padding-right: 14px;
+                        padding-bottom: 10px;
+                        spacing: 5px;
+                        for r in [
+                            { rol: Texte.martor, nume: root.before-nume, pe: root.before-ok, c: Tema.before },
+                            { rol: Texte.modificata, nume: root.after-nume, pe: root.after-ok, c: Tema.after },
+                        ]: HorizontalLayout {
+                            spacing: 8px;
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 5px; height: 5px; border-radius: 2.5px;
+                                    background: r.pe ? Tema.ok : Tema.text-tert;
+                                }
+                            }
+                            Text {
+                                text: r.rol;
+                                font-family: Tema.font-mono;
+                                font-size: 11px;
+                                letter-spacing: 0.9px;
+                                color: r.c;
+                                // „Before" si „After" nu se taie: eticheta e
+                                // fixa, ca numele bazelor sa inceapa aliniate
+                                width: 50px;
+                            }
+                            Text {
+                                text: r.nume;
+                                font-family: Tema.font-mono;
+                                font-size: 11px;
+                                color: Tema.text-tert;
+                                horizontal-stretch: 1;
+                                overflow: elide;
+                            }
                         }
                     }
                 }

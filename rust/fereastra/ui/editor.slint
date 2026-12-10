@@ -420,7 +420,12 @@ export component EditorDiferente inherits Rectangle {
     in property <string> banda-text;          // contoarele pe stari, pe randuri
     in-out property <string> detalii-hover;
     property <bool> lista-peste: false;
-    property <length> latime-coloana: root.lista-banda ? 44px : root.latime-lista;
+    // Editorului ii raman mereu 640 px (cat ii trebuie barei de sus); pe o
+    // fereastra ingusta coloana cedeaza, pana la 200 px (etapa 44: la 900 px
+    // „In plan" iesea din fereastra). Latimea aleasa nu se pierde: revine
+    // cand fereastra se lateste.
+    property <length> latime-lista-vazuta: Math.min(root.latime-lista, Math.max(200px, root.width - 640px));
+    property <length> latime-coloana: root.lista-banda ? 44px : root.latime-lista-vazuta;
     // cat ia coloana din latimea editorului, si de unde incepe editorul
     property <length> ocupat: root.latime-lista == 0px ? 0px
         : (root.lista-fixata || root.lista-banda ? root.latime-coloana : 0px);
@@ -1489,7 +1494,7 @@ export component EditorDiferente inherits Rectangle {
         }
         // fara pin: iesirea cu mouse-ul de pe coloana o ascunde la loc
         if root.latime-lista > 0px && !root.lista-fixata && !root.lista-banda && root.lista-peste: TouchArea {
-            x: root.lista-dreapta ? root.width - root.latime-lista - 28px : root.latime-lista + 4px;
+            x: root.lista-dreapta ? root.width - root.latime-lista-vazuta - 28px : root.latime-lista-vazuta + 4px;
             y: 0;
             width: 24px;
             height: root.height - root.jos;
@@ -1526,7 +1531,9 @@ export component EditorDiferente inherits Rectangle {
                     spacing: 4px;
                     Text { text: Texte.obiecte-titlu; font-family: Tema.font-ui; font-size: 13px; font-weight: 600; color: Tema.text; vertical-alignment: center; }
                     Text { text: " " + root.numar-obiecte; font-family: Tema.font-mono; font-size: 11.5px; color: Tema.text-tert; vertical-alignment: center; horizontal-stretch: 1; }
-                    VerticalLayout { alignment: center; Tasta { t: "Ctrl B"; } }
+                    // pe coloana ingusta (fereastra mica) tasta pleaca, ca
+                    // butoanele de langa ea sa ramana in coloana (etapa 44)
+                    if root.latime-coloana >= 260px: VerticalLayout { alignment: center; Tasta { t: "Ctrl B"; } }
                     // pin, muta pe partea cealalta, banda
                     for b[k] in [root.lista-fixata ? "◆" : "◇", "⇄", root.lista-dreapta ? "»" : "«"]: Rectangle {
                         width: 24px;
@@ -1724,7 +1731,7 @@ export component EditorDiferente inherits Rectangle {
         // intre 200 si 520 px (15 B, etapa 16; mai lata de la arbore, etapa 19). Latimea aleasa se tine minte,
         // ca Esc sa o readuca.
         if root.latime-lista > 0px && !root.lista-banda && (root.lista-fixata || root.lista-peste): Rectangle {
-            x: root.lista-dreapta ? root.width - root.latime-lista - 5px : root.latime-lista - 5px;
+            x: root.lista-dreapta ? root.width - root.latime-lista-vazuta - 5px : root.latime-lista-vazuta - 5px;
             y: 0;
             width: 10px;
             height: root.height - root.jos;
@@ -1733,7 +1740,7 @@ export component EditorDiferente inherits Rectangle {
                 moved => {
                     if (self.pressed) {
                         root.latime-lista = Math.max(200px, Math.min(520px, root.width - 640px,
-                            root.latime-lista + (root.lista-dreapta ? -1 : 1) * (self.mouse-x - self.pressed-x)));
+                            root.latime-lista-vazuta + (root.lista-dreapta ? -1 : 1) * (self.mouse-x - self.pressed-x)));
                         root.latime-lista-aleasa = root.latime-lista;
                     }
                 }

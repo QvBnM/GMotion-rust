@@ -686,221 +686,238 @@ export component FereastraDeploy inherits Rectangle {
                 // ---- dreapta: cele trei opriri si scrierea
                 Zona {
                     width: root.lat ? 400px : 340px;
+                    // pe o fereastra scunda (560 px) opririle nu incap: ele se
+                    // deruleaza, nu ies din ecran (etapa 44)
                     VerticalLayout {
-                        padding: 18px;
-                        padding-top: 14px;
-                        spacing: 0px;
-                        Text { height: 36px; text: Texte.inainte-de-scriere; font-family: Tema.font-ui; font-size: 15px; font-weight: 600; color: Tema.text; vertical-alignment: center; }
-                        Rectangle { height: 6px; }
+                        Flickable {
+                            vertical-stretch: 1;
+                            content-height: panou-dreapta.height;
+                            interactive: self.content-height > self.height;
+                            panou-dreapta := VerticalLayout {
+                                height: Math.max(parent.height, self.preferred-height);
+                                padding: 18px;
+                                padding-top: 14px;
+                                padding-bottom: 0px;
+                                spacing: 0px;
+                                Text { height: 36px; text: Texte.inainte-de-scriere; font-family: Tema.font-ui; font-size: 15px; font-weight: 600; color: Tema.text; vertical-alignment: center; }
+                                Rectangle { height: 6px; }
 
-                        Oprire {
-                            numar: "1";
-                            stare: root.garda == 1 ? 1 : (root.garda == 0 || root.garda == 4) ? 0 : 2;
-                            // titlul spune ce a gasit garda, nu ce speram (auditul 2026-11-22)
-                            titlu: root.garda == 2 ? Texte.baza-atinsa : root.garda == 3 ? Texte.verificare-esuata : Texte.baza-neatinsa;
-                            text: root.text-garda;
-                            for s in root.schimbari: Text { text: s; font-family: Tema.font-mono; font-size: 11px; color: Tema.del-text; wrap: word-wrap; }
-                            HorizontalLayout {
-                                alignment: start;
-                                padding-top: 8px;
-                                Legatura {
-                                    text: root.garda == 4 ? Texte.verifica-in-lucru
-                                        : root.garda == 0 ? Texte.verifica-acum
-                                        : Texte.verifica-din-nou;
-                                    apasat => { if (root.garda != 4) { root.verifica-baza(); } }
-                                }
-                            }
-                        }
-                        Oprire {
-                            numar: "2";
-                            stare: 0;
-                            titlu: Texte.revenirea-intai;
-                            text: Texte.ce-e-acum-in + root.tinta + Texte.revenirea-explicata;
-                        }
-                        Oprire {
-                            numar: "3";
-                            stare: root.rezultat == 1 ? 1 : 0;
-                            ultima: true;
-                            titlu: Texte.fisierele;
-                            text: "";
-                            VerticalLayout {
-                                padding-top: 4px;
-                                spacing: 8px;
-                                HorizontalLayout {
-                                    spacing: 8px;
-                                    Rectangle {
-                                        height: 32px;
-                                        horizontal-stretch: 1;
-                                        border-radius: 7px;
-                                        border-width: 1px;
-                                        border-color: Tema.linie;
-                                        background: Tema.suprafata;
-                                        clip: true;
-                                        HorizontalLayout {
-                                            padding-left: 10px;
-                                            padding-right: 10px;
-                                            Text { text: root.director; font-family: Tema.font-mono; font-size: 12px; color: Tema.text; vertical-alignment: center; overflow: elide; }
+                                Oprire {
+                                    numar: "1";
+                                    stare: root.garda == 1 ? 1 : (root.garda == 0 || root.garda == 4) ? 0 : 2;
+                                    // titlul spune ce a gasit garda, nu ce speram (auditul 2026-11-22)
+                                    titlu: root.garda == 2 ? Texte.baza-atinsa : root.garda == 3 ? Texte.verificare-esuata : Texte.baza-neatinsa;
+                                    text: root.text-garda;
+                                    for s in root.schimbari: Text { text: s; font-family: Tema.font-mono; font-size: 11px; color: Tema.del-text; wrap: word-wrap; }
+                                    HorizontalLayout {
+                                        alignment: start;
+                                        padding-top: 8px;
+                                        Legatura {
+                                            text: root.garda == 4 ? Texte.verifica-in-lucru
+                                                : root.garda == 0 ? Texte.verifica-acum
+                                                : Texte.verifica-din-nou;
+                                            apasat => { if (root.garda != 4) { root.verifica-baza(); } }
                                         }
                                     }
-                                    Rectangle {
-                                        height: 32px;
-                                        width: ta.preferred-width + 22px;
-                                        border-radius: 7px;
-                                        border-width: 1px;
-                                        border-color: Tema.linie;
-                                        background: zal.has-hover ? Tema.linie : Tema.strat;
-                                        ta := Text { text: Texte.alege-scurt; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text; }
-                                        zal := TouchArea { clicked => { root.alege-folderul(); } }
-                                    }
                                 }
-                                // impartirea, ca lista derulanta
-                                HorizontalLayout {
-                                    spacing: 8px;
-                                    alegere := Rectangle {
-                                        height: 32px;
-                                        horizontal-stretch: 1;
-                                        border-radius: 7px;
-                                        border-width: 1px;
-                                        border-color: Tema.linie;
-                                        background: zim.has-hover ? Tema.strat : Tema.suprafata;
+                                Oprire {
+                                    numar: "2";
+                                    stare: 0;
+                                    titlu: Texte.revenirea-intai;
+                                    text: Texte.ce-e-acum-in + root.tinta + Texte.revenirea-explicata;
+                                }
+                                Oprire {
+                                    numar: "3";
+                                    stare: root.rezultat == 1 ? 1 : 0;
+                                    ultima: true;
+                                    titlu: Texte.fisierele;
+                                    text: "";
+                                    VerticalLayout {
+                                        padding-top: 4px;
+                                        spacing: 8px;
                                         HorizontalLayout {
-                                            padding-left: 10px;
-                                            padding-right: 10px;
-                                            Text {
-                                                horizontal-stretch: 1;
-                                                text: root.impartire == 1 ? Texte.un-singur-fisier
-                                                    : root.impartire == 2 ? Texte.fisier-per-obiect
-                                                    : root.impartire == 3 ? Texte.cate + root.cate + Texte.obiecte-per-fisier
-                                                    : Texte.fisier-per-baza;
-                                                font-family: Tema.font-ui;
-                                                font-size: 12.5px;
-                                                color: Tema.text;
-                                                vertical-alignment: center;
-                                                overflow: elide;
-                                            }
-                                            Text { text: "▾"; font-size: 12px; color: Tema.text-secundar; vertical-alignment: center; }
-                                        }
-                                        zim := TouchArea { clicked => { meniu-impartire.show(); } }
-                                        meniu-impartire := PopupWindow {
-                                            x: 0;
-                                            y: parent.height + 4px;
-                                            width: parent.width;
+                                            spacing: 8px;
                                             Rectangle {
-                                                border-radius: 8px;
+                                                height: 32px;
+                                                horizontal-stretch: 1;
+                                                border-radius: 7px;
                                                 border-width: 1px;
                                                 border-color: Tema.linie;
                                                 background: Tema.suprafata;
-                                                drop-shadow-blur: 20px;
-                                                drop-shadow-color: Tema.umbra-mica;
-                                                VerticalLayout {
-                                                    padding: 4px;
-                                                    for o[i] in [Texte.fisier-per-baza, Texte.un-singur-fisier, Texte.fisier-per-obiect, Texte.cate + root.cate + Texte.obiecte-per-fisier]: Rectangle {
-                                                        height: 30px;
-                                                        border-radius: 6px;
-                                                        background: zo.has-hover ? Tema.strat : transparent;
-                                                        HorizontalLayout {
-                                                            padding-left: 10px;
-                                                            Text { text: o; font-family: Tema.font-ui; font-size: 12.5px; color: root.impartire == i ? Tema.accent-text : Tema.text; vertical-alignment: center; }
+                                                clip: true;
+                                                HorizontalLayout {
+                                                    padding-left: 10px;
+                                                    padding-right: 10px;
+                                                    Text { text: root.director; font-family: Tema.font-mono; font-size: 12px; color: Tema.text; vertical-alignment: center; overflow: elide; }
+                                                }
+                                            }
+                                            Rectangle {
+                                                height: 32px;
+                                                width: ta.preferred-width + 22px;
+                                                border-radius: 7px;
+                                                border-width: 1px;
+                                                border-color: Tema.linie;
+                                                background: zal.has-hover ? Tema.linie : Tema.strat;
+                                                ta := Text { text: Texte.alege-scurt; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text; }
+                                                zal := TouchArea { clicked => { root.alege-folderul(); } }
+                                            }
+                                        }
+                                        // impartirea, ca lista derulanta
+                                        HorizontalLayout {
+                                            spacing: 8px;
+                                            alegere := Rectangle {
+                                                height: 32px;
+                                                horizontal-stretch: 1;
+                                                border-radius: 7px;
+                                                border-width: 1px;
+                                                border-color: Tema.linie;
+                                                background: zim.has-hover ? Tema.strat : Tema.suprafata;
+                                                HorizontalLayout {
+                                                    padding-left: 10px;
+                                                    padding-right: 10px;
+                                                    Text {
+                                                        horizontal-stretch: 1;
+                                                        text: root.impartire == 1 ? Texte.un-singur-fisier
+                                                            : root.impartire == 2 ? Texte.fisier-per-obiect
+                                                            : root.impartire == 3 ? Texte.cate + root.cate + Texte.obiecte-per-fisier
+                                                            : Texte.fisier-per-baza;
+                                                        font-family: Tema.font-ui;
+                                                        font-size: 12.5px;
+                                                        color: Tema.text;
+                                                        vertical-alignment: center;
+                                                        overflow: elide;
+                                                    }
+                                                    Text { text: "▾"; font-size: 12px; color: Tema.text-secundar; vertical-alignment: center; }
+                                                }
+                                                zim := TouchArea { clicked => { meniu-impartire.show(); } }
+                                                meniu-impartire := PopupWindow {
+                                                    x: 0;
+                                                    y: parent.height + 4px;
+                                                    width: parent.width;
+                                                    Rectangle {
+                                                        border-radius: 8px;
+                                                        border-width: 1px;
+                                                        border-color: Tema.linie;
+                                                        background: Tema.suprafata;
+                                                        drop-shadow-blur: 20px;
+                                                        drop-shadow-color: Tema.umbra-mica;
+                                                        VerticalLayout {
+                                                            padding: 4px;
+                                                            for o[i] in [Texte.fisier-per-baza, Texte.un-singur-fisier, Texte.fisier-per-obiect, Texte.cate + root.cate + Texte.obiecte-per-fisier]: Rectangle {
+                                                                height: 30px;
+                                                                border-radius: 6px;
+                                                                background: zo.has-hover ? Tema.strat : transparent;
+                                                                HorizontalLayout {
+                                                                    padding-left: 10px;
+                                                                    Text { text: o; font-family: Tema.font-ui; font-size: 12.5px; color: root.impartire == i ? Tema.accent-text : Tema.text; vertical-alignment: center; }
+                                                                }
+                                                                zo := TouchArea { clicked => { root.alege-impartirea(i); } }
+                                                            }
                                                         }
-                                                        zo := TouchArea { clicked => { root.alege-impartirea(i); } }
+                                                    }
+                                                }
+                                            }
+                                            // N se schimba din ecran, ca in v3.4 (F-A18)
+                                            if root.impartire == 3: Rectangle {
+                                                width: 52px;
+                                                height: 32px;
+                                                border-radius: 7px;
+                                                border-width: 1px;
+                                                border-color: Tema.linie;
+                                                background: Tema.suprafata;
+                                                TextInput {
+                                                    text: root.cate;
+                                                    font-family: Tema.font-mono;
+                                                    font-size: 12px;
+                                                    color: Tema.text;
+                                                    horizontal-alignment: center;
+                                                    vertical-alignment: center;
+                                                    single-line: true;
+                                                    input-type: number;
+                                                    edited => { root.schimba-cate(self.text); }
+                                                }
+                                            }
+                                        }
+                                        // fisierele care se vor scrie, din acelasi calcul ca scrierea
+                                        if root.fisiere.length > 0: Rectangle {
+                                            border-radius: 7px;
+                                            border-width: 1px;
+                                            border-color: Tema.linie;
+                                            clip: true;
+                                            VerticalLayout {
+                                                for f[i] in root.fisiere: Rectangle {
+                                                    height: 28px;
+                                                    visible: i < 8;
+                                                    if i > 0: Rectangle { y: 0; height: 1px; background: Tema.linie-slaba; }
+                                                    HorizontalLayout {
+                                                        padding-left: 10px;
+                                                        padding-right: 10px;
+                                                        Text { text: f; font-family: Tema.font-mono; font-size: 11.5px; color: Tema.text; vertical-alignment: center; overflow: elide; }
                                                     }
                                                 }
                                             }
                                         }
                                     }
-                                    // N se schimba din ecran, ca in v3.4 (F-A18)
-                                    if root.impartire == 3: Rectangle {
-                                        width: 52px;
-                                        height: 32px;
-                                        border-radius: 7px;
-                                        border-width: 1px;
-                                        border-color: Tema.linie;
-                                        background: Tema.suprafata;
-                                        TextInput {
-                                            text: root.cate;
-                                            font-family: Tema.font-mono;
-                                            font-size: 12px;
-                                            color: Tema.text;
-                                            horizontal-alignment: center;
-                                            vertical-alignment: center;
-                                            single-line: true;
-                                            input-type: number;
-                                            edited => { root.schimba-cate(self.text); }
-                                        }
-                                    }
                                 }
-                                // fisierele care se vor scrie, din acelasi calcul ca scrierea
-                                if root.fisiere.length > 0: Rectangle {
-                                    border-radius: 7px;
-                                    border-width: 1px;
-                                    border-color: Tema.linie;
-                                    clip: true;
+
+                                Rectangle { vertical-stretch: 1; min-height: 12px; }
+
+                                // caseta: problema / scris / eroare
+                                if root.text-problema != "" || root.rezultat != 0: Rectangle {
+                                    border-radius: 8px;
+                                    background: root.rezultat == 1 ? Tema.add-fundal : Tema.del-fundal;
                                     VerticalLayout {
-                                        for f[i] in root.fisiere: Rectangle {
-                                            height: 28px;
-                                            visible: i < 8;
-                                            if i > 0: Rectangle { y: 0; height: 1px; background: Tema.linie-slaba; }
-                                            HorizontalLayout {
-                                                padding-left: 10px;
-                                                padding-right: 10px;
-                                                Text { text: f; font-family: Tema.font-mono; font-size: 11.5px; color: Tema.text; vertical-alignment: center; overflow: elide; }
-                                            }
+                                        padding: 12px;
+                                        Text {
+                                            text: root.rezultat != 0 ? root.text-rezultat : root.text-problema;
+                                            font-family: Tema.font-ui;
+                                            font-size: 12px;
+                                            color: root.rezultat == 1 ? Tema.add-text : Tema.del-text;
+                                            wrap: word-wrap;
                                         }
                                     }
                                 }
                             }
                         }
-
-                        Rectangle { vertical-stretch: 1; min-height: 12px; }
-
-                        // caseta: problema / scris / eroare
-                        if root.text-problema != "" || root.rezultat != 0: Rectangle {
-                            border-radius: 8px;
-                            background: root.rezultat == 1 ? Tema.add-fundal : Tema.del-fundal;
-                            VerticalLayout {
-                                padding: 12px;
+                        // butonul de scriere sta prins jos, in afara derularii:
+                        // se vede intreg si pe 560 px (etapa 44)
+                        VerticalLayout {
+                            padding: 18px;
+                            padding-top: 0px;
+                            Rectangle { height: 10px; }
+                            // scrierea: activa doar dupa garda si fara probleme;
+                            // dupa scriere devine „Deschide folderul"
+                            Rectangle {
+                                height: 44px;
+                                border-radius: 9px;
+                                property <bool> activ: root.poate-scrie || root.rezultat == 1;
+                                background: self.activ ? Tema.accent : Tema.strat;
+                                border-width: self.activ ? 0 : 1px;
+                                border-color: Tema.linie;
+                                opacity: self.activ && zs.has-hover ? 0.88 : 1;
                                 Text {
-                                    text: root.rezultat != 0 ? root.text-rezultat : root.text-problema;
+                                    text: root.rezultat == 1 ? Texte.deschide-folderul : root.text-buton;
                                     font-family: Tema.font-ui;
-                                    font-size: 12px;
-                                    color: root.rezultat == 1 ? Tema.add-text : Tema.del-text;
-                                    wrap: word-wrap;
+                                    font-size: 14px;
+                                    font-weight: 600;
+                                    color: parent.activ ? Tema.pe-accent : Tema.text-tert;
+                                }
+                                zs := TouchArea {
+                                    enabled: parent.activ;
+                                    clicked => {
+                                        if (root.rezultat == 1) { root.deschide-folderul(); } else { root.scrie-scripturile(); }
+                                    }
                                 }
                             }
-                        }
-                        Rectangle { height: 10px; }
-                        // scrierea: activa doar dupa garda si fara probleme;
-                        // dupa scriere devine „Deschide folderul"
-                        Rectangle {
-                            height: 44px;
-                            border-radius: 9px;
-                            property <bool> activ: root.poate-scrie || root.rezultat == 1;
-                            background: self.activ ? Tema.accent : Tema.strat;
-                            border-width: self.activ ? 0 : 1px;
-                            border-color: Tema.linie;
-                            opacity: self.activ && zs.has-hover ? 0.88 : 1;
-                            Text {
-                                text: root.rezultat == 1 ? Texte.deschide-folderul : root.text-buton;
+                            if root.rezultat != 1: Text {
+                                height: 30px;
+                                text: root.indemn-problema != "" ? root.indemn-problema : Texte.nimic-nu-se-ruleaza;
                                 font-family: Tema.font-ui;
-                                font-size: 14px;
-                                font-weight: 600;
-                                color: parent.activ ? Tema.pe-accent : Tema.text-tert;
+                                font-size: 11.5px;
+                                color: Tema.text-secundar;
+                                horizontal-alignment: center;
+                                vertical-alignment: bottom;
                             }
-                            zs := TouchArea {
-                                enabled: parent.activ;
-                                clicked => {
-                                    if (root.rezultat == 1) { root.deschide-folderul(); } else { root.scrie-scripturile(); }
-                                }
-                            }
-                        }
-                        if root.rezultat != 1: Text {
-                            height: 30px;
-                            text: root.indemn-problema != "" ? root.indemn-problema : Texte.nimic-nu-se-ruleaza;
-                            font-family: Tema.font-ui;
-                            font-size: 11.5px;
-                            color: Tema.text-secundar;
-                            horizontal-alignment: center;
-                            vertical-alignment: bottom;
                         }
                     }
                 }
