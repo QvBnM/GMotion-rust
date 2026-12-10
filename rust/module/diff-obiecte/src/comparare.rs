@@ -202,6 +202,39 @@ pub fn pregateste(obiecte: &[Obiect]) -> Baza {
 /// si in `cli`, ca randul sa arate la fel pe amandoua drumurile.
 pub const NUME_TEXT_LIPIT: (&str, &str, &str) = ("dbo", "cod_lipit", "P");
 
+/// Obiectul pe care il defineste un text lipit: primul `CREATE` / `ALTER` de
+/// procedura, functie, view, trigger sau tabel, cautat pe rand in texte
+/// (de obicei After, apoi Before). `(schema, nume, tip)`, cu `dbo` cand
+/// schema lipseste. `None` daca niciun text nu defineste un obiect: atunci
+/// cine cheama isi alege numele (fereastra: „Sesiune N", `cli`:
+/// [`NUME_TEXT_LIPIT`]). Lexerul e cel din `core`, ca numele sa iasa la fel
+/// ca in compararea scripturilor.
+pub fn obiect_din_cod(texte: &[&str]) -> Option<(String, String, String)> {
+    use gmotion_core::script::{Actiune, FelObiect};
+    texte.iter().find_map(|t| {
+        gmotion_core::script::instructiuni(t)
+            .into_iter()
+            .find_map(|i| {
+                if !i.actiune.e_definitie() || i.actiune == Actiune::Stergere {
+                    return None;
+                }
+                let tip = match i.fel {
+                    FelObiect::Procedura => "P",
+                    FelObiect::Functie => "FN",
+                    FelObiect::View => "V",
+                    FelObiect::Trigger => "TR",
+                    FelObiect::Tabel => "U",
+                    _ => return None,
+                };
+                Some((
+                    i.schema.unwrap_or_else(|| "dbo".into()),
+                    i.nume,
+                    tip.to_string(),
+                ))
+            })
+    })
+}
+
 /// Compararea a doua texte, fara server si fara instantaneu: fiecare text e
 /// un singur obiect; martorul se numeste `nume_referinta`, baza modificata
 /// `nume_tinta`. Numele intra in rezultat, deci cine cheama le da in limba
@@ -233,11 +266,14 @@ pub fn compara_texte(
     if sursa.trim().is_empty() || tinta.trim().is_empty() {
         return None;
     }
-    let (schema, nume, tip) = NUME_TEXT_LIPIT;
+    let (schema, nume, tip) = obiect_din_cod(&[tinta, sursa]).unwrap_or_else(|| {
+        let (s, n, t) = NUME_TEXT_LIPIT;
+        (s.into(), n.into(), t.into())
+    });
     let obiect = |text: &str| Obiect {
-        schema: schema.into(),
-        nume: nume.into(),
-        tip: tip.into(),
+        schema: schema.clone(),
+        nume: nume.clone(),
+        tip: tip.clone(),
         definitie: text.to_string(),
         setari: None,
         modificat: None,
@@ -530,6 +566,35 @@ mod teste {
         |_| {}
     }
 
+    /// Numele din cod: primul obiect definit, After inaintea lui Before;
+    /// un `DROP` sau un text fara definitie nu dau nume.
+    #[test]
+    fn numele_obiectului_se_citeste_din_cod() {
+        let o = |t: &[&str]| obiect_din_cod(t).map(|(s, n, t)| format!("{s}.{n} {t}"));
+        assert_eq!(
+            o(&["ALTER VIEW vwClienti AS SELECT 1"]).as_deref(),
+            Some("dbo.vwClienti V")
+        );
+        assert_eq!(
+            o(&[
+                "SELECT 1",
+                "CREATE FUNCTION x.fnTva() RETURNS INT AS BEGIN RETURN 1 END"
+            ])
+            .as_deref(),
+            Some("x.fnTva FN")
+        );
+        assert_eq!(o(&["DROP PROCEDURE dbo.uspVechi"]), None);
+        assert_eq!(o(&["SELECT 1", ""]), None);
+        assert_eq!(
+            o(&[
+                "CREATE TABLE dbo.Facturi (id int)",
+                "CREATE PROC dbo.p AS SELECT 1"
+            ])
+            .as_deref(),
+            Some("dbo.Facturi U")
+        );
+    }
+
     /// `compara_texte`: acelasi drum pentru fereastra (comparare offline) si
     /// pentru `cli` (`gmotion compara-texte`). Un text gol da `None`, fiindca
     /// mesajul catre om e in limba celui care cheama.
@@ -548,6 +613,16 @@ mod teste {
         assert_eq!(s.len(), 1);
         assert_eq!(tinte.len(), 1);
         assert_eq!(tinte[0].0, "After");
+
+        // un text care defineste un obiect ii da numele
+        let r = compara_texte(
+            "CREATE PROCEDURE dbo.uspFactura AS SELECT 1",
+            "create or alter proc [vanzari].[uspFactura] as select 2",
+            "Before",
+            "After",
+        )
+        .expect("doua texte");
+        assert_eq!(r.comparare.randuri[0].obiect, "vanzari.uspFactura");
 
         // cod identic: niciun rand, ca la o comparare normala
         let r = compara_texte("SELECT 1", "SELECT 1", "Before", "After").expect("identic");

@@ -2344,7 +2344,9 @@ fn compara_texte_merge_fara_server_si_fara_instantaneu() {
     let o = ruleaza(&["compara-texte", "--before", &b, "--after", &a]);
     assert!(o.status.success(), "{}", err(&o));
     let t = out(&o);
-    assert!(t.contains("dbo.cod_lipit"), "{t}");
+    // numele vine din cod (etapa 45); `dbo.cod_lipit` doar cand codul nu
+    // numeste niciun obiect
+    assert!(t.contains("dbo.p "), "{t}");
     assert!(t.contains("Martor: Before"), "{t}");
     assert!(t.contains("diferit"), "{t}");
 
@@ -2367,7 +2369,22 @@ fn compara_texte_merge_fara_server_si_fara_instantaneu() {
     // cod identic: niciun rand, dar cod de iesire 0
     let o = ruleaza(&["compara-texte", "--before", &b, "--after", &b]);
     assert!(o.status.success(), "{}", err(&o));
-    assert!(!out(&o).contains("dbo.cod_lipit"), "{}", out(&o));
+    assert!(!out(&o).contains("dbo.p "), "{}", out(&o));
+
+    // cod fara CREATE: numele implicit
+    let s1 = d.join("s1.sql");
+    let s2 = d.join("s2.sql");
+    std::fs::write(&s1, "SELECT 1\n").unwrap();
+    std::fs::write(&s2, "SELECT 2\n").unwrap();
+    let o = ruleaza(&[
+        "compara-texte",
+        "--before",
+        s1.to_str().unwrap(),
+        "--after",
+        s2.to_str().unwrap(),
+    ]);
+    assert!(o.status.success(), "{}", err(&o));
+    assert!(out(&o).contains("dbo.cod_lipit"), "{}", out(&o));
 
     // fisier gol si fisier lipsa: cod nenul si mesaj cu cod stabil pe erori
     let gol = d.join("gol.sql");
@@ -2408,7 +2425,7 @@ fn compara_texte_merge_fara_server_si_fara_instantaneu() {
         &a,
     ]);
     assert!(o.status.success(), "{}", err(&o));
-    assert!(out(&o).contains("dbo.cod_lipit"), "{}", out(&o));
+    assert!(out(&o).contains("dbo.p "), "{}", out(&o));
 }
 
 /// Instantaneul ca sursa a unei singure parti, ca in panoul offline din
