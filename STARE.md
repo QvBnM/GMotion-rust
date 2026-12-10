@@ -46,12 +46,13 @@ apasare pe Compara, bara de titlu, masuratoarea) si, in aceeasi pornire, o
 privire pe intro-ul viu (`unelte\porneste.bat`): curge, se sare cu o tasta,
 logo-ul intra in bara fara salt? **Urmatorul pas:** criteriile ramase din
 etapa 41, dupa raspuns.
-**Release-ul „nu se poate deschide" (Mihai, 2026-12-10):** exe-ul publicat e
-intreg si aplicatia porneste aici (si cu stiva de 1 MB); cauza nu se vede
-din container. De acum o eroare de pornire apare intr-o fereastra cu
-mesajul si calea jurnalului. **Imi trebuie de la Mihai** textul acelei
-ferestre (sau, din cmd, iesirea lui `gmotion-ui.exe`) si jurnalul numit
-acolo.
+**Release-ul „nu se poate deschide" (Mihai, 2026-12-10), rezolvat:**
+fereastra de eroare noua a aratat `RefCell already borrowed`: o fereastra
+repusa sub 1200 px declansa `ingustare-schimbata` din `show`, cat
+`deseneaza` tinea starea. Pe Linux/X11 latimea vine dupa `show`, deci aici
+nu se vede. **Capcana:** un callback chemat dintr-un `changed width` /
+`changed height` nu ia starea pe loc (`pe_stare!`), ci pe bataia urmatoare
+(`Timer::single_shot(ZERO)`), ca `latime-nume-schimbata`.
 Capcane intro: capturile lui se fac cu `captura_intrare ... --t 1.0,13.4`
 (timpi de la pornire, cu `DL` inclus); macheta se randeaza in Chromium
 setand `#tl` in `cercetare/machete/logo-d/intro.html`. Costul e ~26

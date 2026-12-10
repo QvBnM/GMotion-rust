@@ -2475,7 +2475,23 @@ fn ruleaza() -> Result<(), String> {
         // fereastra a trecut pragul de 1200 px: regula are iar cuvantul, ca
         // la o schimbare de ecran, iar redesenarea reaseaza bara
         // (`EcranAplicatie::bara_stransa`)
-        pe_stare!(aplicatie.on_ingustare_schimbata(|st| st.meniu.ecran_schimbat()));
+        //
+        // Nu pe loc: `changed width` vine si cat fereastra se arata din
+        // `deseneaza`, care tine starea imprumutata. O fereastra repusa sub
+        // 1200 px cadea la pornire cu „RefCell already borrowed" (Mihai,
+        // 2026-12-10, la 904 px). Pe bataia urmatoare starea e libera.
+        {
+            let s = stare.clone();
+            let d = deseneaza.clone();
+            aplicatie.on_ingustare_schimbata(move || {
+                actiune("aplicatie", "ingustare_schimbata", "()", false);
+                let (s, d) = (s.clone(), d.clone());
+                slint::Timer::single_shot(std::time::Duration::ZERO, move || {
+                    s.borrow_mut().meniu.ecran_schimbat();
+                    d();
+                });
+            });
+        }
         // Esc pe un ecran „in curand" duce in prima zona: altfel ramai pe un
         // ecran care nu face nimic
         pe_stare!(curand_ui.on_inapoi(|st| {
