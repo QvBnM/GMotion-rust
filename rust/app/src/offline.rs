@@ -1,15 +1,14 @@
-//! Compararea offline (etapa 45): doua texte lipite, comparate pe ecranul
-//! lor, cu diferentele pe cele doua panouri, fara lista. Tine perechea de
-//! acum, sesiunea in care se scrie si limitele.
+//! Compararea offline: doua texte lipite, scrise intr-o sesiune a lor (cel
+//! mult 10). Toate sesiunile offline formeaza **spatiul offline**, o singura
+//! comparare in care fiecare pereche e un obiect: asa se lucreaza in editor,
+//! cu taburi, ca orice obiect (etapa 46). Spatiul se pregateste pe firul de
+//! scriere, dupa scrieri, ca sa le vada.
 //!
-//! Categoria de bug: sesiuni care se inmultesc (pana la etapa 45 un text
-//! schimbat facea alta sesiune), texte pierdute la redeschidere, o pereche
-//! uriasa care ingheata fereastra, sesiuni care se aduna pe disc fara capat.
+//! Categoria de bug: sesiuni care se inmultesc sau se aduna fara capat,
+//! texte pierdute la redeschidere, o pereche uriasa care ingheata fereastra,
+//! un obiect din spatiu care isi schimba numele si pierde ce s-a scris pe el.
 
-use std::collections::HashSet;
 use std::sync::mpsc;
-
-use gmotion_fereastra::model_editor::{self, ModelEditor, RezumatLinii};
 
 use gmotion_core::Limba;
 use gmotion_fereastra::model_conectare::Recenta;
@@ -30,10 +29,19 @@ pub const MAX_OCTETI: usize = 2 * 1024 * 1024;
 /// tot din randul lor (server + referinta), deci raman deschizibile.
 pub const SERVER: &str = "offline";
 
-/// Unde stau in sesiune textele, numele dat automat si ordinea.
+/// Cheia sesiunii spatiului offline: acolo stau revizuirea, textele scrise
+/// in editor si taburile lui. Nu apare in bara si nu intra in cele 10.
+pub const SERVER_SPATIU: &str = "offline-spatiu";
+pub const REFERINTA_SPATIU: &str = "offline";
+
+/// Numele celor doua parti ale spatiului, ca in restul ferestrei.
+pub const NUME_BEFORE: &str = "Before";
+pub const NUME_AFTER: &str = "After";
+
+/// Unde stau in sesiune textele, numele dat automat, ordinea si obiectul.
 const CHEIE: &str = "offline";
 
-/// Perechea de pe ecranul offline.
+/// Perechea de pe ecranul offline si spatiul cerut.
 #[derive(Debug, Default)]
 pub struct Offline {
     /// Sesiunea in care scrie perechea: `(server, referinta)`. `None` =
@@ -42,54 +50,82 @@ pub struct Offline {
     pub cheie: Option<(String, String)>,
     /// Titlul perechii: obiectul din cod, numele dat de om sau „Sesiune N".
     pub nume: String,
-    /// Panourile arata diferentele (`true`) sau textul de editat.
-    pub arata_diferente: bool,
-    /// Textele comparate ultima data: din ele se fac diferentele.
-    pub texte: (String, String),
     /// Mesajul pentru om, cand compararea s-a refuzat.
     pub eroare: String,
     /// Textele de pus in panouri la urmatoarea desenare. Fereastra tine ce
     /// scrie omul; Rust le schimba doar la deschiderea unei sesiuni sau la o
     /// pereche noua, altfel ar sterge ce se tasteaza.
     pub de_pus: Option<(String, String)>,
-    /// Sesiunile comparate de cand ruleaza aplicatia: acelea se redeschid pe
-    /// diferente, restul cu textele in panouri (Mihai, 2026-12-10).
-    comparate: HashSet<(String, String)>,
-    /// Diferentele textelor comparate, cand s-au calculat. Pe 2 MB modelul
-    /// costa secunde, deci se face pe alt fir (`porneste_calculul`).
-    gata: Option<Diferente>,
-    /// Calculul care ruleaza: generatia lui si de unde vine rezultatul.
-    calcul: Option<(u64, mpsc::Receiver<Diferente>)>,
-    /// Creste la fiecare calcul pornit: un rezultat vechi, sosit dupa ce
-    /// omul a comparat altceva, se arunca.
-    generatie: u64,
-    /// Textele din care s-a pornit ultimul calcul.
-    texte_calculate: (String, String),
     /// Numele dat automat perechii de acum: daca omul n-a redenumit-o, un
     /// Compara nou il poate schimba (alt obiect in cod).
     nume_auto: String,
-    /// Firul care scrie sesiunile offline, pornit la prima scriere.
+    /// Sesiunea de deschis in editor cand soseste spatiul.
+    de_deschis: Option<(String, String)>,
+    /// Creste la fiecare spatiu cerut: unul vechi, sosit dupa altul cerut, se
+    /// arunca.
+    generatie: u64,
+    /// Generatia asteptata inca, daca e vreuna.
+    asteptat: Option<u64>,
+    /// Spatiul sosit cat se asteptau scrierile (`termina_scrierile`), de dat
+    /// mai departe la urmatorul `verifica`.
+    sosit: Option<Box<Spatiu>>,
+    /// Firul care scrie sesiunile si pregateste spatiul, pornit la prima
+    /// cerere.
     scriitor: Option<Scriitor>,
 }
 
-/// Coada de scriere a sesiunilor offline.
+/// Coada firului offline. Un singur fir: spatiul se pregateste dupa
+/// scrierile cerute inaintea lui, deci le vede.
 #[derive(Debug)]
 struct Scriitor {
-    coada: mpsc::Sender<Sesiune>,
-    gata: mpsc::Receiver<()>,
-    /// cate scrieri au plecat si nu s-au terminat
+    coada: mpsc::Sender<Lucrare>,
+    gata: mpsc::Receiver<Rezultat>,
+    /// cate lucrari au plecat si nu s-au terminat
     in_zbor: usize,
     /// scrieri asteptate de `termina_scrierile`, inca nespuse barei
     terminate: bool,
 }
 
-/// Diferentele unei perechi, gata de desenat.
 #[derive(Debug)]
-pub struct Diferente {
-    /// A cata comparare: fereastra reface randurile doar cand se schimba.
+enum Lucrare {
+    Scrie(Box<Sesiune>),
+    Pregateste(u64),
+}
+
+#[derive(Debug)]
+enum Rezultat {
+    Scris,
+    Spatiu(Box<Spatiu>),
+}
+
+/// Spatiul offline pregatit: comparatia tuturor perechilor si a cui e
+/// fiecare obiect.
+pub struct Spatiu {
     pub generatie: u64,
-    pub model: ModelEditor,
-    pub rezumat: RezumatLinii,
+    pub comparare: modul::TexteComparate,
+    /// `(server, referinta)` al sesiunii -> obiectul ei (`schema.nume`).
+    pub obiecte: Vec<((String, String), String)>,
+    /// Legaturile dintre obiecte, calculate tot aici: pe 10 perechi de 2 MB
+    /// costa peste o secunda, iar pe firul ferestrei ar ingheta-o.
+    pub dependente: crate::pornire::DependenteCalculate,
+}
+
+impl std::fmt::Debug for Spatiu {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Spatiu")
+            .field("generatie", &self.generatie)
+            .field("obiecte", &self.obiecte)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Ce a adus firul offline la o bataie de ceas.
+#[derive(Debug, Default)]
+pub struct Sosite {
+    /// S-a scris (sau sters) ceva pe disc: bara se reface.
+    pub scrise: bool,
+    /// Spatiul cerut ultima data.
+    pub spatiu: Option<Box<Spatiu>>,
 }
 
 impl Offline {
@@ -102,35 +138,25 @@ impl Offline {
         self.cheie = None;
         self.nume = String::new();
         self.nume_auto = String::new();
-        self.arata_diferente = false;
-        self.texte = Default::default();
         self.eroare = String::new();
         self.de_pus = Some(Default::default());
     }
 
-    /// Un text a intrat intr-un panou din fisier sau instantaneu (sau nu s-a
-    /// putut citi): panourile trec pe text, ca sa se vada ce a intrat.
+    /// Un text a intrat intr-un panou din fisier sau instantaneu, sau nu s-a
+    /// putut citi.
     pub fn text_adus(&mut self, r: Result<(), String>) {
-        match r {
-            Ok(()) => {
-                self.eroare = String::new();
-                self.arata_diferente = false;
-            }
-            Err(e) => self.eroare = e,
-        }
+        self.eroare = match r {
+            Ok(()) => String::new(),
+            Err(e) => e,
+        };
     }
 
-    /// Panourile se intorc la text, cu ce s-a comparat ultima data.
-    pub fn editeaza(&mut self) {
-        self.arata_diferente = false;
-    }
-
-    /// Compara cele doua texte si le scrie in sesiunea perechii (una noua,
-    /// daca perechea n-are). `recente` e lista din bara: din ea se iau
-    /// numele, fara sa se citeasca discul. Scrierea (criptare, disc,
-    /// curatarea peste [`MAX_SESIUNI`]) merge pe firul ei: pe 2 MB costa
-    /// sute de milisecunde, iar fereastra nu asteapta (`verifica_scrierile`).
-    /// `Err` cu mesajul pentru om; atunci nu se scrie nimic.
+    /// Compara cele doua texte: le scrie in sesiunea perechii (una noua,
+    /// daca perechea n-are) si cere spatiul, deschis pe perechea asta.
+    /// `recente` e lista din bara: din ea se iau numele, fara sa se citeasca
+    /// discul. Scrierea si pregatirea merg pe firul offline; fereastra nu
+    /// asteapta (`verifica`). `Err` cu mesajul pentru om; atunci nu se scrie
+    /// nimic.
     pub fn compara(
         &mut self,
         sesiuni: &Sesiuni,
@@ -167,7 +193,8 @@ impl Offline {
         // urmatoarele Compara ale aceleiasi perechi). Un nume dat de om
         // (redenumirea din bara) ramane.
         let sesiune_n = |n: &str| n.starts_with("Sesiune ") || n.starts_with("Session ");
-        let auto = match modul::obiect_din_cod(&[inceput(b), inceput(a)]) {
+        let din_cod = modul::obiect_din_cod(&[inceput(b), inceput(a)]);
+        let auto = match &din_cod {
             Some((schema, nume, _)) => format!("{schema}.{nume}"),
             None if self.cheie.is_some() && sesiune_n(&self.nume_auto) => self.nume_auto.clone(),
             None => format!("{} {}", l.alege("Sesiune", "Session"), numar_nou(&offline)),
@@ -182,6 +209,10 @@ impl Offline {
         } else {
             actual
         };
+        // obiectul din spatiu: din cod, altfel numele automat; firul de
+        // scriere il face unic si il tine de la o comparare la alta
+        let (schema, obiect, tip) =
+            din_cod.unwrap_or_else(|| ("dbo".into(), auto.clone(), "P".into()));
         let mut s = Sesiune::noua(
             server.clone(),
             crate::stare::AUTH_OFFLINE,
@@ -196,18 +227,16 @@ impl Offline {
                 "tinta": b,
                 "nume": auto,
                 "ordine": ordine_acum(),
+                "obiect": { "schema": schema, "nume": obiect, "tip": tip },
             }),
         );
-        self.scrie(sesiuni, s);
+        self.trimite(sesiuni, Lucrare::Scrie(Box::new(s)));
         let cheie = (server, referinta);
         self.nume = nume;
         self.nume_auto = auto;
-        self.texte = (a.to_string(), b.to_string());
         self.eroare = String::new();
-        self.arata_diferente = true;
-        self.comparate.insert(cheie.clone());
-        self.cheie = Some(cheie);
-        self.porneste_calculul();
+        self.cheie = Some(cheie.clone());
+        self.cere_spatiul(sesiuni, Some(cheie));
         tracing::info!(
             target: "gmotion::app",
             octeti = a.len() + b.len(),
@@ -217,54 +246,101 @@ impl Offline {
         Ok(())
     }
 
-    /// Pe ceasul ferestrei: s-a terminat vreo scriere? `true` = bara se
-    /// reface (sesiunea noua apare, una veche peste limita dispare).
-    pub fn verifica_scrierile(&mut self) -> bool {
-        let Some(w) = self.scriitor.as_mut() else {
-            return false;
-        };
-        let mut gata = std::mem::take(&mut w.terminate);
-        while w.gata.try_recv().is_ok() {
-            w.in_zbor = w.in_zbor.saturating_sub(1);
-            gata = true;
+    /// Cere spatiul offline din nou (dupa o comparare, o stergere, sau ca sa
+    /// deschida o sesiune din bara). `deschide`: sesiunea de deschis in
+    /// editor cand soseste; `None` pastreaza ce era cerut.
+    pub fn cere_spatiul(&mut self, sesiuni: &Sesiuni, deschide: Option<(String, String)>) {
+        if deschide.is_some() {
+            self.de_deschis = deschide;
         }
-        gata
+        self.generatie += 1;
+        self.asteptat = Some(self.generatie);
+        self.trimite(sesiuni, Lucrare::Pregateste(self.generatie));
     }
 
-    /// Asteapta scrierile pornite: la inchidere (altfel firul moare cu
+    /// Spatiul cerut inca nu a sosit: ecranul offline arata ca se pregateste.
+    pub fn se_pregateste(&self) -> bool {
+        self.asteptat.is_some()
+    }
+
+    /// Sesiunea de deschis in editor, o singura data.
+    pub fn ia_de_deschis(&mut self) -> Option<(String, String)> {
+        self.de_deschis.take()
+    }
+
+    /// Pe ceasul ferestrei: ce a terminat firul offline.
+    pub fn verifica(&mut self) -> Sosite {
+        let mut sos = Sosite {
+            spatiu: self.sosit.take(),
+            ..Default::default()
+        };
+        if let Some(w) = self.scriitor.as_mut() {
+            sos.scrise = std::mem::take(&mut w.terminate);
+            loop {
+                match w.gata.try_recv() {
+                    Ok(r) => {
+                        w.in_zbor = w.in_zbor.saturating_sub(1);
+                        match r {
+                            Rezultat::Scris => sos.scrise = true,
+                            Rezultat::Spatiu(sp) => sos.spatiu = Some(sp),
+                        }
+                    }
+                    Err(mpsc::TryRecvError::Empty) => break,
+                    Err(mpsc::TryRecvError::Disconnected) => {
+                        // firul a cazut: nu ramanem cu „se pregateste" pe ecran
+                        tracing::warn!(target: "gmotion::app", "firul offline s-a oprit");
+                        self.scriitor = None;
+                        self.asteptat = None;
+                        break;
+                    }
+                }
+            }
+        }
+        // doar cel cerut ultima data; unul vechi s-ar suprapune peste el
+        if let Some(sp) = sos.spatiu.take() {
+            if self.asteptat == Some(sp.generatie) {
+                self.asteptat = None;
+                sos.spatiu = Some(sp);
+            }
+        }
+        sos
+    }
+
+    /// Asteapta lucrarile pornite: la inchidere (altfel firul moare cu
     /// procesul) si inainte de a sterge sau redenumi o sesiune din bara
-    /// (altfel o scriere intarziata ar readuce-o).
+    /// (altfel o scriere intarziata ar readuce-o). Ce soseste intre timp se
+    /// da mai departe la urmatorul `verifica`.
     pub fn termina_scrierile(&mut self) {
         let Some(w) = self.scriitor.as_mut() else {
             return;
         };
         while w.in_zbor > 0 {
-            if w.gata.recv().is_err() {
+            let Ok(r) = w.gata.recv() else {
                 break;
-            }
+            };
             w.in_zbor -= 1;
-            // bara afla de ele la urmatorul `verifica_scrierile`
-            w.terminate = true;
+            match r {
+                Rezultat::Scris => w.terminate = true,
+                Rezultat::Spatiu(sp) => self.sosit = Some(sp),
+            }
         }
     }
 
-    /// Pune sesiunea in coada firului de scriere (pornit la prima scriere).
-    /// Un singur fir, deci scrierile ajung pe disc in ordinea apasarilor.
-    fn scrie(&mut self, sesiuni: &Sesiuni, s: Sesiune) {
+    /// Pune o lucrare in coada firului offline (pornit la prima lucrare). Un
+    /// singur fir, deci lucrarile se fac in ordinea apasarilor.
+    fn trimite(&mut self, sesiuni: &Sesiuni, l: Lucrare) {
         if self.scriitor.is_none() {
-            let (tx, rx) = mpsc::channel::<Sesiune>();
-            let (tx_gata, gata) = mpsc::channel::<()>();
+            let (tx, rx) = mpsc::channel::<Lucrare>();
+            let (tx_gata, gata) = mpsc::channel::<Rezultat>();
             let copie = sesiuni.clone();
             let pornit = std::thread::Builder::new()
-                .name("gmotion-offline-scriere".into())
+                .name("gmotion-offline".into())
                 .spawn(move || {
-                    for s in rx {
-                        if let Err(e) = copie.salveaza(&s) {
-                            // compararea se vede oricum; lipseste doar randul din bara
-                            tracing::warn!(target: "gmotion::app", eroare = %e, "sesiunea offline nu s-a scris");
+                    for l in rx {
+                        let r = lucreaza(&copie, l);
+                        if tx_gata.send(r).is_err() {
+                            break;
                         }
-                        curata(&copie, &(s.server.clone(), s.referinta.clone()));
-                        let _ = tx_gata.send(());
                     }
                 });
             match pornit {
@@ -277,25 +353,24 @@ impl Offline {
                     })
                 }
                 Err(e) => {
-                    tracing::warn!(target: "gmotion::app", eroare = %e, "nu pot porni scrierea offline; scriu pe loc");
-                    if let Err(e) = sesiuni.salveaza(&s) {
-                        tracing::warn!(target: "gmotion::app", eroare = %e, "sesiunea offline nu s-a scris");
+                    tracing::warn!(target: "gmotion::app", eroare = %e, "nu pot porni firul offline; lucrez pe loc");
+                    match lucreaza(sesiuni, l) {
+                        Rezultat::Spatiu(sp) => self.sosit = Some(sp),
+                        Rezultat::Scris => {}
                     }
-                    curata(sesiuni, &(s.server.clone(), s.referinta.clone()));
                     return;
                 }
             }
         }
         if let Some(w) = self.scriitor.as_mut() {
-            if w.coada.send(s).is_ok() {
+            if w.coada.send(l).is_ok() {
                 w.in_zbor += 1;
             }
         }
     }
 
     /// Deschide sesiunea `(server, referinta)` din bara: textele ei ajung in
-    /// panouri; daca a fost comparata de cand ruleaza aplicatia, se arata
-    /// direct diferentele. `false` daca sesiunea nu mai are textele.
+    /// panouri. `false` daca sesiunea nu mai are textele.
     pub fn deschide(&mut self, sesiuni: &Sesiuni, server: &str, referinta: &str) -> bool {
         let Some(s) = sesiuni.incarca(server, referinta).ok().flatten() else {
             return false;
@@ -304,8 +379,6 @@ impl Offline {
             tracing::warn!(target: "gmotion::app", "sesiunea offline nu mai are textele ei");
             return false;
         };
-        let cheie = (server.to_string(), referinta.to_string());
-        self.arata_diferente = self.comparate.contains(&cheie);
         self.nume = s.eticheta().to_string();
         self.nume_auto = s
             .date
@@ -314,13 +387,9 @@ impl Offline {
             .and_then(|v| v.as_str())
             .unwrap_or_default()
             .to_string();
-        self.texte = (a.clone(), b.clone());
         self.de_pus = Some((a, b));
         self.eroare = String::new();
-        self.cheie = Some(cheie);
-        if self.arata_diferente {
-            self.porneste_calculul();
-        }
+        self.cheie = Some((server.to_string(), referinta.to_string()));
         true
     }
 
@@ -332,92 +401,7 @@ impl Offline {
         };
         match sesiuni.incarca(&server, &referinta).ok().flatten() {
             Some(s) => self.nume = s.eticheta().to_string(),
-            None => {
-                self.comparate.remove(&(server, referinta));
-                self.cheie = None;
-            }
-        }
-    }
-
-    /// Diferentele textelor de acum, daca s-au calculat.
-    pub fn diferente(&self) -> Option<&Diferente> {
-        self.gata.as_ref().filter(|d| d.generatie == self.generatie)
-    }
-
-    /// Calculul diferentelor inca ruleaza.
-    pub fn se_calculeaza(&self) -> bool {
-        self.calcul.is_some()
-    }
-
-    /// Pe ceasul ferestrei: a sosit calculul? `true` = se redeseneaza.
-    pub fn verifica_calculul(&mut self) -> bool {
-        let Some((g, rx)) = &self.calcul else {
-            return false;
-        };
-        match rx.try_recv() {
-            Ok(d) => {
-                let g = *g;
-                self.calcul = None;
-                if d.generatie == g && g == self.generatie {
-                    self.gata = Some(d);
-                    return true;
-                }
-                false
-            }
-            Err(mpsc::TryRecvError::Empty) => false,
-            Err(mpsc::TryRecvError::Disconnected) => {
-                // firul a cazut: nu ramanem cu „se calculeaza" pe ecran
-                tracing::warn!(target: "gmotion::app", "calculul diferentelor offline s-a oprit");
-                self.calcul = None;
-                true
-            }
-        }
-    }
-
-    /// Diferentele se calculeaza pe alt fir: modelul editorului e acelasi
-    /// motor ca in editor (un singur motor), doar ca nu pe firul ferestrei.
-    /// Un calcul vechi care inca ruleaza se lasa sa termine; rezultatul lui
-    /// se arunca.
-    fn porneste_calculul(&mut self) {
-        // aceleasi texte, deja calculate sau pe drum: nimic de pornit
-        let la_zi = self.texte_calculate == self.texte
-            && (self.calcul.is_some()
-                || self
-                    .gata
-                    .as_ref()
-                    .is_some_and(|d| d.generatie == self.generatie));
-        if la_zi {
-            return;
-        }
-        self.generatie += 1;
-        let g = self.generatie;
-        let (a, b) = self.texte.clone();
-        self.texte_calculate = self.texte.clone();
-        let (tx, rx) = mpsc::channel();
-        let pornit = std::thread::Builder::new()
-            .name("gmotion-offline".into())
-            .spawn(move || {
-                let t = std::time::Instant::now();
-                let model = model_editor::construieste(&a, &b);
-                let rezumat = model_editor::rezumat_linii(&a, &b);
-                tracing::info!(
-                    target: "gmotion::app",
-                    ms = t.elapsed().as_millis() as u64,
-                    randuri = model.randuri.len(),
-                    "diferente offline calculate"
-                );
-                let _ = tx.send(Diferente {
-                    generatie: g,
-                    model,
-                    rezumat,
-                });
-            });
-        match pornit {
-            Ok(_) => self.calcul = Some((g, rx)),
-            Err(e) => {
-                tracing::warn!(target: "gmotion::app", eroare = %e, "nu pot porni calculul offline");
-                self.calcul = None;
-            }
+            None => self.cheie = None,
         }
     }
 
@@ -427,11 +411,160 @@ impl Offline {
     }
 }
 
+/// O lucrare a firului offline.
+fn lucreaza(sesiuni: &Sesiuni, l: Lucrare) -> Rezultat {
+    match l {
+        Lucrare::Scrie(mut s) => {
+            numeste_obiectul(sesiuni, &mut s);
+            if let Err(e) = sesiuni.salveaza(&s) {
+                // lipseste doar randul din bara si obiectul din spatiu
+                tracing::warn!(target: "gmotion::app", eroare = %e, "sesiunea offline nu s-a scris");
+            }
+            curata(sesiuni, &(s.server.clone(), s.referinta.clone()));
+            Rezultat::Scris
+        }
+        Lucrare::Pregateste(generatie) => {
+            let t = std::time::Instant::now();
+            let sp = pregateste_spatiul(sesiuni, generatie);
+            tracing::info!(
+                target: "gmotion::app",
+                ms = t.elapsed().as_millis() as u64,
+                obiecte = sp.obiecte.len(),
+                "spatiul offline pregatit"
+            );
+            Rezultat::Spatiu(Box::new(sp))
+        }
+    }
+}
+
 /// Cele doua texte ale unei sesiuni offline.
 pub fn texte(s: &Sesiune) -> Option<(String, String)> {
     let d = s.date.get(CHEIE)?;
     let text = |c: &str| d.get(c).and_then(|v| v.as_str()).map(str::to_string);
     Some((text("sursa")?, text("tinta")?))
+}
+
+/// Obiectul sub care intra sesiunea in spatiu: `(schema, nume, tip)`,
+/// scris la Compara. Sesiunile de dinainte de etapa 46 nu-l au.
+fn obiect_scris(s: &Sesiune) -> Option<(String, String, String)> {
+    let o = s.date.get(CHEIE)?.get("obiect")?;
+    let c = |k: &str| o.get(k).and_then(|v| v.as_str()).map(str::to_string);
+    Some((c("schema")?, c("nume")?, c("tip")?))
+}
+
+/// `schema.nume`, fara majuscule: asa se ciocnesc doua obiecte in comparare.
+fn cheie_obiect(schema: &str, nume: &str) -> String {
+    format!("{schema}.{nume}").to_lowercase()
+}
+
+/// Numele fara sufixul de unicitate (` (2)`).
+fn fara_sufix(nume: &str) -> &str {
+    match nume.rfind(" (") {
+        Some(i) if nume.ends_with(')') && nume[i + 2..nume.len() - 1].parse::<u32>().is_ok() => {
+            &nume[..i]
+        }
+        _ => nume,
+    }
+}
+
+/// Obiectul sesiunii devine unic intre sesiunile offline si ramane acelasi
+/// de la o comparare la alta a perechii: textele scrise in editor stau pe
+/// numele lui, deci un nume care se schimba le-ar pierde.
+fn numeste_obiectul(sesiuni: &Sesiuni, s: &mut Sesiune) {
+    let Some((schema, nume, tip)) = obiect_scris(s) else {
+        return;
+    };
+    let celelalte = sesiuni_offline(sesiuni);
+    let de_dinainte = celelalte
+        .iter()
+        .find(|x| x.server == s.server && x.referinta == s.referinta)
+        .and_then(obiect_scris);
+    // acelasi obiect ca la compararea de dinainte: ramane numele de atunci
+    if let Some((sch, n, _)) = &de_dinainte {
+        if sch.eq_ignore_ascii_case(&schema) && fara_sufix(n).eq_ignore_ascii_case(&nume) {
+            pune_obiectul(s, sch, n, &tip);
+            return;
+        }
+    }
+    let ocupate: std::collections::HashSet<String> = celelalte
+        .iter()
+        .filter(|x| !(x.server == s.server && x.referinta == s.referinta))
+        .filter_map(obiect_scris)
+        .map(|(sch, n, _)| cheie_obiect(&sch, &n))
+        .collect();
+    let mut ales = nume.clone();
+    let mut k = 1;
+    while ocupate.contains(&cheie_obiect(&schema, &ales)) {
+        k += 1;
+        ales = format!("{nume} ({k})");
+    }
+    pune_obiectul(s, &schema, &ales, &tip);
+}
+
+fn pune_obiectul(s: &mut Sesiune, schema: &str, nume: &str, tip: &str) {
+    if let Some(d) = s.date.get_mut(CHEIE).and_then(|d| d.as_object_mut()) {
+        d.insert(
+            "obiect".into(),
+            serde_json::json!({ "schema": schema, "nume": nume, "tip": tip }),
+        );
+    }
+}
+
+/// Toate sesiunile offline intr-o singura comparare: Before-urile sunt
+/// martorul, After-urile baza „After", fiecare pereche un obiect. Sesiunile
+/// vechi, fara obiect scris, primesc unul aici (din cod sau din nume), unic.
+pub fn pregateste_spatiul(sesiuni: &Sesiuni, generatie: u64) -> Spatiu {
+    let mut toate = sesiuni_offline(sesiuni);
+    // cele mai vechi primele: la o ciocnire, cea mai veche pastreaza numele
+    toate.reverse();
+    let mut ocupate: std::collections::HashSet<String> = toate
+        .iter()
+        .filter_map(obiect_scris)
+        .map(|(sch, n, _)| cheie_obiect(&sch, &n))
+        .collect();
+    let mut perechi = Vec::new();
+    let mut obiecte = Vec::new();
+    for s in &toate {
+        let Some((before, after)) = texte(s) else {
+            continue;
+        };
+        let (schema, nume, tip) = match obiect_scris(s) {
+            Some(o) => o,
+            None => {
+                let (schema, nume, tip) =
+                    modul::obiect_din_cod(&[inceput(&after), inceput(&before)])
+                        .unwrap_or_else(|| ("dbo".into(), s.eticheta().to_string(), "P".into()));
+                let mut ales = nume.clone();
+                let mut k = 1;
+                while ocupate.contains(&cheie_obiect(&schema, &ales)) {
+                    k += 1;
+                    ales = format!("{nume} ({k})");
+                }
+                ocupate.insert(cheie_obiect(&schema, &ales));
+                (schema, ales, tip)
+            }
+        };
+        obiecte.push((
+            (s.server.clone(), s.referinta.clone()),
+            format!("{schema}.{nume}"),
+        ));
+        perechi.push(modul::PerecheTexte {
+            schema,
+            nume,
+            tip,
+            before,
+            after,
+        });
+    }
+    let comparare = modul::compara_perechi(&perechi, NUME_BEFORE, NUME_AFTER);
+    let dependente =
+        crate::pornire::DependenteCalculate::calculeaza(&comparare.referinta, &comparare.tinte);
+    Spatiu {
+        generatie,
+        comparare,
+        obiecte,
+        dependente,
+    }
 }
 
 /// Sesiunile offline de pe disc, cele mai noi primele.
@@ -563,13 +696,11 @@ mod teste {
         let mut o = Offline::noua();
         compara(&mut o, &s, "SELECT 1", "SELECT 2").expect("compara");
         let cheie = o.cheie.clone().expect("sesiune");
-        assert!(o.arata_diferente);
-        o.editeaza();
-        assert!(!o.arata_diferente);
         compara(&mut o, &s, "SELECT 1", "SELECT 3").expect("compara");
         assert_eq!(o.cheie.as_ref(), Some(&cheie));
-        assert_eq!(sesiuni_offline(&s).len(), 1);
-        assert_eq!(o.texte.1, "SELECT 3");
+        let toate = sesiuni_offline(&s);
+        assert_eq!(toate.len(), 1);
+        assert_eq!(texte(&toate[0]).expect("texte").1, "SELECT 3");
 
         o.pereche_noua();
         assert!(o.cheie.is_none());
@@ -643,29 +774,79 @@ mod teste {
         let _ = std::fs::remove_dir_all(d);
     }
 
-    /// Redeschiderea: comparata in rularea asta, pe diferente; altfel (ca
-    /// dupa o repornire) cu textele in panouri.
+    /// Spatiul: fiecare sesiune e un obiect, cu nume unic si stabil. Doua
+    /// perechi cu acelasi obiect din cod nu se suprapun; redenumirea
+    /// sesiunii si un Compara nou pe aceeasi pereche nu schimba numele
+    /// obiectului (textele scrise in editor stau pe el).
     #[test]
-    fn redeschiderea_arata_diferentele_doar_daca_s_au_comparat_acum() {
-        let (s, d) = sesiuni("redeschidere");
+    fn spatiul_are_toate_perechile_cu_nume_stabile() {
+        let (s, d) = sesiuni("spatiu");
+        let mut o = Offline::noua();
+        let a = "CREATE PROC dbo.uspA AS SELECT 1";
+        compara(&mut o, &s, a, "CREATE PROC dbo.uspA AS SELECT 2").expect("compara");
+        let prima = o.cheie.clone().expect("sesiune");
+        o.pereche_noua();
+        compara(&mut o, &s, a, "CREATE PROC dbo.uspA AS SELECT 3").expect("compara");
+        let a_doua = o.cheie.clone().expect("sesiune");
+        o.pereche_noua();
+        compara(&mut o, &s, "SELECT 1", "SELECT 1").expect("compara");
+
+        let sos = o.verifica();
+        assert!(sos.scrise);
+        let sp = sos.spatiu.expect("spatiul cerut la Compara");
+        assert!(!o.se_pregateste());
+        let nume = |sp: &Spatiu, c: &(String, String)| {
+            sp.obiecte
+                .iter()
+                .find(|(k, _)| k == c)
+                .map(|(_, n)| n.clone())
+        };
+        assert_eq!(nume(&sp, &prima).as_deref(), Some("dbo.uspA"));
+        assert_eq!(nume(&sp, &a_doua).as_deref(), Some("dbo.uspA (2)"));
+        assert_eq!(sp.obiecte.len(), 3);
+        assert_eq!(sp.comparare.referinta.len(), 3, "toate perechile");
+        // identica nu e rand, dar e obiect (se poate deschide)
+        assert_eq!(sp.comparare.comparare.randuri.len(), 2);
+        assert_eq!(o.ia_de_deschis(), o.cheie.clone());
+
+        // a doua pereche: redenumita, apoi comparata pe alt text
+        s.redenumeste(&a_doua.0, &a_doua.1, "a mea")
+            .expect("redenumita");
+        assert!(o.deschide(&s, &a_doua.0, &a_doua.1));
+        assert_eq!(
+            o.de_pus.as_ref().map(|t| t.1.as_str()),
+            Some("CREATE PROC dbo.uspA AS SELECT 3")
+        );
+        compara(&mut o, &s, a, "CREATE PROC dbo.uspA AS SELECT 4").expect("compara");
+        let sp = pregateste_spatiul(&s, 0);
+        assert_eq!(
+            nume(&sp, &a_doua).as_deref(),
+            Some("dbo.uspA (2)"),
+            "acelasi obiect"
+        );
+        assert_eq!(nume(&sp, &prima).as_deref(), Some("dbo.uspA"));
+
+        // o sesiune stearsa iese din spatiu; perechea ei ramane fara sesiune
+        s.sterge(&a_doua.0, &a_doua.1).expect("stearsa");
+        o.sesiune_schimbata(&s);
+        assert!(o.cheie.is_none());
+        assert!(!o.deschide(&s, &a_doua.0, &a_doua.1));
+        assert_eq!(pregateste_spatiul(&s, 0).obiecte.len(), 2);
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    /// Doar spatiul cerut ultima data ajunge in editor: unul vechi, sosit
+    /// dupa o cerere noua, s-ar pune peste el.
+    #[test]
+    fn un_spatiu_vechi_se_arunca() {
+        let (s, d) = sesiuni("vechi");
         let mut o = Offline::noua();
         compara(&mut o, &s, "SELECT 1", "SELECT 2").expect("compara");
-        let (server, referinta) = o.cheie.clone().expect("sesiune");
-        o.pereche_noua();
-        assert!(o.deschide(&s, &server, &referinta));
-        assert!(o.arata_diferente);
-        assert_eq!(o.de_pus, Some(("SELECT 1".into(), "SELECT 2".into())));
-
-        // alta rulare a aplicatiei: aceeasi sesiune, dar necomparata acum
-        let mut dupa = Offline::noua();
-        assert!(dupa.deschide(&s, &server, &referinta));
-        assert!(!dupa.arata_diferente);
-        assert_eq!(dupa.texte.1, "SELECT 2");
-
-        s.sterge(&server, &referinta).expect("stearsa");
-        dupa.sesiune_schimbata(&s);
-        assert!(dupa.cheie.is_none());
-        assert!(!dupa.deschide(&s, &server, &referinta));
+        o.cere_spatiul(&s, None);
+        o.termina_scrierile();
+        let sp = o.verifica().spatiu.expect("ultimul");
+        assert_eq!(sp.generatie, 2);
+        assert!(o.verifica().spatiu.is_none());
         let _ = std::fs::remove_dir_all(d);
     }
 }

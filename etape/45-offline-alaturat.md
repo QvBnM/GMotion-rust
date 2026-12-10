@@ -1,6 +1,7 @@
 # Etapa 45 — Compararea offline ramane pe cele doua panouri (2026-12-10)
 
-**Stare:** ACTIVA
+**Stare:** AMANATA
+**Amanata:** Mihai a cerut (2026-12-10) ca perechile offline sa se lucreze in editor, cu taburi; lucrul s-a mutat pe etapa 46. Capturile cu diferentele pe doua panouri nu mai sunt tinta; se reia doar pentru „da"-ul pe logo.
 **Branch:** claude/clever-cerf-hjk2qh
 **Deschisa:** 2026-12-10 · **Incheiata:** —
 

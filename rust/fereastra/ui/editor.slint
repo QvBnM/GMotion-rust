@@ -332,6 +332,8 @@ export component EditorDiferente inherits Rectangle {
     in-out property <bool> editeaza-mod: false;
 
     callback inapoi-lista();
+    // „inapoi" duce la ecranul de lipit, nu la lista (spatiul offline, etapa 46)
+    in property <bool> inapoi-la-texte;
     callback obiect-anterior();
     callback obiect-urmator();
     callback comuta-revizuit();
@@ -1772,7 +1774,7 @@ export component EditorDiferente inherits Rectangle {
                 padding-left: 14px;
                 padding-right: 12px;
                 spacing: 8px;
-                VerticalLayout { alignment: center; ButonInsula { height: 30px; text: antet.lat > 1000px ? Texte.lista-scurt : "←"; apasat => { root.inapoi-lista(); } } }
+                VerticalLayout { alignment: center; ButonInsula { height: 30px; text: antet.lat > 1000px ? (root.inapoi-la-texte ? Texte.texte-scurt : Texte.lista-scurt) : "←"; apasat => { root.inapoi-lista(); } } }
                 VerticalLayout { alignment: center; ButonCap { height: 28px; width: 30px; text: "‹"; apasat => { root.obiect-anterior(); } } }
                 VerticalLayout { alignment: center; ButonCap { height: 28px; width: 30px; text: "›"; apasat => { root.obiect-urmator(); } } }
                 Despartitor { }

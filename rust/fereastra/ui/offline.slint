@@ -1,16 +1,16 @@
 // Compararea offline: doua bucati de cod lipite, fara server. **Un ecran**,
 // nu o fereastra care pluteste peste conectare (Mihai, 2026-12-07: „trebuie
-// sa fie o vizualizare integrata, nu o fereastra plutitoare"). Dupa Compara
-// se ramane aici: aceleasi doua panouri arata diferentele, aliniate, cu o
-// singura derulare (etapa 45 — lista te baga in ceata pentru o pereche).
+// sa fie o vizualizare integrata, nu o fereastra plutitoare"). Aici doar se
+// lipesc textele: Compara duce in editor, pe tabul perechii (etapa 46 — pe
+// doua panouri doar priveai diferentele, nu puteai lucra pe ele).
 //
 // Se strica astfel: textul lipit se pierde la trecerea pe alt ecran, sau
 // „Compara" porneste pe un text gol si omul primeste o eroare in loc de un
-// buton stins, sau panourile de diferente nu mai stau aliniate. Ce se poate
-// compara si ce sesiune se scrie se decide in `app::offline`, nu aici.
+// buton stins. Ce se poate compara si ce sesiune se scrie se decide in
+// `app::offline`, nu aici.
 
 import { ListView } from "std-widgets.slint";
-import { Texte, Tema, Buton, ButonPrincipal, PanouCod, Eticheta, RandUi, Jumatate, BaraDerulare } from "comune.slint";
+import { Texte, Tema, Buton, ButonPrincipal, PanouCod, Eticheta } from "comune.slint";
 
 export component FereastraOffline inherits Rectangle {
     // textele celor doua parti; `<=>` fiindca se scriu si din fereastra
@@ -20,24 +20,10 @@ export component FereastraOffline inherits Rectangle {
     // obiectele unui instantaneu adus, cand se alege unul dintre ele
     in property <[string]> obiecte;
     in-out property <bool> alege-obiect;
-    // ---- diferentele (etapa 45): panourile arata randurile, nu textul
-    in property <bool> arata-diferente;
+    // editorul se pregateste pe alt fir (etapa 46): Compara asteapta
     in property <bool> se-calculeaza;
     // titlul perechii: obiectul din cod, numele dat de om sau „Sesiune N"
     in property <string> nume;
-    in property <[RandUi]> randuri;
-    in property <image> tigla-hasura;
-    in property <int> linii-adaugate;
-    in property <int> linii-sterse;
-    in property <int> linii-modificate;
-    in property <bool> identice;
-    // cate caractere incap pe un rand al unui panou: din asta Rust rupe
-    // liniile lungi, ca sa nu se derulezi pe orizontala
-    out property <int> coloane: Math.max(20, Math.floor((root.latime-panou - 34px - 3px - 16px) / (7.52px * 12 / 12.5)));
-    property <length> latime-panou: (root.width - 44px - 14px) / 2;
-    changed coloane => { root.coloane-schimbate(); }
-    callback coloane-schimbate();
-    callback editeaza();
     callback noua();
     callback compara(string, string);
     callback incarca-sql(bool /* after */);
@@ -48,7 +34,7 @@ export component FereastraOffline inherits Rectangle {
     callback inchide();
     // se poate compara doar cu ceva in amandoua partile: altfel butonul e
     // stins, nu dam eroare dupa apasare
-    property <bool> se-poate: root.sursa != "" && root.tinta != "";
+    property <bool> se-poate: root.sursa != "" && root.tinta != "" && !root.se-calculeaza;
 
     background: Tema.fundal;
     forward-focus: taste;
@@ -116,86 +102,11 @@ export component FereastraOffline inherits Rectangle {
             }
         }
         // textul, de scris sau de lipit
-        if !root.arata-diferente: HorizontalLayout {
+        HorizontalLayout {
             vertical-stretch: 1;
             spacing: 14px;
             PanouCod { horizontal-stretch: 1; text <=> root.sursa; }
             PanouCod { horizontal-stretch: 1; text <=> root.tinta; }
-        }
-        // diferentele: aceleasi doua panouri, randurile aliniate, o singura
-        // derulare pentru amandoua
-        if root.arata-diferente: Rectangle {
-            vertical-stretch: 1;
-            for x in [0px, root.latime-panou + 14px]: Rectangle {
-                x: x;
-                width: root.latime-panou;
-                border-radius: 10px;
-                border-width: 1px;
-                border-color: Tema.linie;
-                background: Tema.cod-fundal;
-            }
-            dif := ListView {
-                x: 1px;
-                y: 6px;
-                width: parent.width - 2px;
-                height: parent.height - 12px;
-                for r in root.randuri: Rectangle {
-                    height: 18px;
-                    // eticheta blocului, pe un rand al ei, in ambele panouri
-                    if r.fel == 2: Rectangle {
-                        for x in [0px, root.latime-panou + 14px]: Text {
-                            x: x + 37px;
-                            width: root.latime-panou - 46px;
-                            text: r.eticheta;
-                            font-family: Tema.font-ui;
-                            font-size: 10.5px;
-                            color: Tema.text-tert;
-                            vertical-alignment: center;
-                            overflow: elide;
-                        }
-                    }
-                    if r.fel == 0: Rectangle {
-                        Jumatate {
-                            x: 0px;
-                            width: root.latime-panou - 2px;
-                            nr: r.st-nr;
-                            bucati: r.st;
-                            stare: r.stare;
-                            fara-linie: r.continuare ? r.st-lipsa : r.st-nr == "";
-                            tigla: root.tigla-hasura;
-                            marime: 12px;
-                            jgheab-numere: 34px;
-                        }
-                        Jumatate {
-                            x: root.latime-panou + 14px;
-                            width: root.latime-panou - 2px;
-                            nr: r.dr-nr;
-                            bucati: r.dr;
-                            stare: r.stare;
-                            fara-linie: r.continuare ? r.dr-lipsa : r.dr-nr == "";
-                            tigla: root.tigla-hasura;
-                            marime: 12px;
-                            jgheab-numere: 34px;
-                        }
-                    }
-                }
-            }
-            BaraDerulare {
-                x: parent.width - self.width - 2px;
-                y: 6px;
-                height: parent.height - 12px;
-                pozitie <=> dif.content-y;
-                continut: dif.content-height;
-                vizibil: dif.visible-height;
-            }
-            if root.se-calculeaza: Text {
-                text: Texte.offline-calculez;
-                font-family: Tema.font-ui;
-                font-size: 13px;
-                color: Tema.text-secundar;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
         }
         HorizontalLayout {
             spacing: 10px;
@@ -209,19 +120,16 @@ export component FereastraOffline inherits Rectangle {
                 horizontal-stretch: 1;
                 overflow: elide;
             }
-            // cat difera: aceleasi numere si culori ca in panoul listei
-            if root.eroare == "" && root.arata-diferente && !root.se-calculeaza: HorizontalLayout {
+            if root.eroare == "" && root.se-calculeaza: Text {
+                text: Texte.offline-calculez;
+                font-family: Tema.font-ui;
+                font-size: 12.5px;
+                color: Tema.text-secundar;
+                vertical-alignment: center;
                 horizontal-stretch: 1;
-                spacing: 10px;
-                if root.identice: Text { text: Texte.offline-identice; font-family: Tema.font-ui; font-size: 12.5px; color: Tema.text-secundar; vertical-alignment: center; }
-                if !root.identice: Text { text: "+" + root.linii-adaugate; font-family: Tema.font-mono; font-size: 12.5px; color: Tema.add-text; vertical-alignment: center; }
-                if !root.identice: Text { text: "-" + root.linii-sterse; font-family: Tema.font-mono; font-size: 12.5px; color: Tema.del-text; vertical-alignment: center; }
-                if !root.identice: Text { text: "~" + root.linii-modificate; font-family: Tema.font-mono; font-size: 12.5px; color: Tema.mod-text; vertical-alignment: center; }
-                Rectangle { horizontal-stretch: 1; }
             }
-            if root.eroare == "" && !(root.arata-diferente && !root.se-calculeaza): Rectangle { horizontal-stretch: 1; }
-            if root.arata-diferente: Buton { text: Texte.editeaza; apasat => { root.editeaza(); } }
-            if !root.arata-diferente: ButonPrincipal {
+            if root.eroare == "" && !root.se-calculeaza: Rectangle { horizontal-stretch: 1; }
+            ButonPrincipal {
                 text: Texte.compara;
                 activ: root.se-poate;
                 apasat => { root.compara(root.sursa, root.tinta); }

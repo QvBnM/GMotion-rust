@@ -221,6 +221,12 @@ pub struct Stare {
     /// Perechea de pe ecranul offline: textele, sesiunea ei, diferentele
     /// (etapa 45 — compararea offline nu mai trece prin lista).
     pub perechea: crate::offline::Offline,
+    /// Omul lucreaza in spatiul offline (editorul cu sesiunile offline, etapa
+    /// 46). Ca `offline`, sta aici fiindca `ecran_tinta` decide ecranul.
+    pub in_spatiu: bool,
+    /// A cui sesiune e fiecare obiect din spatiul incarcat: `(server,
+    /// referinta)` -> `schema.nume`.
+    pub spatiu_obiecte: Vec<((String, String), String)>,
     /// Zona de sesiuni e deschisa: ecranul cu toate compararile salvate
     /// (Mihai, 2026-12-07 — sub-categorie a conexiunilor). Ca `offline`, sta
     /// aici fiindca `ecran_tinta` e singurul loc unde se decide ecranul.
@@ -276,6 +282,9 @@ pub const AUTH_OFFLINE: &str = "offline";
 
 /// Idem, pentru o comparare facuta pe un instantaneu.
 pub const AUTH_INSTANTANEU: &str = "instantaneu";
+
+/// Idem, pentru sesiunea spatiului offline (etapa 46): nu apare in bara.
+pub const AUTH_SPATIU: &str = "offline-spatiu";
 
 /// Ce a ajuns pe disc: revizuirea si textele unite, si cand.
 pub struct SesiuneScrisa {
@@ -433,6 +442,8 @@ impl Stare {
             comparari: 0,
             offline: false,
             perechea: crate::offline::Offline::noua(),
+            in_spatiu: false,
+            spatiu_obiecte: Vec::new(),
             lista_sesiuni: false,
             salvate_ultima: Default::default(),
             folder_deploy: None,
@@ -543,7 +554,9 @@ impl Stare {
 
     /// Ce trebuie salvat, luat de pe firul ferestrei. `None` fara comparare.
     fn date_salvare(&mut self, coloana: Option<StareColoana>) -> Option<DateSalvare> {
-        let auth = if self.conectare.instantaneu.is_some() {
+        let auth = if self.server == crate::offline::SERVER_SPATIU {
+            AUTH_SPATIU
+        } else if self.conectare.instantaneu.is_some() {
             "instantaneu"
         } else if self.conectare.sursa.auth_windows {
             "Windows"
@@ -613,6 +626,8 @@ impl Stare {
     /// cine cheama: altfel „Deconecteaza" ar insemna „pierde ce ai revizuit".
     pub fn deconecteaza(&mut self) {
         self.app = None;
+        self.in_spatiu = false;
+        self.spatiu_obiecte.clear();
         self.detalii = None;
         self.deploy = None;
         self.rulare = None;
@@ -635,6 +650,19 @@ impl Stare {
     /// La recomparare pastram ce s-a revizuit deja si vederea listei; la
     /// prima comparare, ce s-a salvat in sesiune.
     pub fn primeste_compararea(&mut self, mut r: pornire::Comparata) {
+        // spatiul offline si o comparare pe server nu se amesteca: cea de
+        // acum se salveaza si se inchide, cealalta porneste din sesiunea ei
+        let spatiu = r.server == crate::offline::SERVER_SPATIU;
+        if self.app.is_some() && self.e_spatiul() != spatiu {
+            self.salveaza(None);
+            self.app = None;
+            self.deploy = None;
+            self.salvate_ultima = Default::default();
+        }
+        if !spatiu {
+            self.in_spatiu = false;
+            self.spatiu_obiecte.clear();
+        }
         let recomparare = self.app.is_some();
         let script = r.script.take();
         let diferite = r.randuri.len();
@@ -756,7 +784,8 @@ impl Stare {
         }
         // o recomparare se face de pe lista: acolo se spune ce s-a intamplat,
         // iar lista veche ramane (F-A8). Prima comparare, langa buton (F-A12).
-        let recomparare = self.app.is_some();
+        // Spatiul offline nu e o comparare de pe server: nu se „recompara".
+        let recomparare = self.app.is_some() && !self.e_spatiul();
         let mesaj = match rezultat {
             Ok(r) => {
                 self.conectare.eroare_comparare = None;
@@ -807,14 +836,18 @@ impl Stare {
     /// detaliile listei. Fiecare isi pune rezultatul in model si isi goleste
     /// slotul (P4). `true` daca s-a schimbat ceva de desenat.
     pub fn verifica_lucrarile(&mut self) -> bool {
-        // diferentele perechii offline, calculate pe alt fir (etapa 45), si
-        // scrierea sesiunii ei, tot pe alt fir: cand ajunge pe disc, bara
-        // o arata
-        let mut s_a_schimbat = self.perechea.verifica_calculul();
+        // firul offline: sesiunile scrise (bara le arata) si spatiul offline
+        // pregatit (intra in editor, etapa 46)
+        let mut s_a_schimbat = false;
         let limba = self.conectare.limba;
-        if self.perechea.verifica_scrierile() {
+        let sosite = self.perechea.verifica();
+        if sosite.scrise {
             self.conectare.recente = recente(&self.sesiuni, limba);
             self.perechea.sesiune_schimbata(&self.sesiuni);
+            s_a_schimbat = true;
+        }
+        if let Some(sp) = sosite.spatiu {
+            self.primeste_spatiul(*sp);
             s_a_schimbat = true;
         }
         if let Some((sursa, l)) = self.baze_cerute.as_mut() {
@@ -1177,9 +1210,23 @@ impl Stare {
         };
         // o comparare offline nu are server: textele ei se pun in panourile
         // ecranului offline (etapa 45)
+        // o sesiune offline se deschide in editor, ca tab al spatiului offline
+        // (etapa 46); textele ei intra si in panourile de lipit
         if r.auth == AUTH_OFFLINE {
+            if !self.perechea.deschide(&self.sesiuni, &r.server, &r.sursa) {
+                return false;
+            }
+            let cheie = (r.server.clone(), r.sursa.clone());
+            if self.deschide_in_spatiu(&cheie) {
+                self.offline = false;
+                self.in_spatiu = true;
+                return true;
+            }
+            // spatiul nu e incarcat (sau e vechi): se pregateste, iar pana
+            // atunci se vede ecranul de lipit, cu perechea
             self.offline = true;
-            return self.perechea.deschide(&self.sesiuni, &r.server, &r.sursa);
+            self.perechea.cere_spatiul(&self.sesiuni, Some(cheie));
+            return true;
         }
         // bazele comparate atunci; prima e referinta, restul sunt tintele
         let tinte: Vec<String> = r.baze.iter().filter(|b| **b != r.sursa).cloned().collect();
@@ -1262,6 +1309,10 @@ impl Stare {
         let l = self.conectare.limba;
         self.conectare.recente = recente(&self.sesiuni, l);
         self.perechea.sesiune_schimbata(&self.sesiuni);
+        // o sesiune offline stearsa iese si din editor
+        if r.auth == AUTH_OFFLINE && self.e_spatiul() {
+            self.perechea.cere_spatiul(&self.sesiuni, None);
+        }
     }
 
     /// Kit SQL: scriptul ales de pe disc. Se citeste pe loc si se arata
@@ -1390,7 +1441,8 @@ impl Stare {
     /// zona aleasa (o comparare obisnuita in zona Kit, sau invers). Asa
     /// compararea obisnuita ramane in memorie cat te uiti la Kit.
     pub fn arata_formularul(&self) -> bool {
-        self.app.is_none() || !self.acelasi_fel()
+        // spatiul offline n-are formular: in afara lui, conectarea
+        self.app.is_none() || !self.acelasi_fel() || self.e_spatiul()
     }
 
     /// Compararea incarcata e de felul zonei alese: Kit sau obisnuita.
@@ -1421,6 +1473,14 @@ impl Stare {
         if self.offline {
             return EcranAplicatie::Offline;
         }
+        // in spatiul offline nu exista lista: „inapoi" din editor duce la
+        // ecranul de lipit (Mihai, 2026-12-10)
+        if self.in_spatiu && self.e_spatiul() {
+            return match self.app.as_ref().map(|a| a.ecran()) {
+                Some(crate::rutare::Ecran::Editor) => EcranAplicatie::Editor,
+                _ => EcranAplicatie::Offline,
+            };
+        }
         if self.arata_formularul() {
             return EcranAplicatie::Conectare;
         }
@@ -1439,6 +1499,77 @@ impl Stare {
         // bara se reface cand sesiunea ajunge pe disc (`verifica_lucrarile`)
         self.perechea
             .compara(&self.sesiuni, &self.conectare.recente, a, b, l)
+    }
+
+    /// Aplicatia incarcata e spatiul offline.
+    pub fn e_spatiul(&self) -> bool {
+        self.app.is_some() && self.server == crate::offline::SERVER_SPATIU
+    }
+
+    /// Spatiul offline pregatit pe firul offline devine aplicatia curenta
+    /// (sau o inlocuieste pe cea veche, cu ce s-a lucrat pe ea), deschisa pe
+    /// sesiunea ceruta. Ce s-a revizuit si scris vine din sesiunea spatiului.
+    pub fn primeste_spatiul(&mut self, sp: crate::offline::Spatiu) {
+        let prima = !self.e_spatiul();
+        let c = sp.comparare;
+        self.primeste_compararea(pornire::Comparata {
+            randuri: c.comparare.randuri,
+            sursa: c.referinta,
+            tinte: c.tinte,
+            server: crate::offline::SERVER_SPATIU.to_string(),
+            referinta: crate::offline::REFERINTA_SPATIU.to_string(),
+            dependente: Some(sp.dependente),
+            script: None,
+        });
+        self.spatiu_obiecte = sp.obiecte;
+        if let Some(mut app) = self.app.take() {
+            // toate perechile se vad in explorer, si cele identice
+            if prima {
+                app.comanda(Comanda::Filtreaza(None));
+            }
+            self.app = Some(app.fara_deploy());
+        }
+        if let Some(cheie) = self.perechea.ia_de_deschis() {
+            if self.deschide_in_spatiu(&cheie) {
+                self.offline = false;
+                self.in_spatiu = true;
+            }
+        }
+    }
+
+    /// Deschide in editor, ca tab, obiectul sesiunii offline `cheie`. `false`
+    /// daca spatiul nu e incarcat sau nu o are (inca).
+    pub fn deschide_in_spatiu(&mut self, cheie: &(String, String)) -> bool {
+        if !self.e_spatiul() {
+            return false;
+        }
+        let Some((_, obiect)) = self.spatiu_obiecte.iter().find(|(k, _)| k == cheie) else {
+            return false;
+        };
+        let c = (crate::offline::NUME_AFTER.to_string(), obiect.clone());
+        self.app.as_mut().is_some_and(|a| a.deschide_cheia(&c))
+    }
+
+    /// Sesiunea offline de pe ecran: perechea de pe ecranul de lipit, sau
+    /// tabul activ din spatiu. Bara o aprinde.
+    pub fn sesiune_offline_activa(&self) -> Option<(String, String)> {
+        if self.offline {
+            return self.perechea.cheie.clone();
+        }
+        if !(self.in_spatiu && self.e_spatiul()) {
+            return None;
+        }
+        let (_, obiect) = self.app.as_ref()?.taburi().cheie_activa()?;
+        self.spatiu_obiecte
+            .iter()
+            .find(|(_, o)| o == obiect)
+            .map(|(k, _)| k.clone())
+    }
+
+    /// „Inchide" pe ecranul offline: iesirea din drumul offline.
+    pub fn inchide_offline(&mut self) {
+        self.offline = false;
+        self.in_spatiu = false;
     }
 
     /// Exportul CSV al listei vizibile, in directorul de date; ce s-a
@@ -1790,6 +1921,8 @@ pub fn porneste_detalii(app: &Aplicatie) -> std::sync::mpsc::Receiver<DetaliiCal
 /// vedeau doar in banda de jos a conectarii).
 pub fn recente(sesiuni: &gmotion_platforma::Sesiuni, limba: gmotion_core::Limba) -> Vec<Recenta> {
     let mut s = sesiuni.lista().unwrap_or_default();
+    // spatiul offline e al editorului, nu o comparare de redeschis
+    s.retain(|s| s.auth != AUTH_SPATIU);
     s.sort_by(|a, b| b.salvata.cmp(&a.salvata));
     s.into_iter()
         .map(|s| {
@@ -2069,36 +2202,112 @@ mod teste {
         panic!("compararea nu s-a terminat");
     }
 
-    /// Etapa 45: o comparare offline devine o sesiune in bara, cu numele
-    /// obiectului din cod; redeschisa intr-o rulare noua a aplicatiei, pune
-    /// textele in panouri, pe ecranul offline, fara lista.
-    #[test]
-    fn o_comparare_offline_devine_sesiune_si_se_redeschide() {
-        let (mut s, d) = stare("offline-sesiune");
-        let (a, b) = ("CREATE PROC p AS SELECT 1", "CREATE PROC p AS SELECT 2");
-        s.compara_offline(a, b).expect("compararea offline");
+    /// Asteapta firul offline si ia ce a adus, ca ceasul ferestrei.
+    fn asteapta_offline(s: &mut Stare) {
         s.perechea.termina_scrierile();
-        assert!(s.verifica_lucrarile(), "scrierea terminata reface bara");
-        assert_eq!(s.conectare.recente.len(), 1, "bara o vede");
+        s.verifica_lucrarile();
+    }
+
+    /// Etapa 46: Compara offline duce in editor, pe tabul perechii; fiecare
+    /// sesiune offline e un obiect al spatiului; lista nu apare (inapoi din
+    /// editor = ecranul de lipit); deploy-ul e oprit; spatiul nu e in bara.
+    #[test]
+    fn compararea_offline_deschide_editorul_pe_tabul_perechii() {
+        let (mut s, d) = stare("offline-editor");
+        s.meniu.sari_intrarea();
+        s.offline = true;
+        assert!(s.compara_offline("", "").is_err());
+        s.compara_offline("CREATE PROC p AS SELECT 1", "CREATE PROC p AS SELECT 2")
+            .expect("compara");
+        assert!(s.app.is_none(), "editorul se pregateste pe alt fir");
+        assert!(s.perechea.se_pregateste());
+        assert_eq!(s.ecran_tinta(), EcranAplicatie::Offline);
+        asteapta_offline(&mut s);
+        assert!(s.e_spatiul() && s.in_spatiu && !s.offline);
+        assert_eq!(s.ecran_tinta(), EcranAplicatie::Editor);
+        let activ = |s: &Stare| s.app.as_ref().unwrap().taburi().cheie_activa().cloned();
+        assert_eq!(activ(&s), Some(("After".into(), "dbo.p".into())));
+        assert!(s.app.as_ref().unwrap().deploy_oprit());
+        assert_eq!(s.conectare.recente.len(), 1, "doar perechea, nu spatiul");
+        assert_eq!(s.sesiune_offline_activa(), s.perechea.cheie.clone());
+
+        // a doua pereche: alt tab, acelasi spatiu, ambele in explorer
+        s.offline = true;
+        s.perechea.pereche_noua();
+        s.compara_offline("CREATE PROC q AS SELECT 1", "CREATE PROC q AS SELECT 2")
+            .expect("compara");
+        asteapta_offline(&mut s);
+        assert_eq!(activ(&s), Some(("After".into(), "dbo.q".into())));
+        assert_eq!(s.app.as_ref().unwrap().lista().obiecte().len(), 2);
+        assert_eq!(s.app.as_ref().unwrap().taburi().fixate().len(), 2);
+
+        // inapoi din editor: ecranul de lipit, nu lista
+        s.app.as_mut().unwrap().comanda(Comanda::InapoiLaLista);
+        assert_eq!(s.ecran_tinta(), EcranAplicatie::Offline);
+        // Inchide pe ecranul de lipit: iesirea din drumul offline
+        s.inchide_offline();
+        assert_eq!(s.ecran_tinta(), EcranAplicatie::Conectare);
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    /// Etapa 46: ce se scrie in editor pe o sesiune offline ramane dupa
+    /// repornire, After-ul ei ramane neatins, iar redenumirea sesiunii nu
+    /// pierde textul. Sesiunea aleasa din bara deschide editorul pe tabul ei.
+    #[test]
+    fn textul_scris_in_spatiu_ramane_iar_after_ramane_neatins() {
+        let (mut s, d) = stare("offline-text");
+        s.meniu.sari_intrarea();
+        let after = "CREATE PROC q AS SELECT 2";
+        s.compara_offline("CREATE PROC q AS SELECT 1", after)
+            .expect("compara");
+        asteapta_offline(&mut s);
+        let app = s.app.as_mut().unwrap();
+        let id = app.id_obiect().expect("obiectul deschis");
+        assert!(app.comanda(Comanda::SalveazaText {
+            id,
+            text: "CREATE PROC q AS SELECT 99".into(),
+        }));
+        s.salveaza(None);
+        s.termina_salvarea();
 
         let sesiuni =
             gmotion_platforma::Sesiuni::in_director(modul::NUME, d.join("sesiuni")).unwrap();
         let mut s2 = Stare::noua(Conectare::noua(), sesiuni);
         s2.meniu.sari_intrarea();
         s2.conectare.recente = recente(&s2.sesiuni, gmotion_core::Limba::Romana);
-        assert_eq!(s2.conectare.recente.len(), 1, "sesiunea offline se vede");
-        assert_eq!(s2.conectare.recente[0].auth, "offline");
-        assert_eq!(s2.conectare.recente[0].nume, "dbo.p");
-
-        assert!(s2.intra_in_sesiune(0), "se redeschide fara server");
-        assert!(s2.offline);
-        assert_eq!(s2.ecran_tinta(), EcranAplicatie::Offline);
-        assert!(s2.app.is_none(), "fara lista");
-        assert_eq!(s2.perechea.texte, (a.to_string(), b.to_string()));
-        assert!(
-            !s2.perechea.arata_diferente,
-            "dupa repornire: textele, apoi Compara"
+        assert_eq!(s2.conectare.recente.len(), 1);
+        assert_eq!(s2.conectare.recente[0].auth, AUTH_OFFLINE);
+        s2.redenumeste_sesiunea(0, "a mea");
+        assert!(s2.intra_in_sesiune(0));
+        assert!(s2.offline && s2.perechea.se_pregateste(), "se pregateste");
+        asteapta_offline(&mut s2);
+        assert_eq!(s2.ecran_tinta(), EcranAplicatie::Editor);
+        let finale = s2.app.as_ref().unwrap().texte_finale();
+        assert_eq!(
+            finale
+                .get(&("After".to_string(), "dbo.q".to_string()))
+                .map(String::as_str),
+            Some("CREATE PROC q AS SELECT 99"),
+            "textul scris a ramas, si dupa redenumire"
         );
+        let sesiune = s2
+            .sesiuni
+            .lista()
+            .unwrap()
+            .into_iter()
+            .find(|x| x.auth == AUTH_OFFLINE)
+            .unwrap();
+        assert_eq!(
+            crate::offline::texte(&sesiune).unwrap().1,
+            after,
+            "After neatins"
+        );
+
+        // a doua intrare din bara, cu spatiul incarcat: direct in editor
+        s2.in_spatiu = false;
+        assert!(s2.intra_in_sesiune(0));
+        assert!(s2.in_spatiu && !s2.offline);
+        assert_eq!(s2.ecran_tinta(), EcranAplicatie::Editor);
         std::fs::remove_dir_all(&d).ok();
     }
 
@@ -2580,22 +2789,6 @@ mod teste {
         s.lipeste_script("SELECT 1", &fisier);
         assert!(s.kit_amprenta.as_ref().unwrap().is_err());
         assert!(s.conectare.script.is_none());
-        std::fs::remove_dir_all(&d).ok();
-    }
-
-    /// Etapa 45: Compara offline ramane pe ecranul offline, cu
-    /// diferentele; nu porneste lista.
-    #[test]
-    fn compararea_offline_ramane_pe_ecranul_ei() {
-        let (mut s, d) = stare("offline");
-        s.meniu.sari_intrarea();
-        s.offline = true;
-        s.compara_offline("CREATE PROC p AS SELECT 1", "CREATE PROC p AS SELECT 2")
-            .unwrap();
-        assert!(s.app.is_none());
-        assert!(s.perechea.arata_diferente);
-        assert_eq!(s.ecran_tinta(), EcranAplicatie::Offline);
-        assert!(s.compara_offline("", "").is_err());
         std::fs::remove_dir_all(&d).ok();
     }
 

@@ -923,15 +923,14 @@ fn ruleaza() -> Result<(), String> {
                 a.set_zone_bara_jos(jos);
                 // pe ecranul offline se aprinde randul sesiunii perechii, daca
                 // are una
-                let sesiune_offline = s.perechea.cheie.as_ref().filter(|_| s.offline).and_then(
-                    |(server, referinta)| {
-                        s.conectare.recente.iter().position(|r| {
-                            r.auth == gmotion_app::stare::AUTH_OFFLINE
-                                && &r.server == server
-                                && &r.sursa == referinta
-                        })
-                    },
-                );
+                // (sau, in editorul spatiului offline, randul tabului activ)
+                let sesiune_offline = s.sesiune_offline_activa().and_then(|(server, referinta)| {
+                    s.conectare.recente.iter().position(|r| {
+                        r.auth == gmotion_app::stare::AUTH_OFFLINE
+                            && r.server == server
+                            && r.sursa == referinta
+                    })
+                });
                 a.set_zona_activa(if s.lista_sesiuni {
                     gmotion_app::meniu::ID_SESIUNI.into()
                 } else if let Some(i) = sesiune_offline {
@@ -1004,8 +1003,8 @@ fn ruleaza() -> Result<(), String> {
                 arata(cu_ui.aplicatie(), FereastraCurand::ECRAN);
                 return;
             }
-            // compararea offline: ecranul lui (etapa 41), cu diferentele pe
-            // aceleasi doua panouri (etapa 45). Textele lipite traiesc in
+            // compararea offline: ecranul lui (etapa 41), doar pentru lipit;
+            // Compara duce in editor (etapa 46). Textele lipite traiesc in
             // fereastra; Rust le pune doar cand se deschide o sesiune sau o
             // pereche noua (`de_pus`), altfel ar sterge ce se tasteaza.
             if tinta == EcranAplicatie::Offline {
@@ -1016,19 +1015,7 @@ fn ruleaza() -> Result<(), String> {
                 }
                 o_ui.set_nume(p.nume.clone().into());
                 o_ui.set_eroare(p.eroare.clone().into());
-                o_ui.set_arata_diferente(p.arata_diferente);
-                o_ui.set_se_calculeaza(p.arata_diferente && p.diferente().is_none());
-                if p.arata_diferente {
-                    match p.diferente() {
-                        Some(d) => gmotion_fereastra::incarca_offline(
-                            &o_ui,
-                            d.generatie,
-                            &d.model,
-                            d.rezumat,
-                        ),
-                        None => o_ui.set_randuri(Default::default()),
-                    }
-                }
+                o_ui.set_se_calculeaza(p.se_pregateste());
                 arata(o_ui.aplicatie(), FereastraOffline::ECRAN);
                 return;
             }
@@ -1097,11 +1084,22 @@ fn ruleaza() -> Result<(), String> {
             }
             // referinta cu care a rulat compararea, nu ce scrie acum in
             // formular: formularul se poate schimba intre timp (F-A3)
-            let referinta = s.referinta.clone();
+            // in spatiul offline (etapa 46): partile se numesc Before si
+            // After, iar „serverul" e compararea offline
+            let spatiu = s.e_spatiul();
+            let referinta = if spatiu {
+                gmotion_app::offline::NUME_BEFORE.to_string()
+            } else {
+                s.referinta.clone()
+            };
             let bara = s.text_bara_lista(limba);
             let verificare = s.text_verificare(limba);
             let progres = s.progres_recomparare(limba);
-            let server = s.server.clone();
+            let server = if spatiu {
+                gmotion_app::offline::SERVER.to_string()
+            } else {
+                s.server.clone()
+            };
             // Kit SQL: ce face scriptul in afara compararii de text
             let banda = s.banda_script(limba);
             // banda ascunsa ramane ascunsa doar pana la compararea urmatoare
@@ -1148,6 +1146,7 @@ fn ruleaza() -> Result<(), String> {
             }
             bucati.marcheaza("previzualizare_si_panou");
             if tinta == EcranAplicatie::Editor {
+                e_ui.set_inapoi_la_texte(spatiu);
                 let pozitie = s.text_pozitie(limba);
                 let salvat = s.text_salvat(limba);
                 let app = s.app.as_mut().expect("verificat mai sus");
@@ -1542,7 +1541,7 @@ fn ruleaza() -> Result<(), String> {
             let o = offline_ui.as_weak();
             offline_ui.on_inchide(move || {
                 actiune("offline", "inchide", "", false);
-                s.borrow_mut().offline = false;
+                s.borrow_mut().inchide_offline();
                 if let Some(u) = o.upgrade() {
                     u.set_alege_obiect(false);
                 }
@@ -1756,34 +1755,17 @@ fn ruleaza() -> Result<(), String> {
                 EventResult::Propagate
             });
         }
-        // Compara ramane pe ecranul offline: diferentele apar pe aceleasi
-        // doua panouri (etapa 45). Eroarea o tine `perechea`.
+        // Compara scrie perechea si pregateste editorul pe alt fir; cand e
+        // gata, se deschide tabul perechii (etapa 46). Eroarea o tine
+        // `perechea`.
         // `secret`: textele lipite (pana la 2 MB fiecare) nu intra in jurnal
         pe_stare!(secret offline_ui.on_compara(|st, a, b| {
             let _ = st.compara_offline(&a, &b);
         }));
-        pe_stare!(offline_ui.on_editeaza(|st| st.perechea.editeaza()));
         pe_stare!(offline_ui.on_noua(|st| {
             st.perechea.pereche_noua();
             st.meniu.deschide_id(gmotion_app::meniu::ID_OFFLINE);
         }));
-        // latimea panoului s-a schimbat: randurile se rup din nou. Vine dintr-un
-        // `changed`, deci poate sosi in timpul desenarii: redesenarea se face
-        // mai tarziu, pe ceas, ca la `ingustare-schimbata`.
-        // Pe 2 MB refacerea costa ~0,3 s, deci cat se trage de marginea
-        // ferestrei se asteapta sa se opreasca (150 ms), nu la fiecare pixel.
-        {
-            let d = deseneaza.clone();
-            let ceas = Rc::new(slint::Timer::default());
-            offline_ui.on_coloane_schimbate(move || {
-                let d = d.clone();
-                ceas.start(
-                    slint::TimerMode::SingleShot,
-                    std::time::Duration::from_millis(150),
-                    d,
-                );
-            });
-        }
         conectare_ui.on_ajutor(|| {
             tracing::info!(target: "gmotion::app", "deschid ajutorul");
         });
@@ -2490,6 +2472,8 @@ fn ruleaza() -> Result<(), String> {
                     let mut st = s.borrow_mut();
                     // zona de sesiuni e tot un ecran: alta zona il inchide
                     st.lista_sesiuni = false;
+                    // la fel editorul spatiului offline (etapa 46)
+                    st.in_spatiu = false;
                     if offline != st.offline {
                         st.offline = offline;
                         if offline {

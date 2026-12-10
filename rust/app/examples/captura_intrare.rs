@@ -257,8 +257,9 @@ fn main() {
         a.set_bara_lata(true);
     }
 
-    // etapa 45: compararea offline pe cele doua panouri, cu textul si cu
-    // diferentele; sesiunea ei apare sub zona, cu numele din cod
+    // compararea offline: ecranul de lipit (Compara duce in editor, etapa
+    // 46; editorul il fotografiaza `captura_offline`); sesiunea apare sub
+    // zona, cu numele din cod
     {
         const BEFORE: &str = "CREATE PROCEDURE dbo.uspRaportLunar\n    @luna INT,\n    @an   INT\nAS\nBEGIN\n    SET NOCOUNT ON;\n    -- raportul lunar\n    SELECT l.id, l.valoare, l.data\n    FROM dbo.Linii AS l\n    WHERE l.luna = @luna AND l.an = @an\n    ORDER BY l.data;\nEND";
         const AFTER: &str = "CREATE OR ALTER PROCEDURE dbo.uspRaportLunar\n    @luna INT,\n    @an   INT,\n    @doar_vizibile BIT = 1\nAS\nBEGIN\n    SET NOCOUNT ON;\n    -- raportul lunar, fara liniile sterse\n    SELECT l.id, l.valoare, l.data\n    FROM dbo.Linii AS l\n    WHERE l.luna = @luna AND l.an = @an\n      AND l.sters = 0\n      AND (@doar_vizibile = 0 OR l.vizibil = 1)\n    ORDER BY l.data DESC;\nEND";
@@ -270,10 +271,6 @@ fn main() {
         p.compara(&sesiuni, &[], BEFORE, AFTER, limba)
             .expect("compararea offline");
         p.termina_scrierile();
-        while p.diferente().is_none() {
-            p.verifica_calculul();
-            std::thread::sleep(std::time::Duration::from_millis(10));
-        }
         let recente = gmotion_app::stare::recente(&sesiuni, limba);
         let mut meniu = Meniu::nou(&[modul::NUME]);
         meniu.deschide_id(gmotion_app::meniu::ID_OFFLINE);
@@ -289,16 +286,8 @@ fn main() {
         o.set_sursa(BEFORE.into());
         o.set_tinta(AFTER.into());
         o.set_nume(p.nume.clone().into());
-        o.set_arata_diferente(false);
         desen(&mut buf, 2);
         scrie(&buf, "offline-text.png");
-        o.set_arata_diferente(true);
-        desen(&mut buf, 1);
-        if let Some(x) = p.diferente() {
-            gmotion_fereastra::incarca_offline(&o, x.generatie, &x.model, x.rezumat);
-        }
-        desen(&mut buf, 2);
-        scrie(&buf, "offline-diferente.png");
         let _ = std::fs::remove_dir_all(d);
     }
 }
