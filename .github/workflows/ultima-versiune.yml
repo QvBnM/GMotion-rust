@@ -108,6 +108,13 @@ jobs:
           (nu are fereastra), si se foloseste dintr-un terminal: gmotion --help.
           De acolo inainte aplicatia se actualizeaza singura (butonul din bara laterala).
           Windows poate avertiza la prima pornire (exe nesemnat): More info -> Run anyway."
+          # un build oprit intre cele doua PATCH-uri de mai jos lasa release-ul
+          # in ciorna: il publicam inapoi, altfel s-ar crea unul al doilea
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '[.[] | select(.tag_name == "ultima")][0].id // empty')
+          if [[ -n "$ID" ]]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$ID" -F draft=false >/dev/null
+          fi
           if ! gh release view ultima >/dev/null 2>&1; then
             gh release create ultima --target "$GITHUB_SHA" --title "Ultima versiune" --notes "$NOTE"
           fi
@@ -115,6 +122,19 @@ jobs:
           # niciodata spre exe-uri vechi
           gh release upload ultima iesire/gmotion-ui.exe iesire/gmotion.exe --clobber
           gh release upload ultima iesire/versiune.json --clobber
-          gh release edit ultima --notes "$NOTE"
           git tag -f ultima "$GITHUB_SHA"
           git push -f origin refs/tags/ultima
+          # Inlocuirea fisierelor nu schimba data release-ului: pe pagina
+          # repo-ului ramanea „5 decembrie" si parea ca nu s-a publicat
+          # nimic (Mihai, 2026-12-10). Trecut o clipa in ciorna si inapoi,
+          # GitHub il republica: data de acum, commit-ul de acum, Latest.
+          # Linkul de descarcare lipseste doar in secunda aceea.
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/ultima" --jq .id)
+          echo "release $ID"
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$ID" \
+            -f target_commitish="$GITHUB_SHA" \
+            -f name="Ultima versiune (${GITHUB_SHA:0:7}, ${GMOTION_DATA:0:10})" \
+            -f body="$NOTE" -F draft=true >/dev/null
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$ID" \
+            -F draft=false -f make_latest=true \
+            --jq '"publicat " + .published_at + " pe " + .target_commitish'
