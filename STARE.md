@@ -6,7 +6,7 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-12-10 · etapa 45 ACTIVA (`etape/45-offline-alaturat.md`), compararea offline pe cele doua panouri; etapa 44 AMANATA (asteapta „da"-ul pe foaia de marimi); etapa 41 AMANATA; etapele 42 (redesign-ul A) si 43 (logo-ul D) INCHEIATE · branch `claude/clever-cerf-hjk2qh`
+**Actualizat:** 2026-12-10 · etapa 46 ACTIVA (`etape/46-offline-in-editor.md`), sesiunile offline in editor, ca taburi; etapele 45 si 44 AMANATE (asteapta „da"); etapa 44 AMANATA (asteapta „da"-ul pe foaia de marimi); etapa 41 AMANATA; etapele 42 (redesign-ul A) si 43 (logo-ul D) INCHEIATE · branch `claude/clever-cerf-hjk2qh`
 (acelasi commit ca `claude/friendly-darwin-c20mql`, adus pe varf pe 2026-12-07; etapa 40 AMANATA, asteapta raspunsurile lui Mihai)
 **Poarta:** verde, 1020 teste, wasm32 si windows-msvc incluse (tintele se instaleaza cu `rustup target add`; altfel poarta le sare si o spune).
 
@@ -38,6 +38,23 @@ cd rust && cargo build --release -p gmotion-cli
 ```
 
 ## Urmatorul pas concret
+
+**2026-12-10 — etapa 46 (sesiunile offline in editor).** Compara pe
+ecranul offline duce in editor, pe tabul perechii; toate sesiunile offline
+sunt obiecte in Object Explorer; o sesiune din bara deschide tabul ei; ce
+scrii in After ramane (in sesiunea spatiului), After-ul original nu se
+atinge; „inapoi" din editor duce la ecranul de lipit. **Astept de la
+Mihai:** „da" pe capturile editorului (1440x900 si 900x560) si o proba pe
+Windows: doua perechi comparate, un bloc adus intr-una, aplicatia inchisa si
+redeschisa, tabul redeschis din bara cu blocul inca adus. **Urmatorul pas:**
+dupa „da", etapa 46 se inchide; apoi 45 (doar logo-ul) si 44.
+**Capcane:** spatiul e o comparare ca oricare (server `offline-spatiu`,
+referinta `offline`); `primeste_compararea` inchide spatiul cand vine o
+comparare pe server si invers, dupa ce salveaza. Numele obiectului din spatiu
+se scrie o data in sesiunea perechii (`offline.obiect`); nu-l deriva din
+eticheta, altfel textele scrise se pierd la redenumire. Un obiect de 2 MB
+inca ingheata editorul ~0,9 s la prima desenare (modelul se face pe firul
+ferestrei, ca la orice obiect mare; P1 din audit).
 
 **2026-12-10 — etapa 45 (compararea offline pe cele doua panouri).** Dupa
 Compara se ramane pe Before / After cu diferentele; o pereche = o sesiune;

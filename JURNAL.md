@@ -3949,3 +3949,37 @@ sa mearga sub incarcare.
 respinsa de Mihai. Randurile construite pe alt fir: modelele Slint nu trec
 intre fire; ar fi cerut o a doua forma a randurilor, adica doua drumuri
 pentru acelasi lucru.
+
+## 2026-12-10 — Perechile offline se lucreaza in editor, ca obiectele unei comparari
+
+**Context.** Mihai, pe diferentele offline aratate pe doua panouri: „doar imi
+arata vizual, nu ma lasa sa intervin". A cerut ca sesiunile offline sa apara
+in Object Explorer-ul editorului si sa se deschida ca taburi.
+
+**Decizia** (etapa 46; alegerile lui Mihai: Compara duce direct in editor,
+iar ce se scrie se tine separat de After-ul original):
+- **Spatiul offline**: toate sesiunile offline (cel mult 10) intr-o singura
+  comparare, fiecare pereche un obiect al bazei „After"
+  (`modul::compara_perechi`, acelasi motor ca `compara_texte`). Asa editorul,
+  taburile, aducerea blocurilor si revizuirea merg fara cod nou.
+- **Ce se scrie** sta in sesiunea spatiului (`offline-spatiu`, ascunsa din
+  bara si din cele 10), cu salvarea obisnuita (unirea in trei cai, taburile,
+  coloana). After-ul din sesiunea perechii ramane neatins.
+- **Numele obiectului e stabil**: scris in sesiunea perechii la Compara, unic
+  intre sesiunile offline (` (2)`), pastrat la redenumire si la un Compara nou.
+  Textele scrise stau pe el; un nume luat din eticheta sesiunii le-ar fi
+  pierdut la prima redenumire.
+- **Firul offline** face, in ordine, scrierile si pregatirea spatiului (cu
+  legaturile dintre obiecte), deci spatiul vede ce s-a scris. Doar spatiul
+  cerut ultima data intra in editor.
+- **Fara lista in drumul offline**: „inapoi" din editor duce la ecranul de
+  lipit (butonul scrie „Texte"); diferentele pe doua panouri (etapa 45) s-au
+  scos, editorul le face mai bine.
+- **Deploy oprit** in spatiu (n-are server), ca la Kit.
+
+**Alternative cantarite.** O aplicatie separata pe fiecare sesiune: taburile
+n-ar fi putut trece de la o sesiune la alta. Textele scrise puse inapoi in
+fiecare sesiune a perechii: ar fi cerut o a doua salvare, langa cea care
+stie deja sa unifice in trei cai; o singura sesiune a spatiului e mai simpla
+si nu pierde nimic, iar ce tine de o pereche stearsa cade la urmatoarea
+curatare a editarilor.

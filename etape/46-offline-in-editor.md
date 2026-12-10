@@ -1,0 +1,61 @@
+# Etapa 46 — Perechile offline se lucreaza in editor, ca taburi (2026-12-10)
+
+**Stare:** ACTIVA
+**Branch:** claude/clever-cerf-hjk2qh
+**Deschisa:** 2026-12-10 · **Incheiata:** —
+
+## Scop
+
+Mihai, pe ecranul offline cu diferentele: „doar imi arata vizual, nu ma
+lasa sa intervin". La final, sesiunile offline sunt obiecte in Object
+Explorer-ul editorului si se deschid ca taburi, cu tot ce face editorul
+(adus blocuri, scris in After, revizuit). Alegerile lui Mihai: Compara duce
+direct in editor, pe tabul perechii; ecranul cu doua panouri ramane doar
+pentru lipit; ce scrii se tine separat de After-ul original, care ramane
+neatins.
+
+## Criterii de terminare
+
+- [x] Compara pe ecranul offline duce in editor, pe tabul perechii; lista nu
+      apare in drumul offline (nici la „inapoi" din editor, care duce la
+      ecranul de lipit).
+- [x] Object Explorer-ul arata toate sesiunile offline (cel mult 10), fiecare
+      un obiect; un clic o deschide, „tab nou" o fixeaza.
+- [x] o sesiune offline aleasa din bara deschide editorul pe tabul ei.
+- [x] textul scris sau adus in After se pastreaza dupa repornire, iar
+      After-ul original al sesiunii ramane neatins (test).
+- [x] numele unui obiect din explorer e stabil: redenumirea sesiunii din bara
+      nu pierde ce s-a scris (test); doua sesiuni cu acelasi obiect din cod
+      au nume diferite.
+- [x] sesiunea spatiului offline nu apare in bara si nu intra in cele 10.
+- [x] incarcare: 10 sesiuni de 2 MB se pregatesc pe alt fir; fereastra nu
+      ingheata; timpul notat aici. (Ramane ~0,9 s la prima desenare a unui
+      obiect de 2 MB in editor, comun cu orice comparare; notat in STARE.)
+- [x] deploy-ul e oprit in spatiul offline (n-are server).
+- [ ] capturi: editorul cu doua sesiuni offline in explorer si un tab
+      deschis, 1440x900 si 900x560; „da"-ul lui Mihai.
+- [x] poarta verde: `unelte/verifica.sh`
+- [x] `STARE.md` actualizat
+- [x] `JURNAL.md` completat, daca s-a luat vreo decizie
+
+## Pasi
+
+1. modul: compararea a N perechi intr-o singura comparare (`compara_perechi`);
+2. app: spatiul offline (o aplicatie din toate sesiunile offline), construit
+   pe firul de scriere, salvat intr-o sesiune a lui;
+3. drumurile: Compara, bara, inapoi din editor, stergerea unei sesiuni;
+4. scoate modul cu diferente de pe ecranul offline (ramane doar lipitul);
+5. capturi, poarta, „da".
+
+## Jurnal de lucru
+
+- **2026-12-10** Deschisa. Etapa 45 trecuta pe AMANATA.
+- **2026-12-10** Facut tot drumul. Masurat cu 10 sesiuni de 2 MB: Compara pe
+  firul ferestrei 2-3 ms; spatiul pe firul offline 7-8 s; primirea lui pe
+  firul ferestrei 1,9 s -> 7 ms, dupa ce legaturile dintre obiecte s-au mutat
+  pe firul offline (1,1 s) si `ComutaUnireaCursorului` cu aceeasi valoare nu
+  mai reface modelul primului obiect (0,8 s; castiga si compararea pe
+  server). Ramane modelul editorului pentru obiectul deschis: ~0,9 s pe 2 MB,
+  la prima desenare, ca la orice obiect mare.
+
+## Ce a iesit altfel decat planul
