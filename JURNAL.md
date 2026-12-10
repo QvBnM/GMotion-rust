@@ -3877,3 +3877,34 @@ consola care nu exista, si exe-ul disparea fara niciun semn.
 **Decizia.** Pe Windows, eroarea de pornire si o cadere pe firul ferestrei
 se arata cu `MessageBoxW` (un apel `user32`, ca restul partii Win32 din
 `monitor.rs`), cu mesajul si calea jurnalului. Fara dependinta noua.
+
+---
+
+## 2026-12-10 — Ecranele se aseaza la orice marime; pragul barii vine din ecran
+
+**Context.** Mihai: „sa fie pe orice dimensiune, sa nu mai fie ceva fix".
+Pragul de 1200 px la care se strangea bara era unul singur pentru toate
+ecranele si nu spunea nimic despre continut: Conexiunile ieseau din fereastra
+la 900 px cu bara lata, Lista se taia cu panoul de detalii deschis, iar josul
+barii (tema, limba) nu se mai vedea la 560 px.
+
+**Decizia** (varianta „se aseaza", aleasa de Mihai; nimic nu se scaleaza):
+- **Pragul vine din ecran.** `EcranAplicatie::latime_buna()` e latimea de la
+  care ecranul incape fara sa taie nimic; bara se strange sub
+  `latime_buna + BARA_LATA`. Rust il da ferestrei (`prag-ingust`), deci un
+  singur loc. `min-width` raportat de Slint nu se foloseste: Lista spunea 760
+  si iesea din fereastra la 836.
+- **Coloanele care repeta panoul pleaca primele.** Cu detaliile deschise,
+  liniile, Deploy si Revizuit se vad deja in panou; ele ies din tabel inainte
+  ca numele obiectului sa scada sub 190 px. Filele de stare se strang la numar
+  sub 900 px de lista, cu numele la hover.
+- **Coloana din editor cedeaza**, nu diff-ul: latimea vazuta e cel mult cat
+  lasa 640 px diff-ului; latimea aleasa de om ramane tinuta si revine cand
+  fereastra creste.
+- **Ce e mai inalt decat fereastra se defileaza**: zonele barii (randurile de
+  jos raman prinse) si panoul „Inainte de scriere" din Deploy.
+- **Butonul de latime pe fereastra ingusta** deschide bara peste continut,
+  in loc sa o lateasca si sa taie ecranul.
+
+Verificarea e o foaie: `unelte/capturi-marimi.sh` fotografiaza fiecare ecran
+la 900x560 ... 2560x1440.
