@@ -40,9 +40,9 @@ pub mod revizuire;
 
 pub use analiza_script::{analizeaza_script, AnalizaScript, RandScript, StareScript};
 pub use comparare::{
-    compara, compara_cu_oprire, compara_texte, diferente_ascunse, obiect_din_cod, pregateste,
-    setari_diferite, Baza, Categorie, Comparare, Numaratoare, Progres, Rand, TexteComparate,
-    NUME_TEXT_LIPIT,
+    compara, compara_cu_oprire, compara_perechi, compara_texte, diferente_ascunse, obiect_din_cod,
+    pregateste, setari_diferite, Baza, Categorie, Comparare, Numaratoare, PerecheTexte, Progres,
+    Rand, TexteComparate, NUME_TEXT_LIPIT,
 };
 pub use deploy::{
     aplica_create_or_alter, verifica_text_final, DeDeployat, ModImpartire, PasRevenire, Raport,

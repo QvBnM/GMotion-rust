@@ -270,23 +270,56 @@ pub fn compara_texte(
         let (s, n, t) = NUME_TEXT_LIPIT;
         (s.into(), n.into(), t.into())
     });
-    let obiect = |text: &str| Obiect {
-        schema: schema.clone(),
-        nume: nume.clone(),
-        tip: tip.clone(),
+    let p = PerecheTexte {
+        schema,
+        nume,
+        tip,
+        before: sursa.to_string(),
+        after: tinta.to_string(),
+    };
+    Some(compara_perechi(&[p], nume_referinta, nume_tinta))
+}
+
+/// O pereche de texte (Before / After) si obiectul sub care intra in
+/// comparare. Numele il da cine cheama: in fereastra, unul stabil pe sesiune.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PerecheTexte {
+    pub schema: String,
+    pub nume: String,
+    pub tip: String,
+    pub before: String,
+    pub after: String,
+}
+
+/// Mai multe perechi de texte intr-o singura comparare: Before-urile sunt
+/// martorul, After-urile baza `nume_tinta`, fiecare pereche un obiect. Asa
+/// sesiunile offline intra in editor ca obiectele unei comparari obisnuite
+/// (etapa 46), pe acelasi motor ca [`compara_texte`]. Doua perechi cu acelasi
+/// `schema.nume` s-ar suprapune: numele unice sunt treaba celui care cheama.
+pub fn compara_perechi(
+    perechi: &[PerecheTexte],
+    nume_referinta: &str,
+    nume_tinta: &str,
+) -> TexteComparate {
+    let obiect = |p: &PerecheTexte, text: &str| Obiect {
+        schema: p.schema.clone(),
+        nume: p.nume.clone(),
+        tip: p.tip.clone(),
         definitie: text.to_string(),
         setari: None,
         modificat: None,
         creat: None,
     };
-    let s = pregateste(&[obiect(sursa)]);
-    let tinte = vec![(nume_tinta.to_string(), pregateste(&[obiect(tinta)]))];
+    let inainte: Vec<Obiect> = perechi.iter().map(|p| obiect(p, &p.before)).collect();
+    let dupa: Vec<Obiect> = perechi.iter().map(|p| obiect(p, &p.after)).collect();
+    let s = pregateste(&inainte);
+    let tinte = vec![(nume_tinta.to_string(), pregateste(&dupa))];
     let comparare = compara(nume_referinta, &s, &tinte, |_| {});
-    Some(TexteComparate {
+    TexteComparate {
         comparare,
         referinta: s,
         tinte,
-    })
+    }
 }
 
 /// Rezultatul unei comparari complete.
@@ -568,6 +601,44 @@ mod teste {
 
     /// Numele din cod: primul obiect definit, After inaintea lui Before;
     /// un `DROP` sau un text fara definitie nu dau nume.
+    #[test]
+    fn mai_multe_perechi_sunt_obiectele_aceleiasi_comparari() {
+        let p = |n: &str, a: &str, b: &str| PerecheTexte {
+            schema: "dbo".into(),
+            nume: n.into(),
+            tip: "P".into(),
+            before: a.into(),
+            after: b.into(),
+        };
+        let r = compara_perechi(
+            &[
+                p(
+                    "uspA",
+                    "CREATE PROC dbo.uspA AS SELECT 1",
+                    "CREATE PROC dbo.uspA AS SELECT 2",
+                ),
+                p(
+                    "uspB",
+                    "CREATE PROC dbo.uspB AS SELECT 1",
+                    "CREATE PROC dbo.uspB AS SELECT 1",
+                ),
+                p("uspC", "SELECT 7", "SELECT 8"),
+            ],
+            "Before",
+            "After",
+        );
+        assert_eq!(r.referinta.len(), 3, "toate perechile sunt in martor");
+        assert_eq!(r.tinte[0].1.len(), 3);
+        let diferite: Vec<&str> = r
+            .comparare
+            .randuri
+            .iter()
+            .map(|r| r.obiect.as_str())
+            .collect();
+        assert_eq!(diferite, ["dbo.uspA", "dbo.uspC"], "identica nu e rand");
+        assert_eq!(r.comparare.baze, ["After"]);
+    }
+
     #[test]
     fn numele_obiectului_se_citeste_din_cod() {
         let o = |t: &[&str]| obiect_din_cod(t).map(|(s, n, t)| format!("{s}.{n} {t}"));
