@@ -3,8 +3,10 @@
 //! **Se strica astfel:** ceasul nucleului ramane pornit cand mouse-ul a plecat
 //! de pe dala, si aplicatia redeseneaza la fiecare cadru pe orice ecran (pe
 //! RDP, fara placa video, se simte); sau nucleul sare la alta poza cand
-//! incepe sau se opreste miscarea. In repaus marca e o imagine fixa: se
-//! reface doar cand se schimba starea conexiunilor.
+//! incepe sau se opreste miscarea; sau rotirea lenta merge si cu fereastra
+//! minimizata. Fara mouse, nucleul se roteste incet (etapa 45, Mihai: „sa se
+//! miste, dar fara sa consume"): 12 cadre pe secunda, doar dala lui se
+//! redeseneaza, si nimic cat fereastra nu se vede.
 
 use std::cell::Cell;
 use std::rc::{Rc, Weak};
@@ -23,6 +25,16 @@ pub const LATURA_SFERA: f32 = 26.0;
 /// o imagine de 114 px (un cadru tine sub o milisecunda).
 const PAS_CEAS: Duration = Duration::from_millis(33);
 
+/// Rotirea lenta, fara mouse: 12 cadre pe secunda ajung pentru o miscare
+/// atat de inceata, iar un cadru e o imagine de 38 px (sub o milisecunda).
+const PAS_LENT: Duration = Duration::from_millis(83);
+
+/// Cat de repede merge miscarea in rotirea lenta, fata de cea de sub mouse.
+const VITEZA_LENTA: f32 = 0.25;
+
+/// Daca fereastra se vede (nu e minimizata sau ascunsa).
+type Vizibila = Box<dyn Fn() -> bool>;
+
 type Pune = Box<dyn Fn(Image)>;
 
 /// Nucleul si sfera din bara, cu miscarea lor. Imaginile ajung in fereastra
@@ -37,6 +49,11 @@ pub struct MarcaBara {
     /// cand a inceput hover-ul de acum, si de la ce `t`
     pornit: Cell<Option<(Instant, f32)>>,
     ceas: slint::Timer,
+    /// ceasul rotirii lente; pornit o data, de `porneste_rotirea`
+    ceas_lent: slint::Timer,
+    /// ultima bataie a rotirii lente: de aici se socoteste cat inainteaza
+    ultima_lenta: Cell<Option<Instant>>,
+    vizibila: std::cell::RefCell<Option<Vizibila>>,
     pune_nucleu: Pune,
     pune_sfera: Pune,
 }
@@ -53,6 +70,9 @@ impl MarcaBara {
             scara: Cell::new(1.0),
             pornit: Cell::new(None),
             ceas: slint::Timer::default(),
+            ceas_lent: slint::Timer::default(),
+            ultima_lenta: Cell::new(None),
+            vizibila: std::cell::RefCell::new(None),
             pune_nucleu: Box::new(pune_nucleu),
             pune_sfera: Box::new(pune_sfera),
         });
@@ -96,6 +116,40 @@ impl MarcaBara {
             self.bataie();
             self.ceas.stop();
             self.pornit.set(None);
+        }
+    }
+
+    /// Porneste rotirea lenta: cat fereastra se vede (`vizibila`) si mouse-ul
+    /// nu e pe dala, nucleul inainteaza incet. Minimizata, nu se deseneaza
+    /// nimic, iar la intoarcere continua de unde a ramas, fara salt.
+    pub fn porneste_rotirea(self: &Rc<Self>, vizibila: impl Fn() -> bool + 'static) {
+        *self.vizibila.borrow_mut() = Some(Box::new(vizibila));
+        let slab: Weak<Self> = Rc::downgrade(self);
+        self.ceas_lent
+            .start(slint::TimerMode::Repeated, PAS_LENT, move || {
+                if let Some(m) = slab.upgrade() {
+                    m.bataie_lenta(Instant::now());
+                }
+            });
+    }
+
+    /// Rotirea lenta e pornita.
+    pub fn se_roteste(&self) -> bool {
+        self.ceas_lent.running()
+    }
+
+    fn bataie_lenta(&self, acum: Instant) {
+        let vede = self.vizibila.borrow().as_ref().is_none_or(|v| v());
+        // sub mouse merge ceasul rapid; ascunsa, nu se deseneaza nimic
+        if self.ceas.running() || !vede {
+            self.ultima_lenta.set(None);
+            return;
+        }
+        if let Some(inainte) = self.ultima_lenta.replace(Some(acum)) {
+            // o pauza lunga (fereastra blocata) nu face nucleul sa sara
+            let dt = acum.duration_since(inainte).as_secs_f32().min(0.25);
+            self.t.set(self.t.get() + dt * VITEZA_LENTA);
+            self.deseneaza();
         }
     }
 
@@ -186,6 +240,46 @@ mod teste {
         m.hover(true);
         m.bate();
         assert!(m.timp() >= t);
+        m.hover(false);
+    }
+
+    /// Etapa 45: fara mouse, nucleul se roteste incet; cu fereastra
+    /// ascunsa nu se deseneaza nimic, iar la intoarcere nu sare.
+    #[test]
+    fn rotirea_lenta_merge_doar_cat_fereastra_se_vede() {
+        let (m, puse) = marca();
+        let vede = Rc::new(Cell::new(true));
+        let v = vede.clone();
+        m.porneste_rotirea(move || v.get());
+        assert!(m.se_roteste());
+        let t0 = Instant::now();
+        m.bataie_lenta(t0);
+        let (t, n) = (m.timp(), *puse.borrow());
+        m.bataie_lenta(t0 + PAS_LENT);
+        assert!(m.timp() > t, "rotirea lenta n-a inaintat");
+        assert!(
+            m.timp() - t < PAS_LENT.as_secs_f32(),
+            "mai incet decat sub mouse"
+        );
+        assert_eq!(*puse.borrow(), n + 1);
+
+        // minimizata: nicio imagine noua, timpul sta
+        vede.set(false);
+        let (t, n) = (m.timp(), *puse.borrow());
+        m.bataie_lenta(t0 + PAS_LENT * 2);
+        m.bataie_lenta(t0 + Duration::from_secs(60));
+        assert_eq!((m.timp(), *puse.borrow()), (t, n));
+        // inapoi: prima bataie doar reia ceasul, nu sare peste un minut
+        vede.set(true);
+        m.bataie_lenta(t0 + Duration::from_secs(61));
+        m.bataie_lenta(t0 + Duration::from_secs(61) + PAS_LENT);
+        assert!(m.timp() - t < 0.1, "a sarit dupa pauza");
+
+        // sub mouse rotirea lenta tace: merge ceasul rapid
+        m.hover(true);
+        let n = *puse.borrow();
+        m.bataie_lenta(t0 + Duration::from_secs(62));
+        assert_eq!(*puse.borrow(), n);
         m.hover(false);
     }
 }
