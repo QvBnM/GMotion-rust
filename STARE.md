@@ -41,7 +41,9 @@ cd rust && cargo build --release -p gmotion-cli
 
 **2026-12-11 — etapa 48 (bara si explorer).** Sesiunile offline nu mai
 au randuri in bara (zona offline poarta doar numarul si ramane aprinsa in
-editorul spatiului); „+ Nou" in antetul editorului spatiului duce pe
+editorul spatiului; un clic pe ea duce in editorul spatiului, unde
+sesiunile sunt obiectele din explorer, sau pe ecranul de lipit cand nu
+exista sesiuni); „+ Nou" in antetul editorului spatiului duce pe
 ecranul de lipit cu o pereche goala; Deschide / + Tab nou apar doar la clic,
 sub obiect in explorer (pe randul ales in lista), cu contur; tabul activ are
 contur si dunga de accent; pastila din bara stransa sta pe coltul

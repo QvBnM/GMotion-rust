@@ -2574,18 +2574,22 @@ fn ruleaza() -> Result<(), String> {
                 }
                 // compararea offline e un ecran: intrand in alta zona se
                 // iese din el, deci flagul urmeaza zona aleasa
-                {
-                    let offline = id == gmotion_app::meniu::ID_OFFLINE;
+                // Ajutorul, setarile si jurnalul se deschid peste ecranul de
+                // acum: nu scot din editorul spatiului.
+                let peste = id == gmotion_app::meniu::ID_AJUTOR
+                    || id == gmotion_app::meniu::ID_CONFIGURARE
+                    || id == gmotion_app::meniu::ID_JURNAL;
+                if !peste {
                     let mut st = s.borrow_mut();
-                    // zona de sesiuni e tot un ecran: alta zona il inchide
-                    st.lista_sesiuni = false;
-                    // la fel editorul spatiului offline (etapa 46)
-                    st.in_spatiu = false;
-                    if offline != st.offline {
-                        st.offline = offline;
-                        if offline {
-                            st.perechea.eroare = String::new();
-                        }
+                    if id == gmotion_app::meniu::ID_OFFLINE {
+                        // sesiunile offline se vad in editor (etapa 48)
+                        st.intra_in_offline();
+                    } else {
+                        // zona de sesiuni si editorul spatiului sunt tot
+                        // ecrane: alta zona le inchide
+                        st.lista_sesiuni = false;
+                        st.in_spatiu = false;
+                        st.offline = false;
                     }
                 }
                 // setarile: tot peste ecranul de acum, ca ajutorul. Textul

@@ -1583,6 +1583,33 @@ impl Stare {
     pub fn inchide_offline(&mut self) {
         self.offline = false;
         self.in_spatiu = false;
+        // bara aprinde zona ecranului pe care ajungi, nu offline-ul parasit
+        self.meniu.deschide_id("conexiuni");
+    }
+
+    /// Zona „Offline comparison" din bara. Cu sesiuni offline salvate,
+    /// duce in editorul spatiului, pe tabul perechii de acum (sau al primei
+    /// sesiuni): acolo sunt toate, ca obiecte (etapa 48; Mihai, 2026-12-11:
+    /// „nu le poti alege"). Fara sesiuni, ecranul de lipit.
+    pub fn intra_in_offline(&mut self) {
+        self.lista_sesiuni = false;
+        self.meniu.deschide_id(crate::meniu::ID_OFFLINE);
+        let offline = |r: &&gmotion_fereastra::model_conectare::Recenta| r.auth == AUTH_OFFLINE;
+        let recente = &self.conectare.recente;
+        let a_perechii = self.perechea.cheie.as_ref().and_then(|(server, sursa)| {
+            recente
+                .iter()
+                .position(|r| r.auth == AUTH_OFFLINE && &r.server == server && &r.sursa == sursa)
+        });
+        let i = a_perechii.or_else(|| recente.iter().position(|r| offline(&r)));
+        match i.and_then(|i| i32::try_from(i).ok()) {
+            Some(i) if self.intra_in_sesiune(i) => {}
+            _ => {
+                self.in_spatiu = false;
+                self.offline = true;
+                self.perechea.eroare = String::new();
+            }
+        }
     }
 
     /// Exportul CSV al listei vizibile, in directorul de date; ce s-a
@@ -2272,6 +2299,25 @@ mod teste {
         // Inchide pe ecranul de lipit: iesirea din drumul offline
         s.inchide_offline();
         assert_eq!(s.ecran_tinta(), EcranAplicatie::Conectare);
+        assert_eq!(s.meniu.zona().id, "conexiuni", "bara nu ramane pe offline");
+        // zona offline din bara: editorul, cu sesiunile ca obiecte, pe
+        // tabul perechii de acum (Mihai, 2026-12-11: „nu le poti alege")
+        s.intra_in_offline();
+        assert_eq!(s.ecran_tinta(), EcranAplicatie::Editor);
+        assert_eq!(s.meniu.zona().id, crate::meniu::ID_OFFLINE);
+        assert_eq!(activ(&s), Some(("After".into(), "dbo.q".into())));
+        assert_eq!(s.app.as_ref().unwrap().lista().obiecte().len(), 2);
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    /// Fara nicio sesiune offline, zona offline e ecranul de lipit.
+    #[test]
+    fn zona_offline_fara_sesiuni_e_ecranul_de_lipit() {
+        let (mut s, d) = stare("offline-gol");
+        s.meniu.sari_intrarea();
+        s.intra_in_offline();
+        assert_eq!(s.ecran_tinta(), EcranAplicatie::Offline);
+        assert_eq!(s.meniu.zona().id, crate::meniu::ID_OFFLINE);
         std::fs::remove_dir_all(&d).ok();
     }
 

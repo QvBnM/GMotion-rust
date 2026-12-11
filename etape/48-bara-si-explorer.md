@@ -28,6 +28,9 @@ sunt reparate.
       dunga de accent
 - [x] bara stransa: pastila cu numarul sta pe coltul pictogramei, toate
       pictogramele pe aceeasi axa
+- [x] zona offline din bara duce in editorul spatiului, cu sesiunile ca
+      obiecte, pe tabul perechii de acum; fara sesiuni, pe ecranul de lipit;
+      Inchide de pe ecranul offline aprinde la loc conexiunile (test)
 - [ ] proba lui Mihai in aplicatie si „da"-ul lui
 - [x] poarta verde: `unelte/verifica.sh`
 - [x] `STARE.md` actualizat
@@ -46,5 +49,10 @@ sunt reparate.
 - **2026-12-11** Deschisa; tot ce e in cod e facut si verificat (teste in
   `meniu.rs` si `stare.rs`; aspectul vazut pe o captura facuta doar pentru
   verificare, netrimisa). Ramane proba lui Mihai.
+- **2026-12-11** Prima proba a lui Mihai: fara randuri in bara, sesiunile
+  nu se mai puteau alege — zona offline ducea la ecranul de lipit. Acum duce
+  in editor (`intra_in_offline`). Tot atunci: Inchide de pe ecranul offline
+  lasa zona offline aprinsa peste conexiuni; reparat. Ajutorul, setarile si
+  jurnalul nu mai scot din editorul spatiului.
 
 ## Ce a iesit altfel decat planul
