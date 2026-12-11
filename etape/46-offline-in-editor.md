@@ -1,6 +1,7 @@
 # Etapa 46 — Perechile offline se lucreaza in editor, ca taburi (2026-12-10)
 
-**Stare:** ACTIVA
+**Stare:** AMANATA
+**Amanata:** asteapta proba lui Mihai in aplicatie (doua perechi, un bloc adus, repornire, tabul redeschis din bara cu blocul inca acolo) si „da"-ul lui; o reporneste raspunsul lui.
 **Branch:** claude/clever-cerf-hjk2qh
 **Deschisa:** 2026-12-10 · **Incheiata:** —
 

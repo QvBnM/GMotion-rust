@@ -8,6 +8,7 @@
 pub mod actualizare;
 pub mod cadre;
 pub mod deploy;
+pub mod diagnostic;
 pub mod fir;
 pub mod marca_bara;
 pub mod memorie;

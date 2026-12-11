@@ -55,6 +55,14 @@ impl<T: Send + 'static> Lucru<T> {
             // „lucreaza…": canalul inchis devine eroare la `verifica`
             let r = f();
             match &r {
+                Ok(_) if t.elapsed() >= crate::diagnostic::PRAG_LUCRARE => {
+                    crate::diagnostic::numara(crate::diagnostic::Contor::LucrareLunga);
+                    tracing::info!(
+                        target: "gmotion::app",
+                        lucru = nume, ms = t.elapsed().as_millis(),
+                        "lucrare lunga in fundal, gata"
+                    )
+                }
                 Ok(_) => tracing::debug!(
                     target: "gmotion::app",
                     lucru = nume, ms = t.elapsed().as_millis(),
@@ -81,12 +89,18 @@ impl<T: Send + 'static> Lucru<T> {
             Err(TryRecvError::Empty) => None,
             // firul a murit fara sa trimita nimic: mesajul ajunge pe ecran,
             // deci trece prin limba ferestrei (auditul 2026-11-23)
-            Err(TryRecvError::Disconnected) => Some(Err(l
-                .alege(
+            Err(TryRecvError::Disconnected) => Some(Err({
+                tracing::error!(
+                    target: "gmotion::app",
+                    ms = self.pornit_la.elapsed().as_millis(),
+                    "lucrarea din fundal s-a oprit fara raspuns (panica pe fir?)"
+                );
+                l.alege(
                     "lucrul s-a oprit pe neasteptate",
                     "the task stopped unexpectedly",
                 )
-                .to_string())),
+                .to_string()
+            })),
         }
     }
 

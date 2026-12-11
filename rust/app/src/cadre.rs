@@ -72,15 +72,15 @@ impl StatisticaCadre {
 
     /// S-a terminat desenarea inceputa cu `inainte`. Un `dupa` fara
     /// `inainte` nu se numara.
-    pub fn dupa(&mut self, acum: Instant) {
-        let Some(t0) = self.desenare.take() else {
-            return;
-        };
+    /// Intoarce durata cadrului (si pe cea a cadrului ignorat al
+    /// monitorului: pentru diagnostic, o oprire e o oprire).
+    pub fn dupa(&mut self, acum: Instant) -> Option<Duration> {
+        let t0 = self.desenare.take()?;
         let d = acum.saturating_duration_since(t0) + std::mem::take(&mut self.lucru);
-        if std::mem::take(&mut self.ignora_propriul) {
-            return;
+        if !std::mem::take(&mut self.ignora_propriul) {
+            self.durate.push(d);
         }
-        self.durate.push(d);
+        Some(d)
     }
 
     /// Monitorul isi schimba textul: cadrul care urmeaza, daca nu vine din
@@ -178,9 +178,22 @@ impl Bucati {
             .join(" ")
     }
 
+    /// Scrie bucatile in jurnal (debug) si le tine minte pentru
+    /// diagnostic: un sughit cauzat de redesenare spune unde a stat.
     pub fn scrie(&self) {
-        tracing::debug!(target: "gmotion::cadre", bucati = %self.text(), "redesenare pe bucati");
+        let text = self.text();
+        tracing::debug!(target: "gmotion::cadre", bucati = %text, "redesenare pe bucati");
+        ULTIMELE.with_borrow_mut(|u| *u = text);
     }
+}
+
+thread_local! {
+    static ULTIMELE: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+}
+
+/// Bucatile ultimei redesenari scrise pe firul acesta, si le uita.
+pub fn ia_ultimele_bucati() -> String {
+    ULTIMELE.with_borrow_mut(std::mem::take)
 }
 
 /// Desenarea pe placa video e ceruta: `--gpu` sau `GMOTION_GPU` cu alta
@@ -313,5 +326,14 @@ mod teste {
         assert!(gpu_cerut(&["--gpu".into()], None));
         assert!(gpu_cerut(&[], Some("1")));
         assert!(!gpu_cerut(&[], Some("0")) && !gpu_cerut(&["--fps".into()], None));
+    }
+
+    #[test]
+    fn ultimele_bucati_se_iau_o_singura_data() {
+        let mut b = Bucati::porneste();
+        b.marcheaza("lista");
+        b.scrie();
+        assert!(ia_ultimele_bucati().starts_with("lista="));
+        assert_eq!(ia_ultimele_bucati(), "");
     }
 }

@@ -6,7 +6,7 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-12-10 · etapa 46 ACTIVA (`etape/46-offline-in-editor.md`), sesiunile offline in editor, ca taburi; etapele 45 si 44 AMANATE (asteapta „da"); etapa 44 AMANATA (asteapta „da"-ul pe foaia de marimi); etapa 41 AMANATA; etapele 42 (redesign-ul A) si 43 (logo-ul D) INCHEIATE · branch `claude/clever-cerf-hjk2qh`
+**Actualizat:** 2026-12-11 · etapa 47 ACTIVA (`etape/47-jurnal-diagnostic.md`), jurnalul de diagnostic; etapa 46 AMANATA (asteapta proba lui Mihai); etapele 45 si 44 AMANATE (asteapta „da"); etapa 44 AMANATA (asteapta „da"-ul pe foaia de marimi); etapa 41 AMANATA; etapele 42 (redesign-ul A) si 43 (logo-ul D) INCHEIATE · branch `claude/clever-cerf-hjk2qh`
 (acelasi commit ca `claude/friendly-darwin-c20mql`, adus pe varf pe 2026-12-07; etapa 40 AMANATA, asteapta raspunsurile lui Mihai)
 **Poarta:** verde, 1020 teste, wasm32 si windows-msvc incluse (tintele se instaleaza cu `rustup target add`; altfel poarta le sare si o spune).
 
@@ -38,6 +38,22 @@ cd rust && cargo build --release -p gmotion-cli
 ```
 
 ## Urmatorul pas concret
+
+**2026-12-11 — etapa 47 (jurnalul de diagnostic).** Jurnalul sesiunii are
+acum, fara `--fps`: `sughit` (warn, o data pe episod, cand interfata si-a
+revenit: cat, de cate ori, ce ecran, dupa ce actiune, ce redesenare sau
+comanda a tinut-o), `rezumat` (info, o data pe minut, doar cu activitate:
+cadre, p99, sughituri, timp blocat, conflicte de imprumut, discrepante de
+ecran, lucrari lungi), „interfata raspunde din nou" cu `ms_blocat`.
+**Astept de la Mihai:** jurnalul unei sesiuni in care a sughitat (fisierul
+`gmotion-<moment>.log` din directorul de jurnale, sau liniile cu
+`gmotion::diagnostic` si cele din jurul lor). **Urmatorul pas:** dupa
+jurnal, cauta `sughit` si urmeaza `cauza=`; daca e `necunoscuta`, oprirea
+n-a fost nici in redesenarea noastra, nici intr-o comanda (Slint insusi,
+sistemul, alt fir care tine lacatul). **Capcane:** cadrele se masoara acum
+mereu (filtrul de evenimente winit cheama monitorul la fiecare eveniment);
+o tragere a ferestrei pe Windows (bucla modala) poate aparea ca sughit cu
+`dupa=...trage`; nu e bug al aplicatiei.
 
 **2026-12-10 — etapa 46 (sesiunile offline in editor).** Compara pe
 ecranul offline duce in editor, pe tabul perechii; toate sesiunile offline

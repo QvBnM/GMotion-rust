@@ -3983,3 +3983,18 @@ fiecare sesiune a perechii: ar fi cerut o a doua salvare, langa cea care
 stie deja sa unifice in trei cai; o singura sesiune a spatiului e mai simpla
 si nu pierde nimic, iar ce tine de o pereche stearsa cade la urmatoarea
 curatare a editarilor.
+
+## 2026-12-11 — Diagnosticul sughiturilor se face din bataia ceasului, mereu pornit
+
+Mihai: „a sughitat undeva si dupa a revenit"; jurnalul nu spunea nimic,
+fiindca singurele praguri erau ceasul de garda (2 s) si redesenarea peste
+100 ms, iar cadrele se masurau doar cu `--fps`. Sursa aleasa pentru
+opriri: intarzierea ceasului de 120 ms al ferestrei (care bate oricum),
+nu durata cadrelor: o bataie intarziata prinde orice tine firul ferestrei
+(redesenarea noastra, layout-ul Slint, o comanda, un lacat), iar cadrele
+nu prind ce se intampla intre ele. Un episod (opriri la mai putin de 1 s)
+se scrie o data, la revenire, cu cauza notata de redesenare / comanda doar
+daca s-a terminat in oprire; altfel `necunoscuta`, ca sa nu minta. Peste
+60 s e somn, nu sughit. Cadrele se masoara acum mereu pentru rezumat;
+costul e un apel pe eveniment winit, acelasi ca la `--fps`. Fara dependinte
+noi.

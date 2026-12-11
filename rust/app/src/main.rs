@@ -104,8 +104,8 @@ fn argumente_necunoscute() -> Vec<String> {
 /// filtrul de evenimente al ferestrei — fiecare eveniment (lucrul lui) si
 /// fiecare `RedrawRequested` (desenarea). Nu provoaca nicio desenare: in
 /// repaus nu e niciun cadru si nu se scrie nimic. O data pe secunda, daca s-a
-/// desenat ceva, textul ajunge in fereastra si in jurnal (`gmotion::cadre`).
-/// Intoarce ceasul, care trebuie tinut in viata.
+/// desenat ceva, secunda intra in rezumatul diagnosticului; cu `--fps`,
+/// textul ajunge si in fereastra si in jurnal (`gmotion::cadre`).
 /// Ce intoarce: ceasul (de tinut in viata) si ce are de facut la fiecare
 /// eveniment al ferestrei. Filtrul de evenimente winit e **unul singur** pe
 /// fereastra (`on_winit_window_event` il inlocuieste pe cel dinainte), deci
@@ -116,13 +116,13 @@ type Monitor = (
     Rc<dyn Fn(&slint::winit_030::winit::event::WindowEvent)>,
 );
 
-fn porneste_monitorul_cadre(aplicatie: &Aplicatie, stare: &Rc<RefCell<Stare>>) -> Option<Monitor> {
+fn porneste_monitorul_cadre(aplicatie: &Aplicatie, stare: &Rc<RefCell<Stare>>) -> Monitor {
     use slint::winit_030::winit;
     let argumente: Vec<String> = std::env::args().collect();
     let variabila = std::env::var("GMOTION_FPS").ok();
-    if !gmotion_app::cadre::cerut(&argumente, variabila.as_deref()) {
-        return None;
-    }
+    // cadrele se masoara mereu, pentru rezumatul diagnosticului; `--fps`
+    // le arata doar si in fereastra, si scrie fiecare secunda in jurnal
+    let arata = gmotion_app::cadre::cerut(&argumente, variabila.as_deref());
     // pe firul ferestrei; un `thread_local`, ca apelul pus in coada buclei
     // (`invoke_from_event_loop` cere `Send`) sa nu care nimic cu el
     thread_local! {
@@ -133,28 +133,31 @@ fn porneste_monitorul_cadre(aplicatie: &Aplicatie, stare: &Rc<RefCell<Stare>>) -
     // eveniment al ferestrei si un apel pus in coada buclei (care ruleaza
     // dupa ce winit a terminat ce avea in mana, inainte de orice asteptare).
     let sfarsit = || {
-        STATISTICA.with_borrow_mut(|st| {
+        let cadru = STATISTICA.with_borrow_mut(|st| {
             let acum = std::time::Instant::now();
             st.eveniment_sfarsit(acum);
-            st.dupa(acum);
-        })
+            st.dupa(acum)
+        });
+        noteaza_cadrul(cadru);
     };
     let pe_eveniment: Rc<dyn Fn(&winit::event::WindowEvent)> = Rc::new(move |ev| {
-        STATISTICA.with_borrow_mut(|st| {
+        let cadru = STATISTICA.with_borrow_mut(|st| {
             let acum = std::time::Instant::now();
             st.eveniment_sfarsit(acum);
-            st.dupa(acum);
+            let cadru = st.dupa(acum);
             if matches!(ev, winit::event::WindowEvent::RedrawRequested) {
                 st.inainte(acum);
             } else {
                 st.eveniment_inceput(acum);
             }
+            cadru
         });
+        noteaza_cadrul(cadru);
         let _ = slint::invoke_from_event_loop(sfarsit);
     });
     aplicatie
         .global::<gmotion_fereastra::Cadre>()
-        .set_arata(true);
+        .set_arata(arata);
     let a = aplicatie.as_weak();
     let stare = stare.clone();
     let ceas = slint::Timer::default();
@@ -165,6 +168,10 @@ fn porneste_monitorul_cadre(aplicatie: &Aplicatie, stare: &Rc<RefCell<Stare>>) -
             let Some(r) = STATISTICA.with_borrow_mut(|st| st.incheie(std::time::Instant::now())) else {
                 return;
             };
+            DIAG.with_borrow_mut(|d| d.cadre(&r));
+            if !arata {
+                return;
+            }
             let limba = stare.borrow().conectare.limba;
             tracing::info!(target: "gmotion::cadre", cadre = r.cadre, p99_ms = format!("{:.1}", r.p99_ms), peste_16_7 = r.peste_prag, cel_mai_lung_ms = format!("{:.1}", r.cel_mai_lung_ms), mediu_ms = format!("{:.1}", r.mediu_ms), pe_secunda = format!("{:.0}", r.pe_secunda), "cadre");
             if let Some(a) = a.upgrade() {
@@ -179,7 +186,7 @@ fn porneste_monitorul_cadre(aplicatie: &Aplicatie, stare: &Rc<RefCell<Stare>>) -
             }
         },
     );
-    Some((ceas, pe_eveniment))
+    (ceas, pe_eveniment)
 }
 
 fn main() {
@@ -243,22 +250,21 @@ fn porneste_garda(pornire: Instant) {
     let _ = std::thread::Builder::new()
         .name("garda-interfata".into())
         .spawn(move || {
-            let mut raportat = false;
+            // ultima bataie dinainte de blocajul raportat
+            let mut raportat: Option<u64> = None;
             loop {
                 std::thread::sleep(std::time::Duration::from_millis(500));
                 let acum = pornire.elapsed().as_millis() as u64;
                 let ultima = BATAIE_MS.load(Ordering::Relaxed);
                 let stat = acum.saturating_sub(ultima);
-                if stat > PRAG_INGHETARE_MS && !raportat {
-                    let dupa = ULTIMA_ACTIUNE
-                        .lock()
-                        .map(|a| a.clone())
-                        .unwrap_or_default();
-                    tracing::error!(target: "gmotion::app", ms = stat, dupa = %dupa, "interfata nu raspunde");
-                    raportat = true;
-                } else if stat <= PRAG_INGHETARE_MS && raportat {
-                    tracing::warn!(target: "gmotion::app", "interfata raspunde din nou");
-                    raportat = false;
+                if stat > PRAG_INGHETARE_MS && raportat.is_none() {
+                    tracing::error!(target: "gmotion::app", ms = stat, dupa = %ultima_actiune(), "interfata nu raspunde");
+                    raportat = Some(ultima);
+                } else if stat <= PRAG_INGHETARE_MS {
+                    if let Some(de_la) = raportat.take() {
+                        // de la ultima bataie dinainte la prima de dupa
+                        tracing::warn!(target: "gmotion::app", ms_blocat = ultima.saturating_sub(de_la), "interfata raspunde din nou");
+                    }
                 }
             }
         });
@@ -266,6 +272,70 @@ fn porneste_garda(pornire: Instant) {
 
 /// De la cat timp fara bataie se considera ca interfata a inghetat.
 const PRAG_INGHETARE_MS: u64 = 2000;
+
+fn ultima_actiune() -> String {
+    ULTIMA_ACTIUNE.lock().map(|a| a.clone()).unwrap_or_default()
+}
+
+/// Timpul de la pornire, acelasi pentru bataie si pentru cauze.
+fn de_la_pornire() -> std::time::Duration {
+    static PORNIRE: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+    PORNIRE.get_or_init(Instant::now).elapsed()
+}
+
+thread_local! {
+    /// Diagnosticul (`gmotion_app::diagnostic`), pe firul ferestrei.
+    static DIAG: RefCell<gmotion_app::diagnostic::Diagnostic> = RefCell::new(
+        gmotion_app::diagnostic::Diagnostic::nou(std::time::Duration::from_millis(BATAIE_INTERVAL_MS)),
+    );
+}
+
+/// Intervalul ceasului care aduce lucrarile si bate pentru garda.
+const BATAIE_INTERVAL_MS: u64 = 120;
+
+/// Un lucru lent cunoscut tocmai s-a terminat: cauza unui eventual sughit.
+fn noteaza_cauza(durata: std::time::Duration, text: String) {
+    let acum = de_la_pornire();
+    // o redesenare din interiorul altui lucru notat nu strica nimic: ramane
+    // ultima notata, iar comanda (care o contine) vine dupa ea
+    let _ = DIAG.try_with(|d| {
+        if let Ok(mut d) = d.try_borrow_mut() {
+            d.noteaza_cauza(acum, durata, text);
+        }
+    });
+}
+
+/// Un cadru lung (de la prag in sus) e cauza posibila a unei opriri.
+fn noteaza_cadrul(cadru: Option<std::time::Duration>) {
+    let Some(d) = cadru.filter(|d| *d >= gmotion_app::diagnostic::PRAG_SUGHIT) else {
+        return;
+    };
+    let acum = de_la_pornire();
+    let _ = DIAG.try_with(|g| {
+        if let Ok(mut g) = g.try_borrow_mut() {
+            g.noteaza_cadru(acum, d);
+        }
+    });
+}
+
+/// Scrie in jurnal ce a gasit diagnosticul la o bataie.
+fn scrie_raportul(r: gmotion_app::diagnostic::Raport) {
+    use gmotion_app::diagnostic::Raport;
+    match r {
+        Raport::Oprire { ms } => {
+            tracing::debug!(target: "gmotion::diagnostic", ms, dupa = %ultima_actiune(), "interfata oprita");
+        }
+        Raport::Sughit(s) => {
+            tracing::warn!(target: "gmotion::diagnostic", sughit = %s.text(), "sughit: interfata s-a oprit si si-a revenit");
+        }
+        Raport::Somn { ms } => {
+            tracing::info!(target: "gmotion::diagnostic", ms, "bucla a stat (somn sau ecran blocat); nu e sughit");
+        }
+        Raport::Rezumat(z) => {
+            tracing::info!(target: "gmotion::diagnostic", rezumat = %z.text(), "rezumat");
+        }
+    }
+}
 
 fn actiune(ecran: &str, nume: &str, argumente: &str, des: bool) {
     if let Ok(mut u) = ULTIMA_ACTIUNE.lock() {
@@ -564,7 +634,8 @@ fn ruleaza() -> Result<(), String> {
     let curand_ui = FereastraCurand::din(&aplicatie);
     let offline_ui = FereastraOffline::din(&aplicatie);
     let sesiuni_ui = FereastraSesiuni::din(&aplicatie);
-    // monitorul de cadre: ascuns implicit, `--fps` sau GMOTION_FPS=1.
+    // monitorul de cadre: masoara mereu (diagnosticul); se arata doar cu
+    // `--fps` sau GMOTION_FPS=1.
     // Filtrul de evenimente se pune o singura data, mai jos, fiindca il
     // foloseste si tragerea fisierelor peste fereastra.
     let monitor_cadre = porneste_monitorul_cadre(&aplicatie, &stare);
@@ -829,7 +900,10 @@ fn ruleaza() -> Result<(), String> {
             // cea in curs deseneaza oricum starea de acum. Singurul drum
             // cunoscut (wrap-ul) e amanat cu un Timer, deci nu se pierde nimic.
             let Ok(mut s) = stare.try_borrow_mut() else {
-                tracing::debug!(target: "gmotion::app", "redesenare ceruta din alta redesenare; sarita");
+                gmotion_app::diagnostic::numara(
+                    gmotion_app::diagnostic::Contor::ImprumutRedesenare,
+                );
+                tracing::debug!(target: "gmotion::app", dupa = %ultima_actiune(), "redesenare ceruta din alta redesenare; sarita");
                 return;
             };
             let (
@@ -1216,7 +1290,6 @@ fn ruleaza() -> Result<(), String> {
                     bucati.marcheaza("editare");
                 }
                 arata(e_ui.aplicatie(), EditorDiferente::ECRAN);
-                bucati.scrie();
             } else if tinta == EcranAplicatie::Deploy {
                 let sursa = app.sursa().clone();
                 // tintele si textele finale: `+N -M` si scriptul fiecarui pas
@@ -1246,17 +1319,35 @@ fn ruleaza() -> Result<(), String> {
             } else {
                 arata(l_ui.aplicatie(), FereastraLista::ECRAN);
             }
+            bucati.scrie();
         }
     };
     // redesenarea, cu timpul ei: peste 100 ms se simte, si intra in jurnal
-    let deseneaza = move || {
-        let t = std::time::Instant::now();
-        deseneaza_brut();
-        let ms = t.elapsed().as_millis() as u64;
-        if ms > 100 {
-            tracing::warn!(target: "gmotion::app", ms, "redesenare lenta");
-        } else {
-            tracing::trace!(target: "gmotion::app", ms, "redesenare");
+    // cu ecranul si bucatile; de la 50 ms e cauza unui eventual sughit
+    let deseneaza = {
+        let stare = stare.clone();
+        move || {
+            let _ = gmotion_app::cadre::ia_ultimele_bucati();
+            let t = std::time::Instant::now();
+            deseneaza_brut();
+            let durata = t.elapsed();
+            let ms = durata.as_millis() as u64;
+            if durata >= gmotion_app::diagnostic::PRAG_SUGHIT {
+                let ecran = stare
+                    .try_borrow()
+                    .map(|s| format!("{:?}", s.ecran_tinta()))
+                    .unwrap_or_else(|_| "?".into());
+                let bucati = gmotion_app::cadre::ia_ultimele_bucati();
+                if ms > 100 {
+                    gmotion_app::diagnostic::numara(
+                        gmotion_app::diagnostic::Contor::RedesenareLenta,
+                    );
+                    tracing::warn!(target: "gmotion::app", ms, ecran = %ecran, bucati = %bucati, "redesenare lenta");
+                }
+                noteaza_cauza(durata, format!("redesenare ecran={ecran} {bucati}"));
+            } else {
+                tracing::trace!(target: "gmotion::app", ms, "redesenare");
+            }
         }
     };
     leaga_jurnalul(&aplicatie, deseneaza.clone());
@@ -1367,7 +1458,14 @@ fn ruleaza() -> Result<(), String> {
                     a.diferenta_curenta()
                 )
             });
+            if t.elapsed() >= gmotion_app::diagnostic::PRAG_SUGHIT {
+                noteaza_cauza(
+                    t.elapsed(),
+                    format!("comanda {text} ms_comanda={ms_comanda}"),
+                );
+            }
             if ms > 200 {
+                gmotion_app::diagnostic::numara(gmotion_app::diagnostic::Contor::ComandaLenta);
                 tracing::warn!(target: "gmotion::actiuni", comanda = %text, ms_comanda, ms_total = ms, stare = ?dupa, "comanda lenta");
             } else {
                 tracing::debug!(target: "gmotion::actiuni", comanda = %text, ms_comanda, ms_total = ms, stare = ?dupa, "comanda");
@@ -1681,13 +1779,11 @@ fn ruleaza() -> Result<(), String> {
             let d = deseneaza.clone();
             let s = stare.clone();
             let oi = obiecte_offline.clone();
-            let cadre = monitor_cadre.as_ref().map(|(_, f)| f.clone());
+            let cadre = monitor_cadre.1.clone();
             // ultima pozitie a cursorului: `DroppedFile` n-o poarta cu el
             let x = std::cell::Cell::new(0.0_f32);
             aplicatie.window().on_winit_window_event(move |_, ev| {
-                if let Some(f) = &cadre {
-                    f(ev);
-                }
+                cadre(ev);
                 match ev {
                     winit::event::WindowEvent::CursorMoved { position, .. } => {
                         x.set(position.x as f32);
@@ -2097,6 +2193,8 @@ fn ruleaza() -> Result<(), String> {
             // in mijlocul unei desenari (care tine starea imprumutata); un
             // `borrow` simplu ar fi panica, deci in release caderea aplicatiei
             let Ok(stare) = st.try_borrow() else {
+                gmotion_app::diagnostic::numara(gmotion_app::diagnostic::Contor::ImprumutHover);
+                tracing::debug!(target: "gmotion::app", "previzualizare sarita: starea e imprumutata");
                 return;
             };
             let linii = usize::try_from(k)
@@ -2228,9 +2326,13 @@ fn ruleaza() -> Result<(), String> {
                 slint::TimerMode::SingleShot,
                 std::time::Duration::from_millis(120),
                 move || {
-                    let in_editor = st
-                        .try_borrow()
-                        .is_ok_and(|s| s.app.as_ref().is_some_and(|a| a.ecran() == Ecran::Editor));
+                    let Ok(s) = st.try_borrow() else {
+                        gmotion_app::diagnostic::numara(gmotion_app::diagnostic::Contor::ImprumutWrap);
+                        tracing::debug!(target: "gmotion::app", "reasezare la wrap sarita: starea e imprumutata");
+                        return;
+                    };
+                    let in_editor = s.app.as_ref().is_some_and(|a| a.ecran() == Ecran::Editor);
+                    drop(s);
                     tracing::debug!(target: "gmotion::app", in_editor, "latimea de wrap s-a schimbat");
                     if in_editor {
                         d();
@@ -2251,12 +2353,24 @@ fn ruleaza() -> Result<(), String> {
         let c_ceas = conectare_ui.as_weak();
         ceas.start(
             slint::TimerMode::Repeated,
-            std::time::Duration::from_millis(120),
+            std::time::Duration::from_millis(BATAIE_INTERVAL_MS),
             move || {
                 BATAIE_MS.store(
                     pornit.elapsed().as_millis() as u64,
                     std::sync::atomic::Ordering::Relaxed,
                 );
+                // diagnosticul: o bataie intarziata e o oprire a buclei
+                let context = || {
+                    let ecran = s
+                        .try_borrow()
+                        .map(|s| format!("{:?}", s.ecran_tinta()))
+                        .unwrap_or_else(|_| "?".into());
+                    format!("ecran={ecran} dupa={}", ultima_actiune())
+                };
+                let rapoarte = DIAG.with_borrow_mut(|d| {
+                    d.bataie(de_la_pornire(), &gmotion_app::diagnostic::CONTOARE, &context)
+                });
+                rapoarte.into_iter().for_each(scrie_raportul);
                 // celelalte lucruri de pe alte fire, apoi compararea
                 let s_a_schimbat = s.borrow_mut().verifica_lucrarile();
                 // salvarea din fundal: ora „salvat la", sau marcaje din `cli`
@@ -2281,7 +2395,8 @@ fn ruleaza() -> Result<(), String> {
                     let tinta = numarul_ecranului(s.borrow().ecran_tinta());
                     let a = c.aplicatie();
                     if a.get_ecran() != tinta {
-                        tracing::warn!(target: "gmotion::app", aratat = a.get_ecran(), tinta, "ecranul aratat nu e cel cerut de stare; il reasez");
+                        gmotion_app::diagnostic::numara(gmotion_app::diagnostic::Contor::DiscrepantaEcran);
+                        tracing::warn!(target: "gmotion::app", aratat = a.get_ecran(), tinta, cerut = ?s.borrow().ecran_tinta(), dupa = %ultima_actiune(), "ecranul aratat nu e cel cerut de stare; il reasez");
                         d();
                     }
                 }
