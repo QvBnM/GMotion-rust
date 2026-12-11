@@ -31,6 +31,10 @@ sunt reparate.
 - [x] zona offline din bara duce in editorul spatiului, cu sesiunile ca
       obiecte, pe tabul perechii de acum; fara sesiuni, pe ecranul de lipit;
       Inchide de pe ecranul offline aprinde la loc conexiunile (test)
+- [x] josul barii (Mihai, 2026-12-11): buton dedicat „Cauta actualizari"
+      (cat cauta: „Caut actualizari…"; cu versiune noua, in locul lui
+      butonul de instalare), comutator Soare / Luna pentru tema si RO / EN
+      pentru limba, pe un rand; randurile de jos mai joase (32 px)
 - [ ] proba lui Mihai in aplicatie si „da"-ul lui
 - [x] poarta verde: `unelte/verifica.sh`
 - [x] `STARE.md` actualizat

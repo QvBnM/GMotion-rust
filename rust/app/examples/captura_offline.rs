@@ -127,6 +127,13 @@ fn main() {
     let ap = gmotion_fereastra::AreAplicatie::aplicatie(&editor_ui);
     ap.set_zone_bara(lucru);
     ap.set_zone_bara_jos(jos);
+    // comutatorul de limba din josul barii: RO | EN, ca in aplicatie
+    let etichete: Vec<slint::SharedString> = gmotion_core::Limba::toate()
+        .iter()
+        .map(|x| slint::SharedString::from(x.nume().to_uppercase()))
+        .collect();
+    ap.set_limbi(slint::ModelRc::new(slint::VecModel::from(etichete)));
+    ap.set_limba_aleasa(1);
     // sesiunile offline n-au randuri in bara (etapa 48): zona e aprinsa
     let _ = activa;
     ap.set_zona_activa(gmotion_app::meniu::ID_OFFLINE.into());

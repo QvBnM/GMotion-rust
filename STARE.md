@@ -47,7 +47,9 @@ exista sesiuni); „+ Nou" in antetul editorului spatiului duce pe
 ecranul de lipit cu o pereche goala; Deschide / + Tab nou apar doar la clic,
 sub obiect in explorer (pe randul ales in lista), cu contur; tabul activ are
 contur si dunga de accent; pastila din bara stransa sta pe coltul
-pictogramei. **Astept de la Mihai:** proba in aplicatie si „da". **Capcane:**
+pictogramei. Josul barii: „Cauta actualizari", comutatoarele Soare / Luna
+si RO / EN, randuri mai joase. **Astept de la Mihai:** proba in aplicatie si
+„da". **Capcane:**
 randul ales din explorer are 58 px, restul 28; derularea la randul selectat
 presupune inca 28 px pe rand (poate fi decalata cu 30 px sub randul ales).
 Redenumirea / stergerea unei sesiuni offline se face acum din ecranul

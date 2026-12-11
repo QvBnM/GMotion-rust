@@ -135,7 +135,7 @@ fn main() {
         use gmotion_core::Limba;
         let etichete: Vec<slint::SharedString> = Limba::toate()
             .iter()
-            .map(|x| slint::SharedString::from(x.eticheta()))
+            .map(|x| slint::SharedString::from(x.nume().to_uppercase()))
             .collect();
         a.set_limbi(slint::ModelRc::new(slint::VecModel::from(etichete)));
         a.set_limba_aleasa(Limba::toate().iter().position(|x| *x == limba).unwrap_or(0) as i32);

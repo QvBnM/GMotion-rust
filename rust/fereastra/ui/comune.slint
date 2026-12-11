@@ -30,6 +30,9 @@ export global Texte {
     in-out property <string> bara-ingusteaza;
     in-out property <string> actualizare-noua;
     in-out property <string> actualizare-sfat;
+    in-out property <string> actualizare-se-cauta;
+    in-out property <string> sfat-tema;
+    in-out property <string> sfat-limba;
     in-out property <string> actualizare-cauta;
     in-out property <string> actualizare-aplica;
     in-out property <string> bara-lateste;
@@ -764,128 +767,6 @@ export component Bifa inherits Rectangle {
 
 // Butonul dedicat temei: o iconita (luna / soare); la clic arata cele doua
 // moduri si le alegi de acolo. Modul se schimba in Rust (`aplica_tema`).
-export component ButonTema inherits Rectangle {
-    callback alege(bool /* intunecat */);
-    width: 34px;
-    height: 34px;
-    border-radius: 8px;
-    background: zona.has-hover ? Tema.strat : transparent;
-    // luna in modul intunecat, soare in cel luminos
-    if Tema.intunecat: Path {
-        width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
-        commands: "M 12.5 10.2 A 5.6 5.6 0 1 1 6.3 3 A 4.6 4.6 0 0 0 12.5 10.2 Z";
-        stroke: Tema.text-secundar; stroke-width: 1.5px; fill: transparent;
-    }
-    if !Tema.intunecat: Path {
-        width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
-        commands: "M 8 5 A 3 3 0 1 1 7.99 5 M 8 1 L 8 2.5 M 8 13.5 L 8 15 M 1 8 L 2.5 8 M 13.5 8 L 15 8 M 3 3 L 4 4 M 12 12 L 13 13 M 13 3 L 12 4 M 4 12 L 3 13";
-        stroke: Tema.text-secundar; stroke-width: 1.5px; fill: transparent;
-    }
-    zona := TouchArea { clicked => { meniu.show(); } }
-    // fereastra mica de alegere: deasupra a tot ce e pe ecran
-    meniu := PopupWindow {
-        x: root.width - 180px;
-        y: root.height + 6px;
-        width: 180px;
-        Rectangle {
-            border-radius: 10px;
-            border-width: 1px;
-            border-color: Tema.linie;
-            background: Tema.suprafata;
-            drop-shadow-blur: 24px;
-            drop-shadow-offset-y: 8px;
-            drop-shadow-color: Tema.umbra-mica;
-            VerticalLayout {
-                padding: 6px;
-                HorizontalLayout {
-                    padding-left: 8px;
-                    height: 26px;
-                    Text { text: Texte.tema; font-family: Tema.font-ui; font-size: 12px; color: Tema.text-tert; vertical-alignment: center; }
-                }
-                for o in [{ t: Texte.intunecat, intunecat: true }, { t: Texte.luminos, intunecat: false }]: Rectangle {
-                    height: 32px;
-                    border-radius: 7px;
-                    background: z.has-hover ? Tema.strat : transparent;
-                    HorizontalLayout {
-                        padding-left: 8px;
-                        padding-right: 8px;
-                        spacing: 8px;
-                        Text { text: o.t; font-family: Tema.font-ui; font-size: 13px; color: Tema.text; vertical-alignment: center; horizontal-stretch: 1; }
-                        if o.intunecat == Tema.intunecat: VerticalLayout {
-                            alignment: center;
-                            Path {
-                                width: 12px; height: 12px; viewbox-width: 16; viewbox-height: 16;
-                                commands: "M 3 8.5 L 6 11.5 L 13 4.5"; stroke: Tema.accent-text; stroke-width: 2px; fill: transparent;
-                            }
-                        }
-                    }
-                    z := TouchArea { clicked => { root.alege(o.intunecat); } }
-                }
-            }
-        }
-    }
-}
-
-// Antetul ecranelor: semnul, locul (sau drumul sursa → baza) si,
-// in dreapta, ce pune ecranul (copiii). Acelasi pe conectare, lista, deploy.
-// Comutatorul de limba, langa cel de tema. Limbile vin din Rust
-// (`texte::Limba::toate`), ca sa nu existe o a doua lista.
-export component ButonLimba inherits Rectangle {
-    in property <[string]> limbi;
-    in property <int> aleasa;
-    callback alege(int);
-    // butonul tine numele limbii („Romana", „English"), deci se lateste dupa
-    // el: cu latime fixa, textul iesea din dreptunghiul care se aprinde
-    width: max(38px, eticheta.preferred-width + 16px);
-    height: 34px;
-    border-radius: 8px;
-    background: zona.has-hover ? Tema.strat : transparent;
-    eticheta := Text {
-        text: root.aleasa >= 0 && root.limbi.length > 0 ? root.limbi[root.aleasa] : "";
-        font-family: Tema.font-mono;
-        font-size: 11.5px;
-        font-weight: 500;
-        color: Tema.text-secundar;
-    }
-    zona := TouchArea { clicked => { meniu.show(); } }
-    meniu := PopupWindow {
-        x: root.width - 170px;
-        y: root.height + 6px;
-        width: 170px;
-        Rectangle {
-            border-radius: 10px;
-            border-width: 1px;
-            border-color: Tema.linie;
-            background: Tema.suprafata;
-            drop-shadow-blur: 24px;
-            drop-shadow-offset-y: 8px;
-            drop-shadow-color: Tema.umbra-mica;
-            VerticalLayout {
-                padding: 6px;
-                for l[i] in root.limbi: Rectangle {
-                    height: 32px;
-                    border-radius: 7px;
-                    background: z.has-hover ? Tema.strat : transparent;
-                    HorizontalLayout {
-                        padding-left: 8px;
-                        padding-right: 8px;
-                        spacing: 8px;
-                        Text { text: l; font-family: Tema.font-ui; font-size: 13px; color: Tema.text; vertical-alignment: center; horizontal-stretch: 1; }
-                        if i == root.aleasa: VerticalLayout {
-                            alignment: center;
-                            Path {
-                                width: 12px; height: 12px; viewbox-width: 16; viewbox-height: 16;
-                                commands: "M 3 8.5 L 6 11.5 L 13 4.5"; stroke: Tema.accent-text; stroke-width: 2px; fill: transparent;
-                            }
-                        }
-                    }
-                    z := TouchArea { clicked => { root.alege(i); } }
-                }
-            }
-        }
-    }
-}
-
 // Eticheta mica de rol: Martor (verde) / Modificata (chihlimbar), aceleasi
 // culori ca pe ecranul de conectare.
 // ---- Monitorul de cadre (`--fps` / `GMOTION_FPS=1`): cadre pe secunda,
@@ -961,6 +842,99 @@ export component ZonaSfat inherits TouchArea {
         }
     }
 }
+
+// Comutatorul de tema din josul barii (Mihai, 2026-12-11): o pastila cu
+// soarele si luna, iar butonul rotund sta pe tema aleasa. Un clic trece pe
+// cealalta; nu mai e un meniu cu doua randuri.
+export component ButonTema inherits Rectangle {
+    callback alege(bool /* intunecat */);
+    width: 52px;
+    height: 26px;
+    border-radius: 13px;
+    border-width: 1px;
+    border-color: zona.has-hover ? Tema.accent : Tema.linie;
+    background: Tema.strat;
+    animate border-color { duration: 90ms; }
+    // butonul rotund: stanga = luminos (soare), dreapta = intunecat (luna)
+    Rectangle {
+        x: Tema.intunecat ? parent.width - self.width - 3px : 3px;
+        y: (parent.height - self.height) / 2;
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: Tema.accent.transparentize(0.82);
+        border-width: 1px;
+        border-color: Tema.accent.transparentize(0.35);
+        animate x { duration: 140ms; easing: ease-out; }
+    }
+    Path {
+        x: 8px; y: 6px;
+        width: 14px; height: 14px; viewbox-width: 16; viewbox-height: 16;
+        commands: "M 8 5 A 3 3 0 1 1 7.99 5 M 8 1 L 8 2.5 M 8 13.5 L 8 15 M 1 8 L 2.5 8 M 13.5 8 L 15 8 M 3 3 L 4 4 M 12 12 L 13 13 M 13 3 L 12 4 M 4 12 L 3 13";
+        stroke: Tema.intunecat ? Tema.text-tert : Tema.accent-text; stroke-width: 1.5px; fill: transparent;
+    }
+    Path {
+        x: parent.width - 22px; y: 6px;
+        width: 14px; height: 14px; viewbox-width: 16; viewbox-height: 16;
+        commands: "M 12.5 10.2 A 5.6 5.6 0 1 1 6.3 3 A 4.6 4.6 0 0 0 12.5 10.2 Z";
+        stroke: Tema.intunecat ? Tema.accent-text : Tema.text-tert; stroke-width: 1.5px; fill: transparent;
+    }
+    zona := ZonaSfat {
+        sfat: Texte.sfat-tema;
+        mouse-cursor: pointer;
+        clicked => { root.alege(!Tema.intunecat); }
+    }
+}
+
+// Comutatorul de limba, pe aceeasi idee: RO | EN, cu limba aleasa pe
+// butonul rotund. Limbile vin din Rust (`texte::Limba::toate`, numele scurt),
+// ca sa nu existe o a doua lista; un clic trece pe urmatoarea.
+export component ButonLimba inherits Rectangle {
+    in property <[string]> limbi;
+    in property <int> aleasa;
+    callback alege(int);
+    property <length> felie: 28px;
+    width: root.felie * max(1, root.limbi.length) + 4px;
+    height: 26px;
+    border-radius: 13px;
+    border-width: 1px;
+    border-color: zona.has-hover ? Tema.accent : Tema.linie;
+    background: Tema.strat;
+    animate border-color { duration: 90ms; }
+    Rectangle {
+        x: 2px + root.felie * max(0, root.aleasa);
+        y: (parent.height - self.height) / 2;
+        width: root.felie;
+        height: 20px;
+        border-radius: 10px;
+        background: Tema.accent.transparentize(0.82);
+        border-width: 1px;
+        border-color: Tema.accent.transparentize(0.35);
+        animate x { duration: 140ms; easing: ease-out; }
+    }
+    for l[i] in root.limbi: Text {
+        x: 2px + root.felie * i;
+        width: root.felie;
+        height: parent.height;
+        text: l;
+        font-family: Tema.font-mono;
+        font-size: 10.5px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        color: i == root.aleasa ? Tema.accent-text : Tema.text-tert;
+    }
+    zona := ZonaSfat {
+        sfat: Texte.sfat-limba;
+        mouse-cursor: pointer;
+        clicked => {
+            if (root.limbi.length > 0) {
+                root.alege(Math.mod(root.aleasa + 1, root.limbi.length));
+            }
+        }
+    }
+}
+
 
 export struct ZonaUi {
     // identitatea, ca Rust sa stie ce s-a apasat fara sa numere randuri
@@ -1116,12 +1090,14 @@ component RandZona inherits Rectangle {
     in property <bool> lat;
     in property <bool> before-ok;
     in property <bool> after-ok;
+    // randurile de jos (setari, jurnal, ajutor): mai joase
+    in property <bool> compact;
     callback apasat();
     callback redenumeste(string);
     callback uita();
     // numele sesiunii se schimba pe loc: se apasa creionul, se scrie, Enter
     property <bool> in-redenumire;
-    height: root.zona.sub ? (root.lat ? 40px : 0px) : 38px;
+    height: root.zona.sub ? (root.lat ? 40px : 0px) : root.compact ? 32px : 38px;
     visible: !root.zona.sub || root.lat;
     // randul deschis nu se umple: o dunga de accent la stanga si o urma de
     // culoare care se stinge spre dreapta, ca in macheta. Un fond plin ar
@@ -1565,6 +1541,50 @@ export component PanouActualizare inherits Rectangle {
 
 // Butonul din josul barii laterale, deasupra temei: un punct chihlimbar si
 // „Versiune noua". Stransa, bara arata doar punctul; textul e in sfat.
+// Cautarea unei versiuni noi, din josul barii (Mihai, 2026-12-11: buton
+// dedicat, nu doar in Despre). Cat cauta, textul o spune; la hover, starea
+// din Despre (ce ruleaza, ce e publicat). Cand exista o versiune noua, in
+// locul lui sta `ButonActualizare`.
+component ButonVerifica inherits Rectangle {
+    in property <bool> lat;
+    height: 30px;
+    background: zv.has-hover && !Actualizare.lucreaza ? Tema.strat : transparent;
+    border-radius: 7px;
+    HorizontalLayout {
+        padding-left: root.lat ? 17px : 0;
+        padding-right: root.lat ? 10px : 0;
+        spacing: 13px;
+        alignment: root.lat ? LayoutAlignment.stretch : LayoutAlignment.center;
+        VerticalLayout {
+            alignment: center;
+            // doua sageti in cerc
+            Path {
+                width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
+                commands: "M 13 6 A 5.2 5.2 0 0 0 3.4 4.6 M 3 10 A 5.2 5.2 0 0 0 12.6 11.4 M 13 2.5 L 13 6 L 9.5 6 M 3 13.5 L 3 10 L 6.5 10";
+                stroke: Actualizare.lucreaza ? Tema.text-tert : Tema.text-secundar;
+                stroke-width: 1.4px;
+                fill: transparent;
+            }
+        }
+        if root.lat: Text {
+            text: Actualizare.lucreaza ? Texte.actualizare-se-cauta : Texte.actualizare-cauta;
+            font-family: Tema.font-ui;
+            font-size: 12.5px;
+            color: Actualizare.lucreaza ? Tema.text-tert : Tema.text-secundar;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+    }
+    zv := ZonaSfat {
+        sfat: root.lat ? Actualizare.stare : Texte.actualizare-cauta;
+        mouse-cursor: Actualizare.lucreaza ? MouseCursor.default : MouseCursor.pointer;
+        clicked => {
+            if (!Actualizare.lucreaza) { Actualizare.cauta(); }
+        }
+    }
+}
+
 component ButonActualizare inherits Rectangle {
     in property <bool> lat;
     height: 34px;
@@ -1909,7 +1929,7 @@ export component BaraLaterala inherits Rectangle {
             background: Tema.linie-slaba;
         }
         VerticalLayout {
-            padding-top: 8px;
+            padding-top: 4px;
             padding-bottom: 8px;
             alignment: start;
             // randurile de jos stau lipite de marginea de jos: spatiul gol
@@ -1919,37 +1939,30 @@ export component BaraLaterala inherits Rectangle {
                 zona: z;
                 activ: root.activa == z.id;
                 lat: root.cu-etichete;
+                compact: true;
                 apasat => { root.alege(z.id); }
             }
-            // versiunea noua (etapa 35), doar cand exista: deasupra temei,
-            // ca sa nu mute tema si limba din locul lor obisnuit
-            if Actualizare.disponibila: VerticalLayout {
+            // actualizarea: versiunea noua, daca exista; altfel cautarea ei
+            VerticalLayout {
                 padding-left: root.cu-etichete ? 4px : 0;
                 padding-right: root.cu-etichete ? 8px : 0;
-                ButonActualizare { lat: root.cu-etichete; }
+                if Actualizare.disponibila: ButonActualizare { lat: root.cu-etichete; }
+                if !Actualizare.disponibila: ButonVerifica { lat: root.cu-etichete; }
             }
-            // tema si limba: ultimele din bara, sub zone. Stau unul sub
-            // altul si lata, si stransa — in 64 px nu incap alaturi.
-            VerticalLayout {
+            // tema si limba: doua comutatoare pe un rand (Mihai, 2026-12-11).
+            // In bara stransa (64 px) incape doar cel de tema; limba se
+            // schimba deschizand bara.
+            HorizontalLayout {
                 padding-top: 6px;
-                padding-left: root.cu-etichete ? 9px : 0;
-                spacing: 2px;
-                alignment: start;
-                vertical-stretch: 0;
-                HorizontalLayout {
-                    alignment: root.cu-etichete ? LayoutAlignment.start : LayoutAlignment.center;
-                    ButonTema { alege(i) => { root.alege-tema(i); } }
-                }
-                // numele limbii („Romana") nu incape in bara stransa de 64 px
-                // si iese din buton: acolo bara se deschide la un clic, si
-                // comutatorul apare atunci
-                if root.cu-etichete: HorizontalLayout {
-                    alignment: LayoutAlignment.start;
-                    ButonLimba {
-                        limbi: root.limbi;
-                        aleasa: root.limba-aleasa;
-                        alege(i) => { root.alege-limba(i); }
-                    }
+                padding-bottom: 2px;
+                padding-left: root.cu-etichete ? 16px : 0;
+                spacing: 10px;
+                alignment: root.cu-etichete ? LayoutAlignment.start : LayoutAlignment.center;
+                ButonTema { alege(i) => { root.alege-tema(i); } }
+                if root.cu-etichete: ButonLimba {
+                    limbi: root.limbi;
+                    aleasa: root.limba-aleasa;
+                    alege(i) => { root.alege-limba(i); }
                 }
             }
         }

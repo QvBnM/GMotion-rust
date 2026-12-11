@@ -165,7 +165,7 @@ fn main() {
         ap.set_after_ok(true);
         let etichete: Vec<slint::SharedString> = gmotion_core::Limba::toate()
             .iter()
-            .map(|x| slint::SharedString::from(x.eticheta()))
+            .map(|x| slint::SharedString::from(x.nume().to_uppercase()))
             .collect();
         ap.set_limbi(slint::ModelRc::new(slint::VecModel::from(etichete)));
         ap.set_limba_aleasa(

@@ -193,7 +193,7 @@ fn main() {
         use gmotion_core::Limba;
         let etichete: Vec<slint::SharedString> = Limba::toate()
             .iter()
-            .map(|x| slint::SharedString::from(x.eticheta()))
+            .map(|x| slint::SharedString::from(x.nume().to_uppercase()))
             .collect();
         let ap = gmotion_fereastra::AreAplicatie::aplicatie(&ui);
         ap.set_limbi(slint::ModelRc::new(slint::VecModel::from(etichete)));

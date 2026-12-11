@@ -752,7 +752,7 @@ fn ruleaza() -> Result<(), String> {
         use gmotion_fereastra::texte::Limba;
         let etichete: Vec<slint::SharedString> = Limba::toate()
             .iter()
-            .map(|x| slint::SharedString::from(x.eticheta()))
+            .map(|x| slint::SharedString::from(x.nume().to_uppercase()))
             .collect();
         let indice = Limba::toate().iter().position(|x| *x == l).unwrap_or(0) as i32;
         // textele sunt globale pe `Aplicatie`, deci ajunge un ecran; lista
