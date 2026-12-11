@@ -3,7 +3,7 @@
 //! firul offline, tabul celei de-a doua deschis. Bara arata sesiunile offline.
 //!
 //!   cargo run --release -p gmotion-app --example captura_offline -- \
-//!       iesire.png [--latime 1440] [--inaltime 900]
+//!       iesire.png [--latime 1440] [--inaltime 900] [--ales N] [--lata]
 use std::rc::Rc;
 
 use gmotion_fereastra::{aplica_tema, incarca_editor, AntetEditor, EditorDiferente};
@@ -127,13 +127,18 @@ fn main() {
     let ap = gmotion_fereastra::AreAplicatie::aplicatie(&editor_ui);
     ap.set_zone_bara(lucru);
     ap.set_zone_bara_jos(jos);
-    let i = activa.and_then(|(server, referinta)| {
-        recente
-            .iter()
-            .position(|r| r.server == server && r.sursa == referinta)
-    });
-    ap.set_zona_activa(format!("{}{}", gmotion_app::meniu::ID_SESIUNE, i.unwrap_or(0)).into());
-    ap.set_bara_lata(!gmotion_app::stare::EcranAplicatie::Editor.bara_stransa(false));
+    // sesiunile offline n-au randuri in bara (etapa 48): zona e aprinsa
+    let _ = activa;
+    ap.set_zona_activa(gmotion_app::meniu::ID_OFFLINE.into());
+    // `--ales N`: obiectul ales in explorer, cu Deschide / + Tab nou sub el
+    if a.iter().any(|x| x == "--ales") {
+        editor_ui.set_ales_explorer(arg("--ales", 0) as i32);
+    }
+    // `--lata`: bara cu etichete; altfel stransa, ca in editor
+    ap.set_bara_lata(
+        a.iter().any(|x| x == "--lata")
+            || !gmotion_app::stare::EcranAplicatie::Editor.bara_stransa(false),
+    );
     ap.set_nucleu_bara(gmotion_fereastra::marca::nucleu(
         38,
         gmotion_fereastra::marca::Poza::la(gmotion_fereastra::marca::T_REPAUS),

@@ -460,11 +460,10 @@ component RandTabel inherits Rectangle {
     callback deschide();
     // „+": acelasi obiect intr-un tab nou; tabul deschis ramane (etapa 33)
     callback deschide-tab-nou();
-    // mouse-ul pe Deschide / +: zona randului de dedesubt pierde hover-ul,
-    // iar butoanele n-au voie sa dispara chiar cand ajungi pe ele
-    property <bool> peste-butoane: zd.has-hover || zt.has-hover;
-    // Deschide / + se vad: randul ales sau sub mouse (testat)
-    out property <bool> butoane-vizibile: root.selectat || zona.has-hover || root.peste-butoane;
+    // Deschide / + se vad doar pe randul ales (Mihai, 2026-12-11: la hover
+    // apareau pe doua randuri deodata); pe celelalte nici nu se apasa, deci
+    // un clic acolo alege randul
+    out property <bool> butoane-vizibile: root.selectat;
     height: 34px;
     border-radius: 8px;
     background: root.selectat ? Tema.strat : zona.has-hover ? Tema.suprafata : transparent;
@@ -541,7 +540,7 @@ component RandTabel inherits Rectangle {
                     background: zd.pressed ? Tema.apasat : zd.has-hover ? Tema.strat : transparent;
                     animate background, border-color { duration: 90ms; }
                     td := Text { text: Texte.deschide-scurt; font-family: Tema.font-ui; font-size: 11.5px; font-weight: 600; color: zd.has-hover ? Tema.accent-text : Tema.text-secundar; }
-                    zd := TouchArea { mouse-cursor: pointer; clicked => { root.deschide(); } }
+                    zd := TouchArea { enabled: root.butoane-vizibile; mouse-cursor: pointer; clicked => { root.deschide(); } }
                 }
             }
             if root.arata-tab-nou: Rectangle { width: 4px; }
@@ -559,7 +558,7 @@ component RandTabel inherits Rectangle {
                     background: zt.pressed ? Tema.apasat : zt.has-hover ? Tema.strat : transparent;
                     animate background, border-color { duration: 90ms; }
                     Text { text: "+"; font-family: Tema.font-ui; font-size: 14px; font-weight: 600; color: zt.has-hover ? Tema.accent-text : Tema.text-secundar; }
-                    zt := ZonaSfat { mouse-cursor: pointer; sfat: Texte.deschide-tab-nou; clicked => { root.deschide-tab-nou(); } }
+                    zt := ZonaSfat { enabled: root.butoane-vizibile; mouse-cursor: pointer; sfat: Texte.deschide-tab-nou; clicked => { root.deschide-tab-nou(); } }
                 }
             }
         }

@@ -36,6 +36,23 @@ component Tasta inherits Rectangle {
 }
 
 // Buton din insula. fel: 0 simplu, 1 principal (chihlimbar), 2 pornit
+// Butonul mic cu contur: Deschide / + Tab nou sub obiectul ales din
+// explorer. Contur subtire, fara umplere; la hover, o urma de accent.
+component ButonContur inherits Rectangle {
+    in property <string> text;
+    in property <string> sfat;
+    callback apasat();
+    height: 24px;
+    width: t.preferred-width + 18px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: z.has-hover ? Tema.accent : Tema.linie;
+    background: z.pressed ? Tema.apasat : z.has-hover ? Tema.accent.transparentize(0.88) : transparent;
+    animate background, border-color { duration: 90ms; }
+    t := Text { text: root.text; font-family: Tema.font-ui; font-size: 11.5px; font-weight: 600; color: z.has-hover ? Tema.accent-text : Tema.text-secundar; }
+    z := ZonaSfat { mouse-cursor: pointer; sfat: root.sfat; clicked => { root.apasat(); } }
+}
+
 component ButonInsula inherits Rectangle {
     in property <string> text;
     in property <string> tasta;
@@ -334,6 +351,8 @@ export component EditorDiferente inherits Rectangle {
     callback inapoi-lista();
     // „inapoi" duce la ecranul de lipit, nu la lista (spatiul offline, etapa 46)
     in property <bool> inapoi-la-texte;
+    // + Nou (doar in spatiul offline): pereche noua, pe ecranul de lipit
+    callback pereche-noua();
     callback obiect-anterior();
     callback obiect-urmator();
     callback comuta-revizuit();
@@ -640,6 +659,27 @@ export component EditorDiferente inherits Rectangle {
                         border-top-left-radius: 8px;
                         border-top-right-radius: 8px;
                         background: t.activ ? Tema.suprafata : zt.has-hover ? Tema.strat.transparentize(0.5) : transparent;
+                        // tabul activ: contur sus si pe laturi, deschis jos,
+                        // peste linia de sub taburi (se lipeste de panouri).
+                        // Chenarul e mai inalt decat tabul si taiat de el, ca
+                        // sa n-aiba latura de jos (Mihai, 2026-12-11: tabul
+                        // nou aparea ca o cutie lipita de nimic).
+                        clip: t.activ;
+                        if t.activ: Rectangle {
+                            y: 0;
+                            height: parent.height + 12px;
+                            border-width: 1px;
+                            border-color: Tema.linie;
+                            border-radius: 8px;
+                        }
+                        if t.activ: Rectangle {
+                            x: 8px;
+                            y: 0;
+                            width: parent.width - 16px;
+                            height: 2px;
+                            border-radius: 1px;
+                            background: Tema.accent;
+                        }
                         HorizontalLayout {
                             padding-left: 14px;
                             padding-right: 8px;
@@ -1602,10 +1642,16 @@ export component EditorDiferente inherits Rectangle {
                     for n in root.noduri-lista: Rectangle {
                         property <RandListaUi> r: n.pozitie >= 0 ? root.randuri-lista[n.pozitie] : root.rand-gol;
                         property <bool> sel: n.fel == 2 && n.pozitie == root.selectat-lista;
-                        height: 28px;
-                        background: sel ? Tema.strat : (zr.has-hover || (n.fel == 2 && n.pozitie == root.ales-explorer) ? Tema.fundal : transparent);
+                        // ales cu un clic: sub nume apar Deschide si + Tab nou
+                        // (Mihai, 2026-12-11: la hover se suprapuneau peste
+                        // nume si apareau pe doua randuri deodata)
+                        property <bool> ales: n.fel == 2 && n.pozitie == root.ales-explorer;
+                        height: ales ? 58px : 28px;
+                        background: sel ? Tema.strat : (zr.has-hover || ales ? Tema.fundal : transparent);
                         if sel: Rectangle { x: 0; width: 2px; background: Tema.accent; }
                         HorizontalLayout {
+                            y: 0;
+                            height: 28px;
                             padding-left: 16px + n.nivel * 14px;
                             padding-right: 12px;
                             spacing: 8px;
@@ -1643,6 +1689,8 @@ export component EditorDiferente inherits Rectangle {
                             if n.fel == 2 && r.revizuit: Text { text: "✓"; font-size: 11px; color: Tema.add-text; vertical-alignment: center; }
                         }
                         zr := TouchArea {
+                            y: 0;
+                            height: 28px;
                             // baza / dosar: se deschide sau se inchide; obiectul
                             // doar se alege (etapa 33), dublu clic = tab nou
                             clicked => {
@@ -1668,39 +1716,23 @@ export component EditorDiferente inherits Rectangle {
                                     root.detalii-hover = "";
                                 }
                             }
-                            // butoanele stau in zona randului: un clic pe ele e
-                            // al lor, iar hover-ul randului nu se pierde cand
-                            // mouse-ul trece pe ele
-                            // Etapa 33: un clic doar alege randul (tabul deschis nu se
-                            // pierde); alesul si cel de sub mouse arata cele doua
-                            // actiuni, explicit: „Deschide" (in tabul curent, ca
-                            // pana acum) si „+ Tab nou". Dublu clic = tab nou.
-                            if n.fel == 2 && (zr.has-hover || n.pozitie == root.ales-explorer): HorizontalLayout {
-                                // latimea, explicit: altfel layout-ul ia toata latimea
-                                // randului si butoanele pleaca spre stanga
-                                width: tdes.preferred-width + ttab.preferred-width + 32px;
-                                x: zr.width - self.width - 6px;
-                                y: (zr.height - 22px) / 2;
-                                height: 22px;
-                                spacing: 4px;
-                                Rectangle {
-                                    width: tdes.preferred-width + 14px;
-                                    border-radius: 6px;
-                                    border-width: 1px;
-                                    border-color: Tema.accent;
-                                    background: zdes.has-hover ? Tema.accent : Tema.suprafata;
-                                    tdes := Text { text: Texte.deschide-scurt; font-family: Tema.font-ui; font-size: 11px; font-weight: 600; color: zdes.has-hover ? Tema.pe-accent : Tema.accent-text; }
-                                    zdes := TouchArea { mouse-cursor: pointer; clicked => { root.ales-explorer = -1; root.alege-randul(n.pozitie); } }
-                                }
-                                Rectangle {
-                                    width: ttab.preferred-width + 14px;
-                                    border-radius: 6px;
-                                    border-width: 1px;
-                                    border-color: Tema.accent;
-                                    background: ztab.has-hover ? Tema.accent : Tema.suprafata;
-                                    ttab := Text { text: Texte.tab-nou; font-family: Tema.font-ui; font-size: 11px; font-weight: 600; color: ztab.has-hover ? Tema.pe-accent : Tema.accent-text; }
-                                    ztab := ZonaSfat { mouse-cursor: pointer; sfat: Texte.deschide-tab-nou; clicked => { root.ales-explorer = -1; root.fixeaza-randul(n.pozitie); } }
-                                }
+                        }
+                        // Deschide (in tabul curent) si + Tab nou, sub nume,
+                        // cu contur; doar pe randul ales. Dublu clic = tab nou.
+                        if ales: HorizontalLayout {
+                            x: 16px + n.nivel * 14px + 16px;
+                            y: 28px;
+                            height: 24px;
+                            spacing: 6px;
+                            alignment: start;
+                            ButonContur {
+                                text: Texte.deschide-scurt;
+                                apasat => { root.ales-explorer = -1; root.alege-randul(n.pozitie); }
+                            }
+                            ButonContur {
+                                text: Texte.tab-nou;
+                                sfat: Texte.deschide-tab-nou;
+                                apasat => { root.ales-explorer = -1; root.fixeaza-randul(n.pozitie); }
                             }
                         }
                     }
@@ -1775,6 +1807,16 @@ export component EditorDiferente inherits Rectangle {
                 padding-right: 12px;
                 spacing: 8px;
                 VerticalLayout { alignment: center; ButonInsula { height: 30px; text: antet.lat > 1000px ? (root.inapoi-la-texte ? Texte.texte-scurt : Texte.lista-scurt) : "←"; apasat => { root.inapoi-lista(); } } }
+                if root.inapoi-la-texte: VerticalLayout {
+                    alignment: center;
+                    ButonInsula {
+                        height: 30px;
+                        contur: true;
+                        text: antet.lat > 1000px ? Texte.nou-scurt : "+";
+                        apasat => { root.pereche-noua(); }
+                        ZonaSfat { sfat: Texte.sfat-nou-offline; clicked => { root.pereche-noua(); } }
+                    }
+                }
                 VerticalLayout { alignment: center; ButonCap { height: 28px; width: 30px; text: "‹"; apasat => { root.obiect-anterior(); } } }
                 VerticalLayout { alignment: center; ButonCap { height: 28px; width: 30px; text: "›"; apasat => { root.obiect-urmator(); } } }
                 Despartitor { }

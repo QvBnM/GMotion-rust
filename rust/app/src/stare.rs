@@ -1216,6 +1216,8 @@ impl Stare {
             if !self.perechea.deschide(&self.sesiuni, &r.server, &r.sursa) {
                 return false;
             }
+            // bara aprinde zona offline: sesiunile n-au randuri ale lor
+            self.meniu.deschide_id(crate::meniu::ID_OFFLINE);
             let cheie = (r.server.clone(), r.sursa.clone());
             if self.deschide_in_spatiu(&cheie) {
                 self.offline = false;
@@ -1548,6 +1550,17 @@ impl Stare {
         };
         let c = (crate::offline::NUME_AFTER.to_string(), obiect.clone());
         self.app.as_mut().is_some_and(|a| a.deschide_cheia(&c))
+    }
+
+    /// „+ Nou" din editorul spatiului offline: inapoi pe ecranul de lipit,
+    /// cu o pereche goala (urmatorul Compara face o sesiune noua). Spatiul
+    /// ramane incarcat: tabul se poate redeschide din editor.
+    pub fn pereche_noua_offline(&mut self) {
+        self.perechea.pereche_noua();
+        self.in_spatiu = false;
+        self.lista_sesiuni = false;
+        self.offline = true;
+        self.meniu.deschide_id(crate::meniu::ID_OFFLINE);
     }
 
     /// Sesiunea offline de pe ecran: perechea de pe ecranul de lipit, sau
@@ -2230,6 +2243,18 @@ mod teste {
         assert!(s.app.as_ref().unwrap().deploy_oprit());
         assert_eq!(s.conectare.recente.len(), 1, "doar perechea, nu spatiul");
         assert_eq!(s.sesiune_offline_activa(), s.perechea.cheie.clone());
+
+        // „+ Nou" din editor: inapoi pe ecranul de lipit, cu panourile goale
+        let pereche = s.perechea.cheie.clone();
+        s.pereche_noua_offline();
+        assert_eq!(s.ecran_tinta(), EcranAplicatie::Offline);
+        assert!(
+            s.perechea.cheie.is_none(),
+            "pereche noua, nu cea de dinainte"
+        );
+        assert!(s.e_spatiul(), "spatiul ramane incarcat");
+        assert_eq!(s.meniu.zona().id, crate::meniu::ID_OFFLINE);
+        assert!(pereche.is_some());
 
         // a doua pereche: alt tab, acelasi spatiu, ambele in explorer
         s.offline = true;

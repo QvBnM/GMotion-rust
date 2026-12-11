@@ -6,7 +6,7 @@
 >
 > Ordinea de pornire e in `CLAUDE.md`, sectiunea 0.
 
-**Actualizat:** 2026-12-11 · etapa 47 ACTIVA (`etape/47-jurnal-diagnostic.md`), jurnalul de diagnostic; etapa 46 AMANATA (asteapta proba lui Mihai); etapele 45 si 44 AMANATE (asteapta „da"); etapa 44 AMANATA (asteapta „da"-ul pe foaia de marimi); etapa 41 AMANATA; etapele 42 (redesign-ul A) si 43 (logo-ul D) INCHEIATE · branch `claude/clever-cerf-hjk2qh`
+**Actualizat:** 2026-12-11 · etapa 48 ACTIVA (`etape/48-bara-si-explorer.md`), bara fara sesiuni offline si butoanele din explorer; etapa 47 (jurnalul de diagnostic) INCHEIATA; etapa 46 AMANATA (asteapta proba lui Mihai); etapele 45 si 44 AMANATE (asteapta „da"); etapa 44 AMANATA (asteapta „da"-ul pe foaia de marimi); etapa 41 AMANATA; etapele 42 (redesign-ul A) si 43 (logo-ul D) INCHEIATE · branch `claude/clever-cerf-hjk2qh`
 (acelasi commit ca `claude/friendly-darwin-c20mql`, adus pe varf pe 2026-12-07; etapa 40 AMANATA, asteapta raspunsurile lui Mihai)
 **Poarta:** verde, 1020 teste, wasm32 si windows-msvc incluse (tintele se instaleaza cu `rustup target add`; altfel poarta le sare si o spune).
 
@@ -38,6 +38,18 @@ cd rust && cargo build --release -p gmotion-cli
 ```
 
 ## Urmatorul pas concret
+
+**2026-12-11 — etapa 48 (bara si explorer).** Sesiunile offline nu mai
+au randuri in bara (zona offline poarta doar numarul si ramane aprinsa in
+editorul spatiului); „+ Nou" in antetul editorului spatiului duce pe
+ecranul de lipit cu o pereche goala; Deschide / + Tab nou apar doar la clic,
+sub obiect in explorer (pe randul ales in lista), cu contur; tabul activ are
+contur si dunga de accent; pastila din bara stransa sta pe coltul
+pictogramei. **Astept de la Mihai:** proba in aplicatie si „da". **Capcane:**
+randul ales din explorer are 58 px, restul 28; derularea la randul selectat
+presupune inca 28 px pe rand (poate fi decalata cu 30 px sub randul ales).
+Redenumirea / stergerea unei sesiuni offline se face acum din ecranul
+Sesiuni, nu din bara.
 
 **2026-12-11 — etapa 47 (jurnalul de diagnostic).** Jurnalul sesiunii are
 acum, fara `--fps`: `sughit` (warn, o data pe episod, cand interfata si-a

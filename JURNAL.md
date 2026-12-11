@@ -3998,3 +3998,15 @@ daca s-a terminat in oprire; altfel `necunoscuta`, ca sa nu minta. Peste
 60 s e somn, nu sughit. Cadrele se masoara acum mereu pentru rezumat;
 costul e un apel pe eveniment winit, acelasi ca la `--fps`. Fara dependinte
 noi.
+
+## 2026-12-11 — Sesiunile offline ies din bara; butoanele de deschidere apar la clic
+
+Mihai, pe capturi: sesiunile offline apareau si in bara si in Object
+Explorer, iar Deschide / + Tab nou apareau la hover, peste nume, pe doua
+randuri deodata. Decizii: bara nu mai stivuieste sesiuni sub compararea
+offline (zona poarta doar numarul; redenumirea si stergerea raman in
+ecranul Sesiuni); butoanele de deschidere apar **doar pe obiectul ales cu
+un clic** — in explorer sub nume, in lista pe randul ales — cu contur,
+fara umplere. Hover-ul nu mai arata nimic: o lista prin care treci cu
+mouse-ul nu trebuie sa-si schimbe forma. Intoarcerea la ecranul de lipit
+pentru o pereche noua e „+ Nou" in antetul editorului spatiului.

@@ -361,6 +361,8 @@ export global Texte {
     in-out property <string> opreste;
     in-out property <string> inapoi-la-lista;
     in-out property <string> lista-scurt;
+    in-out property <string> nou-scurt;
+    in-out property <string> sfat-nou-offline;
     in-out property <string> texte-scurt;
     in-out property <string> detalii-modificari;
     in-out property <string> detalii-similaritate;
@@ -1274,8 +1276,10 @@ component RandZona inherits Rectangle {
                 }
             }
         }
-        // cate sesiuni are zona: pastila cu numarul, si lata si stransa
-        if root.zona.sesiuni > 0: VerticalLayout {
+        // cate sesiuni are zona: pastila cu numarul, in rand doar cu bara
+        // lata; stransa, sta pe coltul pictogramei (mai jos), ca toate
+        // pictogramele sa ramana pe aceeasi axa (Mihai, 2026-12-11)
+        if root.lat && root.zona.sesiuni > 0: VerticalLayout {
             alignment: center;
             Rectangle {
                 height: 16px;
@@ -1300,6 +1304,23 @@ component RandZona inherits Rectangle {
                 font-size: 10px;
                 color: Tema.text-tert;
             }
+        }
+    }
+    // bara stransa: numarul pe coltul din dreapta-sus al pictogramei
+    if !root.lat && !root.zona.sub && root.zona.sesiuni > 0: Rectangle {
+        x: parent.width / 2 + 4px;
+        y: 4px;
+        height: 14px;
+        width: Math.max(14px, nr-colt.preferred-width + 8px);
+        border-radius: 7px;
+        background: Tema.strat;
+        border-width: 1px;
+        border-color: Tema.linie;
+        nr-colt := Text {
+            text: "\{root.zona.sesiuni}"; // text-permis: un numar, nu un text
+            font-family: Tema.font-mono;
+            font-size: 8.5px;
+            color: Tema.text-secundar;
         }
     }
 }

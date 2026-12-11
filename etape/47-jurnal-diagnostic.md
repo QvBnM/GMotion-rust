@@ -1,8 +1,8 @@
 # Etapa 47 — Jurnal de diagnostic: sughituri, conflicte, discrepante
 
-**Stare:** ACTIVA
+**Stare:** INCHEIATA
 **Branch:** claude/clever-cerf-hjk2qh
-**Deschisa:** 2026-12-11 · **Incheiata:** —
+**Deschisa:** 2026-12-11 · **Incheiata:** 2026-12-11
 
 ## Scop
 
@@ -57,3 +57,9 @@ conflicte de imprumut, discrepante de ecran si lucrari lente din fundal.
   cadrul Slint lung (`noteaza_cadru`), care nu calca o cauza mai precisa.
 
 ## Ce a iesit altfel decat planul
+
+Sursa opririlor a iesit bataia ceasului, nu durata cadrelor: prinde si ce
+se intampla intre cadre. A trebuit si o a treia cauza (cadrul Slint lung),
+altfel opririle din desenarea Slint ramaneau toate `necunoscuta`. Primul
+jurnal real de la Mihai (2026-12-11) a aratat un singur sughit de 50 ms la
+deschiderea unui tab, cu cauza scrisa: exact ce trebuia sa se vada.

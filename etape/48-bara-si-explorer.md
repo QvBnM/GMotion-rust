@@ -1,0 +1,50 @@
+# Etapa 48 — Bara fara sesiuni offline, butoanele din explorer sub obiect
+
+**Stare:** ACTIVA
+**Branch:** claude/clever-cerf-hjk2qh
+**Deschisa:** 2026-12-11 · **Incheiata:** —
+
+## Scop
+
+Mihai (2026-12-11, capturi): sesiunile offline apar si in bara si in
+Object Explorer; nu exista un drum din editor inapoi la ecranul de lipit
+pentru o pereche noua; Deschide / + Tab nou apar la hover peste nume si pe
+doua randuri deodata; tabul nou are un contur prost; bara stransa are
+pastila cu numarul scoasa din axa pictogramelor. La final, toate astea
+sunt reparate.
+
+## Criterii de terminare
+
+- [x] bara nu mai are randuri de sesiuni offline; zona offline poarta
+      doar numarul si ramane aprinsa in editorul spatiului si cand se reia
+      o sesiune offline (test)
+- [x] in editorul spatiului, „+ Nou" duce pe ecranul de lipit cu o
+      pereche goala; spatiul ramane incarcat (test)
+- [x] in Object Explorer, Deschide si + Tab nou apar doar pe obiectul ales
+      cu un clic, sub numele lui, cu contur; la hover nu apar
+- [x] in lista de obiecte, Deschide / + apar doar pe randul ales si nu se
+      apasa pe celelalte
+- [x] tabul activ are contur sus si pe laturi, deschis spre panouri, cu
+      dunga de accent
+- [x] bara stransa: pastila cu numarul sta pe coltul pictogramei, toate
+      pictogramele pe aceeasi axa
+- [ ] proba lui Mihai in aplicatie si „da"-ul lui
+- [x] poarta verde: `unelte/verifica.sh`
+- [x] `STARE.md` actualizat
+- [x] `JURNAL.md` completat, daca s-a luat vreo decizie
+
+## Pasi
+
+1. `meniu.rs`: fara randuri de sesiune; `stare.rs`: `pereche_noua_offline`,
+   zona offline la reluarea unei sesiuni.
+2. `editor.slint`: „+ Nou", `ButonContur` sub obiect, conturul tabului.
+3. `lista.slint`: butoanele doar pe randul ales. `comune.slint`: pastila
+   pe colt in bara stransa.
+
+## Jurnal de lucru
+
+- **2026-12-11** Deschisa; tot ce e in cod e facut si verificat (teste in
+  `meniu.rs` si `stare.rs`; aspectul vazut pe o captura facuta doar pentru
+  verificare, netrimisa). Ramane proba lui Mihai.
+
+## Ce a iesit altfel decat planul

@@ -995,20 +995,10 @@ fn ruleaza() -> Result<(), String> {
                 let a = m_ui.aplicatie();
                 a.set_zone_bara(lucru);
                 a.set_zone_bara_jos(jos);
-                // pe ecranul offline se aprinde randul sesiunii perechii, daca
-                // are una
-                // (sau, in editorul spatiului offline, randul tabului activ)
-                let sesiune_offline = s.sesiune_offline_activa().and_then(|(server, referinta)| {
-                    s.conectare.recente.iter().position(|r| {
-                        r.auth == gmotion_app::stare::AUTH_OFFLINE
-                            && r.server == server
-                            && r.sursa == referinta
-                    })
-                });
+                // in editorul spatiului offline ramane aprinsa zona offline:
+                // sesiunile nu mai au randuri in bara (2026-12-11)
                 a.set_zona_activa(if s.lista_sesiuni {
                     gmotion_app::meniu::ID_SESIUNI.into()
-                } else if let Some(i) = sesiune_offline {
-                    format!("{}{i}", gmotion_app::meniu::ID_SESIUNE).into()
                 } else {
                     s.meniu.zona().id.clone().into()
                 });
@@ -2148,6 +2138,8 @@ fn ruleaza() -> Result<(), String> {
     // --- editor
     {
         pe_comanda!(editor_ui.on_inapoi_lista(|| Comanda::InapoiLaLista));
+        // + Nou in spatiul offline: pereche noua, pe ecranul de lipit
+        pe_stare!(editor_ui.on_pereche_noua(|st| st.pereche_noua_offline()));
         pe_comanda!(editor_ui.on_obiect_urmator(|| Comanda::ObiectUrmator));
         pe_comanda!(editor_ui.on_obiect_anterior(|| Comanda::ObiectAnterior));
         pe_comanda!(editor_ui.on_comuta_revizuit(|| Comanda::ComutaRevizuit));
