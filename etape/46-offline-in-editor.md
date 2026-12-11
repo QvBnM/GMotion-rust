@@ -32,8 +32,9 @@ neatins.
       ingheata; timpul notat aici. (Ramane ~0,9 s la prima desenare a unui
       obiect de 2 MB in editor, comun cu orice comparare; notat in STARE.)
 - [x] deploy-ul e oprit in spatiul offline (n-are server).
-- [ ] capturi: editorul cu doua sesiuni offline in explorer si un tab
-      deschis, 1440x900 si 900x560; „da"-ul lui Mihai.
+- [ ] proba lui Mihai in aplicatie: doua perechi, un bloc adus, repornire,
+      tabul redeschis din bara cu blocul inca adus; „da"-ul lui. (Capturile
+      nu se mai cer, CLAUDE.md §10, 2026-12-11.)
 - [x] poarta verde: `unelte/verifica.sh`
 - [x] `STARE.md` actualizat
 - [x] `JURNAL.md` completat, daca s-a luat vreo decizie
@@ -45,7 +46,7 @@ neatins.
    pe firul de scriere, salvat intr-o sesiune a lui;
 3. drumurile: Compara, bara, inapoi din editor, stergerea unei sesiuni;
 4. scoate modul cu diferente de pe ecranul offline (ramane doar lipitul);
-5. capturi, poarta, „da".
+5. poarta, proba lui Mihai, „da".
 
 ## Jurnal de lucru
 
@@ -57,5 +58,8 @@ neatins.
   mai reface modelul primului obiect (0,8 s; castiga si compararea pe
   server). Ramane modelul editorului pentru obiectul deschis: ~0,9 s pe 2 MB,
   la prima desenare, ca la orice obiect mare.
+- **2026-12-11** Jurnalul primei probe a lui Mihai (4 sesiuni): spatiul in
+  52 ms, Compara -> editor fara oprire, salvarile in 2-4 ms, nicio eroare.
+  Ramane proba de repornire.
 
 ## Ce a iesit altfel decat planul

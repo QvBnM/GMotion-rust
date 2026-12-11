@@ -44,8 +44,8 @@ ecranul offline duce in editor, pe tabul perechii; toate sesiunile offline
 sunt obiecte in Object Explorer; o sesiune din bara deschide tabul ei; ce
 scrii in After ramane (in sesiunea spatiului), After-ul original nu se
 atinge; „inapoi" din editor duce la ecranul de lipit. **Astept de la
-Mihai:** „da" pe capturile editorului (1440x900 si 900x560) si o proba pe
-Windows: doua perechi comparate, un bloc adus intr-una, aplicatia inchisa si
+Mihai:** o proba pe
+Windows (capturile nu se mai fac decat la cerere, CLAUDE.md §10): doua perechi comparate, un bloc adus intr-una, aplicatia inchisa si
 redeschisa, tabul redeschis din bara cu blocul inca adus. **Urmatorul pas:**
 dupa „da", etapa 46 se inchide; apoi 45 (doar logo-ul) si 44.
 **Capcane:** spatiul e o comparare ca oricare (server `offline-spatiu`,

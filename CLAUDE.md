@@ -252,6 +252,11 @@ iar bifa cere captura la aceeasi rezolutie pusa langa macheta si „da"-ul lui
 Mihai pe pereche. O diferenta fata de macheta se cere inainte, nu se
 explica dupa (etapa 16 a fost bifata pe functii si nu semana deloc).
 
+**Capturi doar la cerere** (Mihai, 2026-12-11: „nu mai face capturi daca
+nu ti le cer; sunt relevante cand nu sunt la calculator"). Implicit, un
+criteriu de aspect se bifeaza pe proba lui Mihai in aplicatie, nu pe o
+captura facuta din oficiu. Capturile se fac cand le cere el.
+
 Si pentru verificari: **o verificare care n-a fost vazuta cazand nu e o
 verificare.** Cand adaugi una in poarta, incalc-o deliberat o data si uita-te
 daca poarta se face rosie.
